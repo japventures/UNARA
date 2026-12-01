@@ -1,4 +1,4 @@
-import {createOwnerPreviewUI} from './owner-preview-369.js?v=3.6.9-r1';
+import {createOwnerPreviewUI} from './owner-preview-369.js?v=pilot-100-r1';
 const ENDPOINT='https://vgksadeprdrrvllknqul.supabase.co/functions/v1/unara-owner-synthetic-preview';
 const ISSUER='https://vgksadeprdrrvllknqul.supabase.co/auth/v1';
 const ORIGIN='https://unara.mx';
@@ -58,7 +58,7 @@ export function mountOwnerSyntheticPreview({root,client,subject,isActive,revalid
       if(!active(n))return;
       if(finalToken!==token)throw Error('DENIED');
       ui.show({data,id,view});
-      status.textContent='Sesión verificada · piloto privado 3.5. No se guardaron cambios reales.';
+      status.textContent='Sesión verificada · piloto interno 1.0. Sin cambios reales.';
    }catch{if(active(n)){ui.error();status.textContent='No se pudo verificar el acceso al piloto. No se mostraron datos.';}}
    finally{if(pending===request)pending=null;}
  }
