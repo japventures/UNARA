@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "environment": "production",
+  "supabaseUrl": "https://vgksadeprdrrvllknqul.supabase.co",
+  "publishableKey": "sb_publishable_9oV5rc_Lc6T8AW36jdQg8w_79_D5KOn"
+}
