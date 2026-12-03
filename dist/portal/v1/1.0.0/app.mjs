@@ -72,6 +72,6 @@ async function boot(){
  const {createClient}=await import('./vendor/supabase-js-2.119.2.mjs');
  const client=createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});api=createData(client);
  auth=createAuth(client,next=>{if(next.status!=='loading'){const confirmedId=next.user?.id??null;if(next.status==='signedout'||next.status==='error'||!confirmedId||(draftOwnerId!==null&&confirmedId!==draftOwnerId)){drafts.clear();draftOwnerId=null;}if(next.status==='ready')draftOwnerId=confirmedId;}state=next;const ticket=++epoch;if(next.status==='ready'){message='';root.replaceChildren(notice('Consultando expedientes…'));void reload(ticket);}else{data=null;projectId=null;serviceId=null;renderAuth();}});await auth.start();
- }catch{root.replaceChildren(el('section',{class:'card auth'},el('h1',{text:'UNARA · Base interna'}),notice('Entorno de pruebas no disponible. No hay datos visibles.'),el('p',{class:'muted',text:'La configuración corresponde al responsable técnico.'})));}
+ }catch{root.replaceChildren(el('section',{class:'card auth'},el('h1',{text:'UNARA · Portal interno'}),notice('El portal no está disponible en este momento. No se cargaron datos.'),el('p',{class:'muted',text:'Vuelve a intentarlo en unos minutos. Si continúa, contacta a UNARA.'})));}
 }
 void boot();
