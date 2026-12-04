@@ -1,0 +1,8 @@
+{
+  "version": "1.4.0",
+  "base_functionality": "1.3.9",
+  "type": "JO account menu, own profile and permission-gated existing administration",
+  "private_tests_executed": false,
+  "employee_authorization_installed": false,
+  "corporate_settings_backend_installed": false
+}
