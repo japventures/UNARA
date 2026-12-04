@@ -1,0 +1,10 @@
+{
+  "version": "1.4.2",
+  "base_functionality": "1.4.1",
+  "type": "Four horizontal workspace tabs and four-card Home",
+  "private_tests_executed": false,
+  "client_directory_connected": false,
+  "notes_backend_connected": false,
+  "appointment_calendar_connected": false,
+  "employee_authorization_installed": false
+}
