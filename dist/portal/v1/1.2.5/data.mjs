@@ -32,7 +32,7 @@ export function createData(client) {
       if(lists.some(rows=>rows.some(r=>!r||typeof r.id!=='string'||typeof r.title!=='string')) || lists[1].some(s=>!Object.hasOwn(FIRMS,s.firm_key)||typeof s.active!=='boolean') || lists[3].some(t=>!Object.hasOwn(STATUSES,t.status)||!Number.isSafeInteger(t.revision)||t.revision<1))throw new Error('Respuesta de datos incompleta.');
       return Object.fromEntries(names.map((n,i)=>[n,lists[i]]));
     },
-    createProject(input){return add('projects',{id:crypto.randomUUID(),title:title(input.title,240),development_route:input.development_route||null,disposition:input.disposition||'undecided'});},
+    createProject(input,{id=crypto.randomUUID()}={}){if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))throw new Error('Referencia de proyecto no válida.');return add('projects',{id,title:title(input.title,240),development_route:input.development_route||null,disposition:input.disposition||'undecided'});},
     updateProject(project,input){return read(table('projects').update({title:title(input.title,240),development_route:input.development_route||null,disposition:input.disposition||'undecided'}).eq('id',project.id).select(FIELDS.projects).single());},
     createService(input){return add('services',{id:crypto.randomUUID(),project_id:input.project_id,firm_key:input.firm_key,title:title(input.title,240),start_month:input.start_month,end_month:input.end_month});},
     createStage(input){return add('stages',{id:crypto.randomUUID(),service_id:input.service_id,title:title(input.title,240),position:input.position});},

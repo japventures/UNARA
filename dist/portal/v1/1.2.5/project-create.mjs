@@ -4,6 +4,7 @@ export function renderProjectCreate({document,values={},step='project',busy=fals
  const el=(tag,props={},...children)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const c of children.flat())if(c!=null)n.append(c.nodeType?c:document.createTextNode(String(c)));return n;};
  const root=el('section',{class:'unara-project-create','aria-label':'Nuevo proyecto'});
  const form=el('form',{}),feedback=el('p',{class:'pc-feedback',role:'alert',hidden:true});
+ form.noValidate=true;
  const buttons=[],nav=el('nav',{'aria-label':'Pasos del nuevo proyecto',class:'pc-steps'});
  const input=el('input',{name:'title',type:'text',required:true,maxLength:240,value:values.title||'',autocomplete:'off'});
  const select=(name,options,value)=>{const n=el('select',{name},options.map(([v,t])=>el('option',{value:v,text:t,selected:v===value})));n.value=value;return n;};

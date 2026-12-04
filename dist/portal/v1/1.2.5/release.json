@@ -23,6 +23,6 @@
   "next_action": "existing task with explicit client action share",
   "recent_documents": "up to three original authorized metadata records",
   "admin_home": "Existing authorized projects/tasks/documents; bounded recent lists and due filters",
-  "project_creation": "Existing core fields only; create-and-close or create-and-open after acknowledgement and reread",
+  "project_creation": "Existing core fields; stable UUID retained before dispatch, explicit same-operation retry, create-close/open only after canonical reread",
   "client_directory_live": false
 }

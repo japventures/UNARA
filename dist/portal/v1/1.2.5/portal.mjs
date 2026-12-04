@@ -163,6 +163,17 @@ function addForm(key,label,fields,action,defaults={},context={}){
  const discard=button('Descartar cambios',()=>{drafts.delete(key);render();},true);discard.disabled=busy;form.append(discard);
  details.append(form);if(reveal)queueMicrotask(()=>{if(details.isConnected)form.querySelector('input')?.focus();});return details;
 }
+function saveNewProject(input,intent,existingAttempt=null){
+ if(busy||state.status!=='ready'||access!=='admin')return;
+ const attempt=existingAttempt||{id:crypto.randomUUID(),input:{...input},intent,acknowledged:false};
+ projectCreatePending=attempt;
+ void save(async isCurrent=>{
+  const result=await api.createProject(attempt.input,{id:attempt.id});
+  if(!isCurrent())return;
+  if(!result||result.id!==attempt.id)throw new Error('No se pudo confirmar el proyecto. Actualiza antes de intentarlo otra vez.');
+  attempt.acknowledged=true;
+ });
+}
 function focusHeading(){const heading=root.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus();}}
 const ADMIN_SECTIONS=[['overview','Resumen'],['processes','Procesos y tareas'],['timeline','Gantt'],['documents','Documentos'],['settings','Configuración']];
 function adminGo(section,id=serviceId){if(busy)return;adminSection=section;serviceId=id;message='';render();focusHeading();}
@@ -222,12 +233,15 @@ function render(){
  root.replaceChildren();
  if(projectCreatePending){
   const confirmed=data.projects.find(p=>p.id===projectCreatePending.id);
-  if(confirmed){
+  if(confirmed&&confirmed.title===projectCreatePending.input.title&&confirmed.development_route===(projectCreatePending.input.development_route||null)&&confirmed.disposition===(projectCreatePending.input.disposition||'undecided')){
    const intent=projectCreatePending.intent;projectCreatePending=null;projectCreateOpen=false;drafts.delete('project:new');
    if(intent==='manage'){projectId=confirmed.id;serviceId=null;adminSection='settings';}
    else{projectId=null;serviceId=null;adminHomeView='home';}
   }else{
-   root.append(el('h1',{text:'Confirmar el proyecto creado'}),notice('El proyecto fue creado. Falta confirmar su lectura; actualiza antes de crear otro.'),button('Actualizar lectura',()=>{if(!busy)void reload();},true));return;
+   const attempt=projectCreatePending;
+   root.append(el('h1',{text:busy?'Creando proyecto…':'Confirmar alta del proyecto'}),notice(busy?'Guardando el proyecto.':attempt.acknowledged?'El proyecto fue creado. Falta confirmar su lectura; actualiza antes de crear otro.':'No se pudo confirmar el alta. Conservamos tu borrador; actualiza la lectura antes de crear otro.'));
+   if(!busy){root.append(button('Actualizar lectura',()=>{void reload();},true));if(!confirmed)root.append(button('Reintentar alta',()=>saveNewProject(attempt.input,attempt.intent,attempt),true));}
+   return;
   }
  }
  if(projectCreateOpen){
@@ -237,7 +251,7 @@ function render(){
    onChange:(values,step)=>drafts.set('project:new',{values,step,open:true}),
    onCancel:()=>{if(busy)return;projectCreateOpen=false;message='';render();},
    onDiscard:()=>{if(busy)return;drafts.delete('project:new');projectCreateOpen=false;message='';render();},
-   onSubmit:(input,{intent})=>{if(busy||projectCreatePending)return;void save(async isCurrent=>{const result=await api.createProject(input);if(!isCurrent())return;if(!result||typeof result.id!=='string')throw new Error('No se pudo confirmar el proyecto. Actualiza antes de intentarlo otra vez.');projectCreatePending={id:result.id,intent};});}
+   onSubmit:(input,{intent})=>{if(busy||projectCreatePending)return;saveNewProject(input,intent);}
   }));return;
  }
  if(!projectId){if(message)root.append(notice(message,message!=='Guardado.'&&message!=='Guardando…'));}
@@ -297,7 +311,7 @@ function render(){
 }
 
  api=createData(client);clientRead=createClientData(client);clientAdmin=createClientAdministration(client);
- auth=createAuth(client,next=>{closeWorkspace();disposeShell();globalSection='projects';documentsView={};createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;adminHomeView='home';projectCreateOpen=false;projectCreatePending=null;if(next.status!=='ready'){access=null;clearClientState();}if(next.status!=='loading'){const confirmedId=next.user?.id??null;if(next.status==='signedout'||next.status==='error'||!confirmedId||(draftOwnerId!==null&&confirmedId!==draftOwnerId)){drafts.clear();draftOwnerId=null;}if(next.status==='ready')draftOwnerId=confirmedId;}state=next;const ticket=++epoch;if(next.status==='ready'){workspaceOpen=false;message='';ensureShell();root.replaceChildren(notice('Consultando proyectos…'));void reload(ticket);}else{data=null;projectId=null;serviceId=null;adminSection='overview';taskFilter='all';renderAuth();}});
+ auth=createAuth(client,next=>{closeWorkspace();disposeShell();globalSection='projects';documentsView={};createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;adminHomeView='home';projectCreateOpen=false;if(next.status!=='ready'){access=null;clearClientState();}if(next.status!=='loading'){const confirmedId=next.user?.id??null;if(next.status==='signedout'||next.status==='error'||!confirmedId||(draftOwnerId!==null&&confirmedId!==draftOwnerId)){drafts.clear();draftOwnerId=null;projectCreatePending=null;}if(next.status==='ready')draftOwnerId=confirmedId;}state=next;const ticket=++epoch;if(next.status==='ready'){workspaceOpen=false;message='';ensureShell();root.replaceChildren(notice('Consultando proyectos…'));void reload(ticket);}else{data=null;projectId=null;serviceId=null;adminSection='overview';taskFilter='all';renderAuth();}});
  const ready=auth.start();
  let disposed=false;
  return Object.freeze({ready,dispose(){if(disposed)return;closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
