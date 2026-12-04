@@ -1,0 +1,3 @@
+/* Brand-only shortcuts: same 28px badge and 24px mark, no visual initials. */
+.company-workspace-menu nav .unara-company-shortcut{gap:0}
+.company-workspace-menu nav .unara-company-shortcut:not([aria-pressed="true"]) .unara-shortcut-mark--legalkey{background:#fff}
