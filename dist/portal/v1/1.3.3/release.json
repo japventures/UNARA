@@ -1,0 +1,7 @@
+{
+  "version": "1.3.3",
+  "base_functionality": "1.3.0",
+  "type": "remove company selector; use vertical brand shortcuts",
+  "private_tests_executed": false,
+  "employee_authorization_installed": false
+}
