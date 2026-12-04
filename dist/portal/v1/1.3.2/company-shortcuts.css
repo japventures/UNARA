@@ -1,0 +1,8 @@
+/* Direct brand access within the existing compact rail. */
+.company-workspace-menu .unara-company-shortcuts{display:grid;gap:3px;min-width:0;margin:2px 0 5px;padding:5px 0;border-top:1px solid #365057;border-bottom:1px solid #365057}
+.company-workspace-menu nav .unara-company-shortcut{min-height:52px;gap:3px;padding:5px 2px}
+.company-workspace-menu .unara-shortcut-mark{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:28px;max-width:none;border-radius:5px;background:#fff;overflow:hidden}
+.company-workspace-menu nav .unara-shortcut-mark svg{width:24px;height:24px;overflow:hidden;flex:0 0 auto}
+.company-workspace-menu .unara-shortcut-mark--legalkey{background:transparent}
+.company-workspace-menu nav .unara-shortcut-mark--legalkey svg{width:32px;height:24px}
+.company-workspace-menu nav .unara-company-shortcut[aria-pressed=true]{background:#31565d;box-shadow:inset 2px 0 #bea273}
