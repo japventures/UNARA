@@ -1,0 +1,6 @@
+/* Smaller visible Create button; preserve its 44px interactive area. */
+.unara-rail .unara-create-button{position:relative;width:44px;height:44px;min-height:44px;margin:8px auto 10px;padding:0;border:0;background:transparent;border-radius:10px}
+.unara-rail .unara-create-button::before{content:"";position:absolute;inset:6px;border:1px solid #d1b78d;border-radius:9px;background:#c2a579;pointer-events:none}
+.unara-rail .unara-create-button svg{position:relative;z-index:1;flex:0 0 auto;width:18px;height:18px}
+.unara-rail .unara-create-button:hover:not(:disabled),.unara-rail .unara-create-button[aria-expanded="true"]{background:transparent;border-color:transparent}
+.unara-rail .unara-create-button:hover:not(:disabled)::before,.unara-rail .unara-create-button[aria-expanded="true"]::before{background:#d6bb94;border-color:#e1c9a5}
