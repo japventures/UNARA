@@ -1,0 +1,386 @@
+/* UNARA project overview: existing authorized data, scoped presentation only. */
+.unara-project-overview {
+  min-width: 0;
+  color: #19383e;
+  font: 400 1rem/1.5 Arial, Helvetica, sans-serif;
+}
+.unara-project-overview *,
+.unara-project-overview *::before,
+.unara-project-overview *::after {
+  box-sizing: border-box;
+}
+.unara-project-overview .pov-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas: 'summary next' 'processes documents';
+  align-items: start;
+  gap: 20px;
+}
+.unara-project-overview .pov-summary { grid-area: summary; }
+.unara-project-overview .pov-next { grid-area: next; }
+.unara-project-overview .pov-processes { grid-area: processes; min-width: 0; }
+.unara-project-overview .pov-documents { grid-area: documents; }
+.unara-project-overview .pov-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #dce4e7;
+  border-radius: 10px;
+  background: #fff;
+}
+.unara-project-overview h2 {
+  margin: 0;
+  color: #19383e;
+  font: 600 1.125rem/1.35 Arial, Helvetica, sans-serif;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview h3 {
+  margin: 0;
+  color: #19383e;
+  font: 600 1rem/1.45 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-summary-top,
+.unara-project-overview .pov-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 10px 16px;
+}
+.unara-project-overview .pov-summary-top > div {
+  min-width: 0;
+}
+.unara-project-overview .pov-progress-value {
+  flex: 0 0 auto;
+  color: #1d5652;
+  font: 600 2rem/1.15 Arial, Helvetica, sans-serif;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.unara-project-overview .pov-muted,
+.unara-project-overview .pov-scope-note {
+  color: #566d73;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.unara-project-overview .pov-scope-note {
+  margin-top: 12px;
+}
+.unara-project-overview progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e7efee;
+  accent-color: #245e58;
+  appearance: none;
+}
+.unara-project-overview progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #e7efee;
+}
+.unara-project-overview progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: #245e58;
+}
+.unara-project-overview progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: #245e58;
+}
+.unara-project-overview .pov-summary > progress {
+  margin: 16px 0 20px;
+}
+.unara-project-overview .pov-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 4px;
+}
+.unara-project-overview .pov-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+}
+.unara-project-overview .pov-stat strong {
+  color: #19383e;
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.unara-project-overview .pov-stat span {
+  color: #566d73;
+  font-size: .875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-section-head {
+  margin-bottom: 12px;
+}
+.unara-project-overview .pov-service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+}
+.unara-project-overview .pov-service {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #dce4e7;
+  border-radius: 9px;
+  background: #fff;
+}
+.unara-project-overview .pov-firm {
+  color: #46636a;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: .025em;
+}
+.unara-project-overview .pov-service-title {
+  color: #19383e;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-service-status,
+.unara-project-overview .pov-service-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 4px 10px;
+  color: #566d73;
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.unara-project-overview .pov-service-meta {
+  margin-top: auto;
+}
+.unara-project-overview .pov-service progress {
+  height: 6px;
+}
+.unara-project-overview button,
+.unara-project-overview a {
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: 7px;
+  color: #19383e;
+  font: 600 .875rem/1.4 Arial, Helvetica, sans-serif;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 1px solid #82938f;
+  background: #fff;
+  cursor: pointer;
+}
+.unara-project-overview a {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 0;
+}
+.unara-project-overview button:hover:not(:disabled),
+.unara-project-overview a:hover {
+  color: #173f43;
+  background: #edf4f3;
+}
+.unara-project-overview button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.unara-project-overview button:focus-visible,
+.unara-project-overview a:focus-visible {
+  outline: 3px solid #255f64;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #fff;
+}
+.unara-project-overview .pov-next {
+  border-top: 3px solid #b79a6d;
+}
+.unara-project-overview .pov-next > h3 {
+  margin: 14px 0;
+  font-size: 1.125rem;
+}
+.unara-project-overview .pov-next > button,
+.unara-project-overview .pov-primary {
+  width: 100%;
+  margin-top: 16px;
+  border-color: #19383e;
+  background: #19383e;
+  color: #fff;
+}
+.unara-project-overview .pov-next > button:hover:not(:disabled),
+.unara-project-overview .pov-primary:hover:not(:disabled) {
+  border-color: #2d5f63;
+  background: #2d5f63;
+  color: #fff;
+}
+.unara-project-overview .pov-detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 4px;
+  margin: 14px 0 0;
+}
+.unara-project-overview .pov-detail-list dt {
+  color: #566d73;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.unara-project-overview .pov-detail-list dt:not(:first-child) {
+  margin-top: 10px;
+}
+.unara-project-overview .pov-detail-list dd {
+  min-width: 0;
+  margin: 0;
+  color: #19383e;
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-date {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #eef5f4;
+  color: #24575d;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-date[data-state="overdue"] {
+  background: #fff1ed;
+  color: #913b31;
+}
+.unara-project-overview .pov-date[data-state="today"] {
+  background: #fcf5e7;
+  color: #72531d;
+}
+.unara-project-overview .pov-date[data-state="unknown"] {
+  background: #f2f4f5;
+  color: #52686f;
+}
+.unara-project-overview .pov-empty {
+  margin: 0;
+  padding: 12px 0;
+  color: #566d73;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.unara-project-overview .pov-doc-list {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.unara-project-overview .pov-doc-list > li {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0;
+}
+.unara-project-overview .pov-doc-list > li + li {
+  border-top: 1px solid #e6ecee;
+}
+.unara-project-overview .pov-document {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 12px;
+}
+.unara-project-overview .pov-document > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.unara-project-overview .pov-document strong,
+.unara-project-overview .pov-document small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.unara-project-overview .pov-document strong {
+  color: #19383e;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.unara-project-overview .pov-document small {
+  margin-top: 3px;
+  color: #566d73;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.unara-project-overview .pov-document button {
+  flex: 0 0 auto;
+  align-self: center;
+}
+.unara-project-overview .pov-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px;
+  margin-top: 16px;
+}
+@media (max-width: 1100px) {
+  .unara-project-overview .pov-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 820px) {
+  .unara-project-overview .pov-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'summary' 'next' 'processes' 'documents';
+  }
+  .unara-project-overview .pov-panel {
+    padding: 18px;
+  }
+}
+@media (max-width: 540px) {
+  .unara-project-overview .pov-service-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .unara-project-overview .pov-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .unara-project-overview .pov-summary-top {
+    align-items: flex-start;
+  }
+  .unara-project-overview .pov-document {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .unara-project-overview .pov-document button {
+    align-self: flex-start;
+  }
+}
