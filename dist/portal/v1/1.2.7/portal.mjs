@@ -183,7 +183,7 @@ async function reload(ticket=epoch){
  try{const isAdmin=await api.isAdmin(userId);if(!isCurrent())return false;let result;
  if(isAdmin){const [core,sharing]=await Promise.all([api.load(),clientAdmin.load()]);result={...core,sharing};}
  else result=await clientRead.load(userId);
- if(!isCurrent())return false;access=isAdmin?'admin':'client';data=result;
+ if(!isCurrent())return false;if(!isAdmin){if(access==='admin')drafts.clear();createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;requestTaskId=null;createFlow=null;projectCreateOpen=false;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};workspaceInitialFilters={};}access=isAdmin?'admin':'client';data=result;
  if(!data.projects.some(p=>p.id===projectId)){projectId=null;serviceId=null;}render();return true;
  }catch{if(isCurrent()){data=null;ensureShell();shell.setState({busy:false});root.replaceChildren(el('section',{class:'card'},el('h1',{text:'No se pudo consultar el entorno'}),notice('Comprueba la configuración y la instalación aprobada de la base.',true),button('Reintentar consulta',()=>reload()),button('Cerrar sesión',()=>auth.signOut(),true)));}return false;}
 }

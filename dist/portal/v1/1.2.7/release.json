@@ -52,5 +52,6 @@
   },
   "contract_scope": "Private PDF document only; no electronic signing or contract lifecycle",
   "progress_scope": "Existing task status; calculated task progress only",
-  "client_request_scope": "Explicit publication of existing pending task to all project client members; no email or reply intake"
+  "client_request_scope": "Explicit publication of existing pending task to all project client members; no email or reply intake",
+  "admin_form_cleanup_on_client_profile": true
 }
