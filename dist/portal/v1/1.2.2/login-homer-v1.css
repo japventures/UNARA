@@ -1,0 +1,215 @@
+@supports selector(body:has(#app > .auth)) {
+/* UNARA access: original Homer homes photo; presentation only.
+   Every rule is limited to the existing authentication card state.
+   Without :has support, the previous functional login remains unchanged. */
+body:has(#app > .auth) {
+  --login-photo-width: 58%;
+  min-height: 100svh;
+  background: #fcfdfc;
+}
+body:has(#app > .auth) > header {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  width: var(--login-photo-width);
+  height: 100svh;
+  padding: clamp(2rem, 4vw, 4.5rem);
+  border: 0;
+  background: transparent;
+  color: #fff;
+  pointer-events: none;
+}
+body:has(#app > .auth) > header > .brand {
+  gap: .85rem;
+  font: 600 1.65rem/1.15 Arial, Helvetica, sans-serif;
+  letter-spacing: .18em;
+  color: #fff;
+}
+body:has(#app > .auth) > header > .brand img {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+}
+body:has(#app > .auth) > header > span {
+  display: block;
+  max-width: 10em;
+  margin-bottom: .35rem;
+  font: 400 clamp(2rem, 3.2vw, 3.4rem)/1.13 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .2);
+}
+#app:has(> .auth) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: var(--login-photo-width) minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  padding: 3rem 0;
+  background: #fcfdfc;
+}
+#app:has(> .auth)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--login-photo-width);
+  background:
+    linear-gradient(180deg, rgba(9, 31, 36, .42) 0%, rgba(9, 31, 36, .04) 35%, rgba(9, 31, 36, .08) 48%, rgba(9, 31, 36, .78) 100%),
+    url('/homer-urban.jpg') center 52% / cover no-repeat;
+  pointer-events: none;
+}
+#app > section.card.auth {
+  grid-column: 2;
+  justify-self: center;
+  width: min(24rem, calc(100% - 5rem));
+  max-width: 24rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #17383e;
+  box-shadow: none;
+}
+#app > .auth h1 {
+  margin: 0 0 2rem;
+  color: #17383e;
+  font: 600 clamp(1.65rem, 2.2vw, 2rem)/1.18 Arial, Helvetica, sans-serif;
+  letter-spacing: -.04em;
+}
+#app > .auth form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem;
+}
+#app > .auth label {
+  display: grid;
+  min-width: 0;
+  gap: .55rem;
+  color: #344d52;
+  font: 600 .875rem/1.4 Arial, Helvetica, sans-serif;
+}
+#app > .auth input,
+#app > .auth select {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  margin: 0;
+  padding: .7rem .85rem;
+  border: 1px solid #82938f;
+  border-radius: 7px;
+  background: #fff;
+  color: #17383e;
+  font: 400 1rem/1.4 Arial, Helvetica, sans-serif;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+#app > .auth input:hover,
+#app > .auth select:hover {
+  border-color: #7c9895;
+}
+#app > .auth input:focus-visible,
+#app > .auth select:focus-visible,
+#app > .auth button:focus-visible {
+  outline: 2px solid #214e53;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #fcfdfc;
+}
+#app > .auth form button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: .35rem;
+  padding: .8rem 1rem;
+  border: 1px solid #17383e;
+  border-radius: 7px;
+  background: #17383e;
+  color: #fff;
+  font: 600 .9375rem/1.4 Arial, Helvetica, sans-serif;
+  letter-spacing: .015em;
+}
+#app > .auth form button:hover:not(:disabled) {
+  border-color: #25565b;
+  background: #25565b;
+}
+#app > .auth > .secondary {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 1rem;
+  border-color: #82938f;
+  background: transparent;
+  color: #344d52;
+  font: 500 .875rem/1.4 Arial, Helvetica, sans-serif;
+}
+#app > .auth > p,
+#app > .auth .notice {
+  margin: 0 0 1.2rem;
+  font-size: .9375rem;
+  line-height: 1.6;
+}
+#app > .auth .notice.error {
+  padding: .85rem 1rem;
+  border-radius: 6px;
+  background: #fff3ef;
+  color: #8b342b;
+}
+@media (max-width: 900px) {
+  body:has(#app > .auth) {
+    --login-photo-width: 100%;
+    --login-hero-height: clamp(14rem, 34svh, 20rem);
+  }
+  body:has(#app > .auth) > header {
+    width: 100%;
+    height: var(--login-hero-height);
+    gap: 1rem;
+    padding: 1.65rem 2rem;
+  }
+  body:has(#app > .auth) > header > .brand {
+    font-size: 1.25rem;
+  }
+  body:has(#app > .auth) > header > .brand img {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  body:has(#app > .auth) > header > span {
+    max-width: 13em;
+    margin: 0;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+  }
+  #app:has(> .auth) {
+    display: block;
+    padding: calc(var(--login-hero-height) + 2.5rem) 1.5rem 3rem;
+  }
+  #app:has(> .auth)::before {
+    width: 100%;
+    height: var(--login-hero-height);
+    inset: 0 0 auto;
+    background-position: center, center 46%;
+  }
+  #app > section.card.auth {
+    width: min(100%, 24rem);
+    margin: 0 auto;
+  }
+  #app > .auth h1 {
+    margin-bottom: 1.65rem;
+    font-size: 1.7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app > .auth input,
+  #app > .auth select {
+    transition: none;
+  }
+}
+
+}
