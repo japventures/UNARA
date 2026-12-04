@@ -1,0 +1,304 @@
+import {createAuth} from './auth.mjs';
+import {createData} from './data.mjs';
+import {FIRMS,STATUSES,progress,projectTasks,serviceTasks,nextTask,checkService,plannedWindow} from './model.mjs';
+import {saveAndRefresh} from './operations.mjs';
+import {createClientData} from './client-data.mjs';
+import {createClientAdministration} from './client-admin.mjs';
+import {renderClientView} from './client-view.mjs';
+import {createReadLifecycle} from './read-lifecycle.mjs';
+import {renderTimeline} from './timeline.mjs';
+import {mountProjectWorkRelease} from './work/project-work-release.mjs';
+import {createPortalShell} from './portal-shell.mjs';
+import {renderGlobalDocuments,renderBillingOverview} from './global-views.mjs';
+import {renderProjectOverview} from './project-overview.mjs';
+import {renderAdminHome} from './admin-home.mjs';
+import {renderProjectCreate} from './project-create.mjs';
+
+/** UI instance using an ordinary Supabase client supplied by its caller. */
+export function mountPortal({root:outerRoot,client}) {
+ let root=outerRoot;
+ if(!root?.ownerDocument||typeof root.ownerDocument.createElement!=='function'||typeof root.replaceChildren!=='function')throw new TypeError('Falta el contenedor del portal.');
+ if(typeof client?.from!=='function'||!client.auth)throw new TypeError('Falta el cliente de aplicación.');
+const el=(tag,props={},...children)=>{const n=root.ownerDocument.createElement(tag);for(const[k,v]of Object.entries(props)){if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else if(k==='class')n.className=v;else if(k==='text')n.textContent=v;else if(k in n)n[k]=v;else n.setAttribute(k,v);}for(const c of children.flat())if(c!=null)n.append(c.nodeType?c:root.ownerDocument.createTextNode(String(c)));return n;};
+const button=(text,action,secondary=false)=>el('button',{type:'button',text,onclick:action,class:secondary?'secondary':''});
+function field(label,name,type='text',options,maxLength=240){const input=options?el('select',{name},options.map(([value,text])=>el('option',{value,text}))):el('input',{name,type,required:name==='title',maxLength});if(type==='number'){input.min='0';input.max='36';input.step='any';}return el('label',{},label,input);}
+const notice=(text,error=false)=>el('p',{class:'notice'+(error?' error':''),role:error?'alert':'status',text});
+const format=p=>p.percent===null?'Sin tareas aplicables':p.percent+'% · '+p.completed+'/'+p.total+' completadas';
+let auth,api,clientRead,clientAdmin,access=null,state={status:'loading'},data=null,projectId=null,serviceId=null,message='',busy=false,epoch=0;
+let clientView={projectId:null,serviceId:null,section:'overview'},downloadState={};
+let adminSection='overview',taskFilter='all';
+let workspaceOpen=false,workspace=null,workspaceGeneration=0;
+let shell=null,globalSection='projects',documentsView={},createSelection=null,createTaskProjectId=null,pendingCreateTarget=null;
+let adminHomeView='home',projectCreateOpen=false,projectCreatePending=null;
+function disposeShell(){shell?.dispose();shell=null;root=outerRoot;}
+function ensureShell(){
+ if(!shell){root=outerRoot;shell=createPortalShell({root:outerRoot,admin:access==='admin',userEmail:state.user?.email||'',onNavigate:goGlobal,onCreate:beginCreate,onRefresh:refreshCurrent,onSignOut:()=>auth.signOut()});}
+ root=shell.content;root.setAttribute('data-access',access||'loading');
+ shell.setState({active:globalSection,admin:access==='admin',userEmail:state.user?.email||'',busy:busy||!data,title:globalSection==='documents'?'Documentos':globalSection==='billing'?'Billing':projectCreateOpen?'Crear proyecto':access==='admin'&&!projectId&&!workspaceOpen&&adminHomeView==='home'?'Home':'Proyectos'});
+}
+async function refreshCurrent(){
+ if(busy||state.status!=='ready')return false;
+ if(!workspaceOpen||!workspace)return reload();
+ const target=workspace,ticket=epoch; shell?.setState({busy:true});
+ try{
+  const result=await target.reload();
+  if(ticket!==epoch||workspace!==target||state.status!=='ready')return false;
+  if(result){const fresh=target.getState().data;data={...data,...Object.fromEntries(['projects','services','stages','tasks'].map(key=>[key,fresh[key]]))};}
+  return result;
+ }finally{if(ticket===epoch&&workspace===target&&state.status==='ready')shell?.setState({busy:busy||!data});}
+}
+function goGlobal(section){
+ if(busy||state.status!=='ready'||!data||!['projects','documents','billing'].includes(section))return;
+ const leavingWork=workspaceOpen&&Boolean(workspace);
+ shell?.closeCreate(false);closeWorkspace();workspaceOpen=false;globalSection=section;createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;projectCreateOpen=false;adminHomeView='home';
+ if(section==='projects'){projectId=null;serviceId=null;adminSection='overview';clientView={projectId:null,serviceId:null,section:'overview'};}
+ if(leavingWork){root.replaceChildren(notice('Consultando proyectos…'));shell?.setState({active:section,busy:true});void reload();return;}
+ render();focusHeading();
+}
+function beginCreate(kind){
+ if(busy||state.status!=='ready'||access!=='admin'||!data||!['project','task','document'].includes(kind))return;
+ if(projectCreatePending){globalSection='projects';render();return;}
+ shell?.closeCreate(false);closeWorkspace();workspaceOpen=false;globalSection='projects';message='';pendingCreateTarget=null;createSelection=null;createTaskProjectId=null;projectCreateOpen=false;
+ if(kind==='project'){projectId=null;serviceId=null;adminSection='overview';projectCreateOpen=true;render();return;}
+ if(projectId&&data.projects.some(p=>p.id===projectId&&p.status==='active')){chooseCreateProject(projectId,kind);return;}
+ createSelection=kind;render();
+}
+function chooseCreateProject(id,kind=createSelection){
+ if(busy||state.status!=='ready'||access!=='admin'||!data.projects.some(p=>p.id===id&&p.status==='active'))return;
+ createSelection=null;projectId=id;serviceId=null;taskFilter='all';globalSection='projects';workspaceOpen=false;
+ if(kind==='document'){adminSection='documents';pendingCreateTarget='project:'+id+':document';}
+ else{createSelection='task-stage';createTaskProjectId=id;pendingCreateTarget=null;}
+
+ render();focusHeading();
+}
+function chooseTaskStage(serviceKey,stageKey){
+ if(busy||state.status!=='ready'||access!=='admin')return;
+ const service=data.services.find(row=>row.id===serviceKey&&row.project_id===createTaskProjectId&&row.active===true);
+ const stage=service&&data.stages.find(row=>row.id===stageKey&&row.service_id===service.id);
+ if(!stage)return;
+ projectId=createTaskProjectId;serviceId=service.id;createSelection=null;createTaskProjectId=null;
+ adminSection='processes';taskFilter='all';pendingCreateTarget='stage:'+stage.id+':task';render();
+}
+function renderTaskStageSelection(){
+ const project=data.projects.find(row=>row.id===createTaskProjectId);
+ root.replaceChildren(el('div',{class:'portal-heading'},el('div',{},el('p',{class:'eyebrow',text:project?.title||'Proyecto'}),el('h1',{text:'Selecciona la etapa de la tarea'})),button('Cancelar',()=>{createSelection=null;createTaskProjectId=null;render();},true)));
+ const list=el('div',{class:'project-list'});let count=0;
+ for(const service of data.services.filter(row=>row.project_id===createTaskProjectId&&row.active===true)){
+  for(const stage of data.stages.filter(row=>row.service_id===service.id).sort((a,b)=>a.position-b.position)){
+   const pick=button('Usar etapa',()=>chooseTaskStage(service.id,stage.id));
+   pick.setAttribute('aria-label','Crear tarea en: '+service.title+' · '+stage.title);
+   list.append(el('article',{class:'card'},el('p',{class:'eyebrow',text:FIRMS[service.firm_key]||service.firm_key}),el('h2',{text:stage.title}),el('p',{class:'muted',text:service.title}),pick));count++;
+  }
+ }
+ if(!count)list.append(notice('Este proyecto todavía no tiene etapas para agregar tareas.'),button('Configurar etapas',()=>{const service=data.services.find(row=>row.project_id===createTaskProjectId&&row.active===true);projectId=createTaskProjectId;serviceId=service?.id||null;adminSection=service?'processes':'settings';createSelection=null;createTaskProjectId=null;render();}));
+ root.append(list);
+}
+function renderCreateSelection(){
+ if(createSelection==='task-stage'){renderTaskStageSelection();return;}
+ const title=createSelection==='document'?'Selecciona un proyecto para el documento':'Selecciona un proyecto para la tarea';
+ root.replaceChildren(el('div',{class:'portal-heading'},el('h1',{text:title}),button('Cancelar',()=>{createSelection=null;render();},true)));
+ const list=el('div',{class:'project-list'});
+ for(const project of data.projects.filter(p=>p.status==='active')){
+  const select=button('Usar proyecto',()=>chooseCreateProject(project.id));select.setAttribute('aria-label','Seleccionar proyecto: '+project.title);
+  list.append(el('article',{class:'card'},el('h2',{text:project.title}),select));
+ }
+ if(!list.children.length)list.append(notice('Crea un proyecto para poder agregar tareas o documentos.'),button('Nuevo proyecto',()=>beginCreate('project')));
+ root.append(list);
+}
+function openDocumentProject(id){
+ if(busy||state.status!=='ready'||!data.projects.some(p=>p.id===id))return;
+ closeWorkspace();workspaceOpen=false;globalSection='projects';createSelection=null;
+ if(access==='admin'){projectId=id;serviceId=null;adminSection='documents';}
+ else{clientView={projectId:id,serviceId:null,section:'documents'};}
+ render();focusHeading();
+}
+function closeWorkspace(){++workspaceGeneration;workspace?.dispose();workspace=null;}
+function openWorkspace(){if(busy||state.status!=='ready'||!data)return;projectCreateOpen=false;globalSection='projects';createSelection=null;workspaceOpen=true;render();}
+function leaveWorkspace(){if(state.status!=='ready')return;closeWorkspace();workspaceOpen=false;void reload();}
+const downloadUrls=new Set();
+const readLifecycle=createReadLifecycle();
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Merida',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function clearClientState(){readLifecycle.clear();clientRead?.clear();clientView={projectId:null,serviceId:null,section:'overview'};downloadState={};for(const url of downloadUrls)URL.revokeObjectURL(url);downloadUrls.clear();}
+async function downloadDocument(document){if(access!=='client'||state.status!=='ready'||downloadState[document.id]?.status==='opening')return;const ticket=epoch;downloadState[document.id]={status:'opening'};render();try{const blob=await clientRead.downloadDocument(document);if(ticket!==epoch||state.status!=='ready'||access!=='client')return;const url=URL.createObjectURL(blob);downloadUrls.add(url);const link=el('a',{href:url,download:document.file_name});documentRoot().append(link);link.click();link.remove();setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.delete(url);},30000);downloadState[document.id]={status:'ready'};}catch{if(ticket===epoch)downloadState[document.id]={status:'error'};}finally{if(ticket===epoch&&state.status==='ready')render();}}
+const documentRoot=()=>root.ownerDocument.body;
+const drafts=new Map(); // Sólo memoria de esta sesión; nunca contraseñas ni datos entre cuentas.
+let draftOwnerId=null;
+function renderAuth(){
+ root=outerRoot;
+ root.replaceChildren();const card=el('section',{class:'card auth'},el('h1',{text:'Acceso UNARA'}));root.append(card);
+ if(state.status==='loading'){card.append(el('p',{text:'Verificando acceso…'}));return;}
+ if(state.message)card.append(notice(state.message,state.status==='error'));
+ if(state.status==='needs_mfa'){
+   card.append(el('p',{text:'Confirma el segundo factor de tu cuenta.'}));
+   if(state.factors.length){const f=el('form',{},field('Autenticador','factor','text',state.factors.map(x=>[x.id,x.friendly_name])),field('Código de seis dígitos','code'),el('button',{text:'Verificar',type:'submit'}));f.elements.code.inputMode='numeric';f.elements.code.autocomplete='one-time-code';f.onsubmit=e=>{e.preventDefault();void auth.verify(f.elements.factor.value,f.elements.code.value);f.elements.code.value='';};card.append(f);}
+   card.append(button('Cerrar sesión',()=>auth.signOut(),true));return;
+ }
+ const f=el('form',{},field('Correo','email','email'),field('Contraseña','password','password'),el('button',{text:'Entrar',type:'submit'}));
+ f.elements.email.required=true;f.elements.email.autocomplete='username';f.elements.password.required=true;f.elements.password.autocomplete='current-password';
+ f.onsubmit=e=>{e.preventDefault();const email=f.elements.email.value,password=f.elements.password.value;f.elements.password.value='';void auth.signIn(email,password);};card.append(f);
+}
+async function reload(ticket=epoch){
+ const isCurrent=readLifecycle.begin(()=>ticket===epoch&&state.status==='ready');const userId=state.user?.id;
+ try{const isAdmin=await api.isAdmin(userId);if(!isCurrent())return false;let result;
+ if(isAdmin){const [core,sharing]=await Promise.all([api.load(),clientAdmin.load()]);result={...core,sharing};}
+ else result=await clientRead.load(userId);
+ if(!isCurrent())return false;access=isAdmin?'admin':'client';data=result;
+ if(!data.projects.some(p=>p.id===projectId)){projectId=null;serviceId=null;}render();return true;
+ }catch{if(isCurrent()){data=null;ensureShell();shell.setState({busy:false});root.replaceChildren(el('section',{class:'card'},el('h1',{text:'No se pudo consultar el entorno'}),notice('Comprueba la configuración y la instalación aprobada de la base.',true),button('Reintentar consulta',()=>reload()),button('Cerrar sesión',()=>auth.signOut(),true)));}return false;}
+}
+async function save(operation){if(busy||state.status!=='ready'||access!=='admin')return;const ticket=epoch;busy=true;message='Guardando…';render();return saveAndRefresh({write:()=>operation(()=>ticket===epoch&&state.status==='ready'&&access==='admin'),refresh:()=>reload(ticket),isCurrent:()=>ticket===epoch&&state.status==='ready',onSaved:()=>{message='Guardado.';render();},onError:e=>{message=e.message||'No se pudo confirmar el guardado.';render();},onFinally:()=>{busy=false;if(state.status==='ready'&&data)render();}});}
+function addForm(key,label,fields,action,defaults={},context={}){
+ const stored=drafts.get(key),values=stored?.values||defaults,base=stored?.context||context;
+ const reveal=pendingCreateTarget===key;
+ const details=el('details',{open:stored?.open||reveal||false},el('summary',{text:label}));
+ if(reveal)pendingCreateTarget=null;
+ const form=el('form',{class:'grid'},...fields,el('button',{type:'submit',text:'Guardar',disabled:busy}));
+ for(const input of form.elements){if(input.name&&input.type!=='file'&&Object.hasOwn(values,input.name))input.value=values[input.name]??'';input.disabled=busy;}
+ const previousFiles=stored?.files||{};
+ for(const input of form.elements){if(input.type==='file'&&previousFiles[input.name]){input.required=false;input.after(el('small',{class:'field-help',text:'Archivo seleccionado: '+previousFiles[input.name].name}));}}
+ const remember=()=>{const entries=[...new FormData(form)],files={...drafts.get(key)?.files};for(const [name,value] of entries)if(value instanceof Blob&&value.size)files[name]=value;drafts.set(key,{values:Object.fromEntries(entries.filter(([,value])=>!(value instanceof Blob))),files,context:base,open:details.open});};
+ form.addEventListener('input',remember);form.addEventListener('change',remember);
+ details.addEventListener('toggle',()=>{if(details.isConnected&&!busy)remember();});
+ form.onsubmit=e=>{e.preventDefault();if(busy)return;remember();const input=Object.fromEntries(new FormData(form));for(const [name,file]of Object.entries(drafts.get(key)?.files||{}))if(!input[name]?.size)input[name]=file;void save(async isCurrent=>{const result=await action(input,base,isCurrent);drafts.delete(key);return result;});};
+ const discard=button('Descartar cambios',()=>{drafts.delete(key);render();},true);discard.disabled=busy;form.append(discard);
+ details.append(form);if(reveal)queueMicrotask(()=>{if(details.isConnected)form.querySelector('input')?.focus();});return details;
+}
+function focusHeading(){const heading=root.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus();}}
+const ADMIN_SECTIONS=[['overview','Resumen'],['processes','Procesos y tareas'],['timeline','Gantt'],['documents','Documentos'],['settings','Configuración']];
+function adminGo(section,id=serviceId){if(busy)return;adminSection=section;serviceId=id;message='';render();focusHeading();}
+function openAdminProject(id){if(busy)return;projectCreateOpen=false;projectId=id;serviceId=null;adminSection='overview';taskFilter='all';message='';render();focusHeading();}
+function taskService(task){return data.stages.find(s=>s.id===task.stage_id)?.service_id||null;}
+function metric(label,value){return el('article',{class:'summary-card'},el('p',{class:'metric-label',text:label}),el('strong',{class:'metric-value',text:String(value)}));}
+function serviceCard(s){const p=progress(serviceTasks(data,s.id));const b=el('button',{type:'button',class:'company-card','data-firm':s.firm_key,disabled:busy,onclick:()=>adminGo('processes',s.id)},el('p',{class:'eyebrow',text:FIRMS[s.firm_key]||s.firm_key}),el('h3',{text:s.title}),el('div',{class:'company-meta'},el('span',{text:p.percent===100?'Completado':'En seguimiento'}),el('strong',{text:p.percent===null?'Sin tareas':p.percent+'%'})));return b;}
+function renderAdminOverview(project,services){
+ root.append(renderProjectOverview({document:root.ownerDocument,data,projectId:project.id,role:'admin',nowDate:today(),
+  onService:service=>adminGo('processes',service.id),
+  onTask:(task,scope)=>adminGo('processes',scope.serviceId),
+  onDocuments:()=>adminGo('documents'),onTimeline:()=>adminGo('timeline'),
+  onDocument:()=>adminGo('documents')
+ }));
+}
+
+function renderWorkspace(){
+ if(workspace)return;
+ const ticket=epoch,owner=state.user.id,kind=access,generation=++workspaceGeneration;
+ const current=()=>!disposed&&workspaceOpen&&ticket===epoch&&generation===workspaceGeneration&&state.status==='ready'&&state.user?.id===owner&&access===kind;
+ const initial=data;let initialAvailable=true;
+ const loadWorkCore=async()=>{
+  if(!current())throw Error('La sesión cambió.');
+  if(initialAvailable){initialAvailable=false;return structuredClone(initial);}
+  const admin=await api.isAdmin(owner);if(!current())throw Error('La sesión cambió.');
+  if(admin!==(kind==='admin')){
+   closeWorkspace();workspaceOpen=false;void reload(ticket);
+   throw Error('El acceso cambió. Actualiza el portal.');
+  }
+  const result=admin?await api.load():await clientRead.load(owner);
+  if(!current())throw Error('La sesión cambió.');
+  return result;
+ };
+ const slot=el('section',{class:'project-work-slot'});
+ root.replaceChildren(slot);
+ try{
+  workspace=mountProjectWorkRelease({root:slot,loadCore:loadWorkCore,context:{userId:owner,aal:'aal2',admin:kind==='admin'},isCurrent:current,
+   taskUpdatesEnabled:false,initialView:{section:'work'},asOf:today()});
+  void workspace.ready;
+ }catch{
+  closeWorkspace();workspaceOpen=false;
+  render();root.append(notice('No se pudo abrir Work. Puedes continuar en el portal.',true));
+ }
+}
+function render(){
+ if(state.status!=='ready'||!data)return;
+ ensureShell();
+ if(createSelection){closeWorkspace();renderCreateSelection();return;}
+ if(globalSection==='documents'){
+  closeWorkspace();workspaceOpen=false;
+  renderGlobalDocuments({root,data,admin:access==='admin',view:documentsView,downloadState,onDownload:access==='client'?downloadDocument:undefined,onOpenProject:openDocumentProject,onChangeView:next=>{documentsView=next;},onRefresh:()=>reload()});return;
+ }
+ if(globalSection==='billing'){closeWorkspace();workspaceOpen=false;renderBillingOverview({root});return;}
+ if(workspaceOpen){renderWorkspace();return;}
+ closeWorkspace();
+ if(access==='client'){renderClientView({root,data,view:clientView,onNavigate:next=>{clientView=next;render();focusHeading();},onRefresh:()=>reload(),onSignOut:()=>auth.signOut(),onDownload:downloadDocument,downloadState,nowDate:today()});const content=[...root.children];root.replaceChildren(el('div',{class:'row'},button('Todas las tareas',openWorkspace,true)),...content);return;}
+ root.replaceChildren();
+ if(projectCreatePending){
+  const confirmed=data.projects.find(p=>p.id===projectCreatePending.id);
+  if(confirmed){
+   const intent=projectCreatePending.intent;projectCreatePending=null;projectCreateOpen=false;drafts.delete('project:new');
+   if(intent==='manage'){projectId=confirmed.id;serviceId=null;adminSection='settings';}
+   else{projectId=null;serviceId=null;adminHomeView='home';}
+  }else{
+   root.append(el('h1',{text:'Confirmar el proyecto creado'}),notice('El proyecto fue creado. Falta confirmar su lectura; actualiza antes de crear otro.'),button('Actualizar lectura',()=>{if(!busy)void reload();},true));return;
+  }
+ }
+ if(projectCreateOpen){
+  if(message)root.append(notice(message,message!=='Guardado.'&&message!=='Guardando…'));
+  const stored=drafts.get('project:new');
+  root.append(renderProjectCreate({document:root.ownerDocument,values:stored?.values||{},step:stored?.step||'project',busy,
+   onChange:(values,step)=>drafts.set('project:new',{values,step,open:true}),
+   onCancel:()=>{if(busy)return;projectCreateOpen=false;message='';render();},
+   onDiscard:()=>{if(busy)return;drafts.delete('project:new');projectCreateOpen=false;message='';render();},
+   onSubmit:(input,{intent})=>{if(busy||projectCreatePending)return;void save(async isCurrent=>{const result=await api.createProject(input);if(!isCurrent())return;if(!result||typeof result.id!=='string')throw new Error('No se pudo confirmar el proyecto. Actualiza antes de intentarlo otra vez.');projectCreatePending={id:result.id,intent};});}
+  }));return;
+ }
+ if(!projectId){if(message)root.append(notice(message,message!=='Guardado.'&&message!=='Guardando…'));}
+ const topTitle=el('div',{},el('p',{class:'eyebrow',text:'Administración'}),el('h1',{text:projectId?'Detalle del proyecto':'Proyectos'}));
+ const top=el('div',{class:'portal-heading'},topTitle,el('div',{class:'row'},button('Todas las tareas',openWorkspace,true)));if(projectId){root.append(top);if(message)root.append(notice(message,message!=='Guardado.'&&message!=='Guardando…'));}
+ if(!projectId){
+  const active=data.projects.filter(p=>p.status==='active');
+  if(adminHomeView==='home'){
+   root.append(renderAdminHome({document:root.ownerDocument,data,nowDate:today(),busy,
+    onCreateProject:()=>beginCreate('project'),
+    onOpenProject:openAdminProject,
+    onTask:(task,scope)=>{if(busy)return;projectId=scope.projectId;serviceId=scope.serviceId;adminSection='processes';taskFilter='all';message='';render();focusHeading();},
+    onAllTasks:openWorkspace,
+    onAllProjects:()=>{if(busy)return;adminHomeView='projects';render();focusHeading();},
+    onProjectDocuments:openDocumentProject
+   }));return;
+  }
+  root.append(el('div',{class:'portal-heading'},el('h1',{text:'Proyectos'}),el('div',{class:'row'},button('Volver a Home',()=>{if(busy)return;adminHomeView='home';render();},true),button('Crear proyecto',()=>beginCreate('project')))));
+  const list=el('div',{class:'project-list'});
+  for(const p of active){const tasks=projectTasks(data,p.id),n=nextTask(tasks);list.append(el('article',{class:'card'},el('p',{class:'eyebrow',text:'Expediente activo'}),el('h2',{text:p.title}),el('p',{class:'badge',text:format(progress(tasks))}),el('p',{class:'muted',text:n?'Próximo paso: '+n.title:'Sin tareas pendientes registradas.'}),button('Abrir expediente',()=>openAdminProject(p.id))));}
+  root.append(list);if(!active.length)root.append(notice('Todavía no hay proyectos activos. Crea el primero para comenzar.'));return;
+ }
+ const project=data.projects.find(p=>p.id===projectId),services=data.services.filter(s=>s.project_id===projectId&&s.active);if(!project)return;
+ root.append(button('Todos los proyectos',()=>{if(busy)return;projectId=null;serviceId=null;adminSection='overview';message='';render();focusHeading();},true),el('h2',{text:project.title}));
+ root.append(el('nav',{class:'portal-nav','aria-label':'Secciones del expediente'},ADMIN_SECTIONS.map(([id,label])=>{const b=button(label,()=>adminGo(id),true);b.disabled=busy;b.setAttribute('aria-pressed',String(adminSection===id));return b;})));
+ if(adminSection==='overview'){renderAdminOverview(project,services);return;}
+ if(adminSection==='documents'){
+ const sharedDocuments=data.sharing.documents.filter(d=>d.project_id===project.id);
+ const documentsBox=el('section',{class:'card'},el('h2',{text:'Documentos del expediente'}),el('p',{class:'muted',text:'Los documentos nuevos son internos hasta que elijas compartirlos.'}));
+ const uploadFile=field('Archivo PDF, PNG o JPEG · hasta 10 MB','file','file');uploadFile.querySelector('input').accept='.pdf,.png,.jpg,.jpeg';uploadFile.querySelector('input').required=true;
+ documentsBox.append(addForm('project:'+project.id+':document','Agregar documento privado',[field('Título del documento','title'),field('Servicio','service_id','text',[['','General del expediente'],...services.map(s=>[s.id,s.title])]),uploadFile,field('Visibilidad','shared_with_client','text',[['false','Interno'],['true','Compartido con el cliente']])],(input,base,isCurrent)=>clientAdmin.uploadDocument(project.id,input.service_id||null,input.file,{title:input.title,shared_with_client:input.shared_with_client==='true'},isCurrent)));
+ for(const document of sharedDocuments){documentsBox.append(el('p',{text:document.title+' · '+(document.active?(document.shared_with_client?'Compartido':'Interno'):'Retirado')}));documentsBox.append(addForm('document:'+document.id+':sharing','Visibilidad: '+document.title,[field('Visibilidad','visibility','text',[['private','Interno'],['shared','Compartido con el cliente'],['inactive','Retirado']])],input=>clientAdmin.setDocumentSharing(document,{active:input.visibility!=='inactive',shared_with_client:input.visibility==='shared'}),{visibility:!document.active?'inactive':document.shared_with_client?'shared':'private'}));}
+ root.append(documentsBox);
+
+ return;}
+ if(adminSection==='timeline'){
+ root.append(renderTimeline({document:root.ownerDocument,services,getProgress:s=>progress(serviceTasks(data,s.id)),onSelectService:s=>adminGo('processes',s.id),scopeNote:'Avance de coordinación calculado con tareas; no representa avance físico de obra.'}));return;
+ }
+ if(adminSection==='settings'){
+ root.append(el('p',{class:'muted',text:'Configura el expediente y agrega los servicios contratados. Cada empresa tiene sus tareas en Procesos y tareas.'}));
+ const edit=addForm('project:'+project.id+':edit','Datos del expediente',[field('Nombre del proyecto','title'),field('Modalidad Northreach','development_route','text',[['','Por definir'],['shovel_ready','Shovel Ready'],['from_scratch','Desde cero']]),field('Destino del inmueble','disposition','text',[['undecided','Por decidir'],['sell','Vender'],['retain','Conservar']])],input=>api.updateProject(project,input),project);root.append(edit);
+
+ root.append(addForm('project:'+project.id+':service','Agregar servicio',[field('Empresa','firm_key','text',Object.entries(FIRMS).filter(([key])=>key!=='casa_norte'||project.disposition==='retain')),field('Nombre del servicio','title'),field('Mes inicial · opcional','start_month','number'),field('Mes de cierre · opcional','end_month','number')],input=>{checkService(project,data.services,input.firm_key);return api.createService({...input,project_id:project.id,...plannedWindow(input.firm_key,input.start_month,input.end_month)});}));
+
+ return;}
+ if(!services.some(s=>s.id===serviceId))serviceId=services[0]?.id||null;
+ const folders=el('nav',{class:'folders','aria-label':'Servicios del expediente'});for(const s of services){const b=button(FIRMS[s.firm_key]+' · '+s.title,()=>{serviceId=s.id;taskFilter='all';render();focusHeading();});b.disabled=busy;b.setAttribute('aria-pressed',String(serviceId===s.id));b.append(el('small',{text:format(progress(serviceTasks(data,s.id)))}));folders.append(b);}root.append(folders);
+ if(!services.length){root.append(notice('Aún no hay procesos. Agrega los servicios contratados en Configuración.'),button('Configurar servicios',()=>adminGo('settings')));return;}if(!services.some(s=>s.id===serviceId))serviceId=services[0].id;
+ const service=services.find(s=>s.id===serviceId);const box=el('section',{class:'card'},el('h2',{text:service.title}),el('p',{class:'muted',text:format(progress(serviceTasks(data,service.id)))}));
+ const filters=el('nav',{class:'section-tabs','aria-label':'Filtrar tareas'},[['all','Todas'],['pending','Pendientes'],['completed','Completadas']].map(([value,label])=>{const b=button(label,()=>{taskFilter=value;render();focusHeading();},true);b.setAttribute('aria-pressed',String(taskFilter===value));b.disabled=busy;return b;}));box.append(filters);
+ box.append(addForm('service:'+service.id+':stage','Agregar etapa',[field('Nombre de la etapa','title')],input=>api.createStage({...input,service_id:service.id,position:data.stages.filter(s=>s.service_id===service.id).length+1})));
+ for(const stage of data.stages.filter(s=>s.service_id===service.id)){box.append(el('h3',{text:stage.title}));for(const task of data.tasks.filter(t=>t.stage_id===stage.id&&(taskFilter==='all'||(taskFilter==='completed'?t.status==='completed':!['completed','not_applicable'].includes(t.status))))){const select=el('select',{'aria-label':'Estado de '+task.title,disabled:busy},Object.entries(STATUSES).map(([value,text])=>el('option',{value,text,selected:value===task.status})));select.onchange=()=>void save(()=>api.updateTask(task,select.value));box.append(el('div',{class:'task'},el('div',{},el('strong',{text:task.title}),el('p',{class:'muted',text:(task.due_on||'Sin fecha')+' · '+(task.assignee_label||'Sin responsable')})),select));
+ box.append(addForm('task:'+task.id+':edit','Editar tarea: '+task.title,[field('Tarea','title','text',undefined,500),field('Fecha objetivo','due_on','date'),field('Responsable','assignee_label')],(input,base)=>api.updateTaskDetails({...task,revision:base.revision},input),task,{revision:task.revision}));
+ const shared=data.sharing.client_task_shares.find(s=>s.task_id===task.id);const visibility=!shared?.active?'private':shared.requires_client_action?'action':'view';
+ box.append(addForm('task:'+task.id+':share','Compartir tarea: '+task.title,[field('Visibilidad para el cliente','visibility','text',[['private','Interna'],['view','Compartida para consulta'],['action','Compartida · requiere acción del cliente']])],input=>clientAdmin.shareTask(project.id,task.id,{stage_id:stage.id,service_id:service.id,active:input.visibility!=='private',requires_client_action:input.visibility==='action'}),{visibility}));}
+ box.append(addForm('stage:'+stage.id+':task','Agregar tarea a '+stage.title,[field('Tarea','title','text',undefined,500),field('Fecha objetivo','due_on','date'),field('Responsable','assignee_label')],input=>api.createTask({...input,stage_id:stage.id,position:data.tasks.filter(t=>t.stage_id===stage.id).length+1})));}root.append(box);
+}
+
+ api=createData(client);clientRead=createClientData(client);clientAdmin=createClientAdministration(client);
+ auth=createAuth(client,next=>{closeWorkspace();disposeShell();globalSection='projects';documentsView={};createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;adminHomeView='home';projectCreateOpen=false;projectCreatePending=null;if(next.status!=='ready'){access=null;clearClientState();}if(next.status!=='loading'){const confirmedId=next.user?.id??null;if(next.status==='signedout'||next.status==='error'||!confirmedId||(draftOwnerId!==null&&confirmedId!==draftOwnerId)){drafts.clear();draftOwnerId=null;}if(next.status==='ready')draftOwnerId=confirmedId;}state=next;const ticket=++epoch;if(next.status==='ready'){workspaceOpen=false;message='';ensureShell();root.replaceChildren(notice('Consultando proyectos…'));void reload(ticket);}else{data=null;projectId=null;serviceId=null;adminSection='overview';taskFilter='all';renderAuth();}});
+ const ready=auth.start();
+ let disposed=false;
+ return Object.freeze({ready,dispose(){if(disposed)return;closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
+}
