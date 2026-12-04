@@ -1,0 +1,9 @@
+{
+  "version": "1.4.1",
+  "base_functionality": "1.4.0",
+  "type": "JO popup aligned with supplied screenshot",
+  "private_tests_executed": false,
+  "notifications_connected": false,
+  "activity_log_connected": false,
+  "corporate_settings_backend_installed": false
+}
