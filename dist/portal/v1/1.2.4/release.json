@@ -1,0 +1,25 @@
+{
+  "version": "1.2.4",
+  "release_type": "project-overview",
+  "navigation": [
+    "Proyectos",
+    "Documentos",
+    "Billing",
+    "Insights"
+  ],
+  "create_actions": [
+    "Nuevo proyecto",
+    "Nueva tarea",
+    "Subir documento"
+  ],
+  "insights_enabled": false,
+  "billing_source_connected": false,
+  "work_updates_enabled": false,
+  "documents": "existing authorized source",
+  "existing_administration": "preserved",
+  "authentication_and_mfa": "unchanged",
+  "schema_migration": false,
+  "project_overview": "selected assigned project over existing authorized data",
+  "next_action": "existing task with explicit client action share",
+  "recent_documents": "up to three original authorized metadata records"
+}
