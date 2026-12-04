@@ -1,0 +1,10 @@
+{
+  "version": "1.4.4",
+  "base_functionality": "1.4.3",
+  "type": "Compact Settings sidebar and own profile presentation fields",
+  "private_tests_executed": false,
+  "profile_storage": "auth.user_metadata own presentation allowlist",
+  "corporate_settings_backend_installed": false,
+  "employee_authorization_installed": false,
+  "credential_changes_enabled": false
+}

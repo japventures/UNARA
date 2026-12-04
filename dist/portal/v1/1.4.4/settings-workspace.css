@@ -1,0 +1,115 @@
+/* Compact Settings presentation; no styles outside the workspace. */
+.unara-settings-workspace {
+  --us-ink: #19383e;
+  --us-oxford: #53565a;
+  --us-line: #dde5e6;
+  display: grid;
+  grid-template-columns: 220px minmax(0,1fr);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+  color: var(--us-ink);
+  font: 400 13px/1.4 Arial, Helvetica, sans-serif;
+}
+.unara-settings-workspace *, .unara-settings-workspace *::before, .unara-settings-workspace *::after { box-sizing: border-box; }
+.unara-settings-workspace .unara-settings-sidebar {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 6px 10px;
+  border: 1px solid var(--us-line);
+  border-radius: 7px;
+  background: #fff;
+}
+.unara-settings-workspace .unara-settings-sidebar-group { min-width: 0; margin: 0; }
+.unara-settings-workspace .unara-settings-sidebar-group + .unara-settings-sidebar-group { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--us-line); }
+.unara-settings-workspace .unara-settings-group-label { margin: 0 8px 4px; color: var(--us-oxford); font: 600 11px/1.4 Arial, Helvetica, sans-serif; letter-spacing: .025em; }
+.unara-settings-workspace .unara-settings-nav-list { list-style: none; padding: 0; margin: 0; }
+.unara-settings-workspace .unara-settings-nav-button {
+  display: grid;
+  grid-template-columns: 16px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%; min-width: 0; min-height: 36px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--us-ink);
+  font: 500 13px/1.3 Arial, Helvetica, sans-serif;
+  text-align: left;
+}
+.unara-settings-workspace .unara-settings-icon { display: block; width: 16px; height: 16px; min-width: 16px; color: var(--us-oxford); }
+.unara-settings-workspace .unara-settings-nav-label { min-width: 0; overflow-wrap: anywhere; }
+.unara-settings-workspace .unara-settings-nav-pending { color: #536871; font-size: 10px; line-height: 1.2; font-weight: 400; }
+.unara-settings-workspace .unara-settings-nav-button[data-pending=true] { color: #536871; opacity: 1; cursor: default; }
+.unara-settings-workspace .unara-settings-nav-button:hover:not(:disabled) { background: #f1f5f4; }
+.unara-settings-workspace .unara-settings-nav-button[aria-current=page] { color: var(--us-ink); background: #e9f0ee; font-weight: 600; }
+.unara-settings-workspace .unara-settings-nav-button[aria-current=page] .unara-settings-icon { color: #245e58; }
+.unara-settings-workspace .unara-settings-nav-button:focus-visible { outline: 2px solid #2f6d73; outline-offset: -2px; box-shadow: none; }
+.unara-settings-workspace .unara-settings-slot { min-width: 0; min-height: 240px; max-width: 100%; padding: 0; border: 1px solid var(--us-line); border-radius: 7px; background: #fff; overflow-wrap: anywhere; }
+
+/* Match existing account settings renderers, but only inside this slot. */
+.unara-settings-workspace .unara-settings { width: 100%; max-width: none; min-width: 0; margin: 0; padding: 18px 22px; border: 0; border-radius: 0; background: transparent; font: inherit; }
+.unara-settings-workspace .unara-settings-heading { gap: 8px; margin-bottom: 14px; }
+.unara-settings-workspace .unara-settings h1 { margin: 0; color: var(--us-ink); font: 600 22px/1.3 Arial, Helvetica, sans-serif; }
+.unara-settings-workspace .unara-settings h2 { margin: 0 0 6px; color: var(--us-ink); font: 600 15px/1.4 Arial, Helvetica, sans-serif; }
+.unara-settings-workspace .unara-settings p { font-size: 13px; line-height: 1.45; }
+.unara-settings-workspace .unara-settings-details { grid-template-columns: 120px minmax(0,1fr); gap: 7px 12px; margin: 0 0 14px; padding-bottom: 14px; }
+.unara-settings-workspace .unara-settings-details dt { color: var(--us-oxford); }
+.unara-settings-workspace .unara-settings-details dd { margin: 0; min-width: 0; }
+.unara-settings-workspace .unara-settings button { min-height: 36px; padding: 6px 10px; border-radius: 5px; font-size: 13px; }
+.unara-settings-workspace .unara-settings label { font-size: 13px; }
+.unara-settings-workspace .unara-settings input:not([type=checkbox]):not([type=radio]),
+.unara-settings-workspace .unara-settings select,
+.unara-settings-workspace .unara-settings textarea { min-width: 0; width: 100%; min-height: 36px; padding: 7px 10px; border-radius: 5px; font-size: 13px; }
+.unara-settings-workspace .unara-settings-form { max-width: 660px; gap: 8px; margin-bottom: 12px; }
+.unara-settings-workspace .unara-settings-form > label,
+.unara-settings-workspace .unara-settings-form .unara-profile-field { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 6px 12px; align-items: center; min-width: 0; }
+.unara-settings-workspace .unara-settings-form .unara-profile-field > label { display: block; }
+.unara-settings-workspace .unara-settings-form > label:has(input[type=checkbox]),
+.unara-settings-workspace .unara-settings-form > label:has(input[type=radio]) { display: flex; align-items: center; grid-template-columns: none; }
+.unara-settings-workspace .unara-settings-form button { justify-self: start; }
+.unara-settings-workspace .unara-settings-form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 0 132px; }
+.unara-settings-workspace .unara-settings-projects { gap: 6px; margin: 10px 0; }
+.unara-settings-workspace .unara-settings-project { gap: 8px; padding: 9px; border-radius: 5px; }
+.unara-settings-workspace .unara-settings-project strong { flex: 1 1 160px; min-width: 0; }
+.unara-settings-workspace .unara-settings-pending { margin-top: 14px; padding-top: 12px; }
+
+/* Personal profile reference layout. Avatar is visual presentation only. */
+.unara-settings-workspace .unara-profile-identity { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 0 12px; }
+.unara-settings-workspace .unara-profile-identity > :not(.unara-profile-avatar) { min-width: 0; }
+.unara-settings-workspace .unara-profile-avatar {
+  display: inline-flex; flex: 0 0 56px; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #e7efee; color: #245e58; font: 600 19px/1 Arial, Helvetica, sans-serif;
+  overflow: hidden;
+}
+.unara-settings-workspace .unara-profile-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.unara-settings-workspace .unara-profile-tabs { display: flex; gap: 16px; align-items: center; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--us-line); margin: 0 0 14px; }
+.unara-settings-workspace .unara-profile-tabs button,
+.unara-settings-workspace .unara-profile-tabs a { flex: 0 0 auto; min-height: 36px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--us-oxford); font: 600 13px/1.4 Arial, Helvetica, sans-serif; text-decoration: none; white-space: nowrap; }
+.unara-settings-workspace .unara-profile-tabs [aria-selected=true],
+.unara-settings-workspace .unara-profile-tabs [aria-current=page],
+.unara-settings-workspace .unara-profile-tabs .active { color: var(--us-ink); border-bottom-color: #245e58; }
+.unara-settings-workspace .unara-profile-tabs :focus-visible { outline: 2px solid #2f6d73; outline-offset: -2px; box-shadow: none; }
+
+@media(max-width:760px){
+  .unara-settings-workspace { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .unara-settings-workspace .unara-settings-sidebar { padding: 6px; }
+  .unara-settings-workspace .unara-settings-sidebar-group + .unara-settings-sidebar-group { margin-top: 6px; padding-top: 4px; }
+  .unara-settings-workspace .unara-settings-nav-list { display: flex; gap: 6px; overflow-x: auto; max-width: 100%; padding: 2px 2px 4px; overscroll-behavior-inline: contain; }
+  .unara-settings-workspace .unara-settings-nav-list li { flex: 0 0 auto; }
+  .unara-settings-workspace .unara-settings-nav-button { width: auto; min-height: 44px; padding: 5px 8px; grid-template-columns: 16px auto auto; white-space: nowrap; }
+  .unara-settings-workspace .unara-settings-nav-label { overflow-wrap: normal; }
+  .unara-settings-workspace .unara-settings { padding: 14px; }
+  .unara-settings-workspace .unara-settings-details,
+  .unara-settings-workspace .unara-settings-form > label,
+  .unara-settings-workspace .unara-settings-form .unara-profile-field { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .unara-settings-workspace .unara-settings-details dd { margin-bottom: 6px; }
+  .unara-settings-workspace .unara-settings-form-actions { margin-left: 0; }
+  .unara-settings-workspace .unara-settings button,
+  .unara-settings-workspace .unara-profile-tabs button,
+  .unara-settings-workspace .unara-profile-tabs a,
+  .unara-settings-workspace .unara-settings input:not([type=checkbox]):not([type=radio]),
+  .unara-settings-workspace .unara-settings select { min-height: 44px; }
+}
