@@ -1,0 +1,10 @@
+{
+  "version": "1.2.2",
+  "release_type": "incremental-frontend",
+  "work": "consulta por proyecto",
+  "work_updates_enabled": false,
+  "existing_administration": "preserved",
+  "authentication_and_mfa": "unchanged",
+  "schema_migration": false,
+  "external_integrations_enabled": false
+}
