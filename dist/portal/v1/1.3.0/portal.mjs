@@ -85,7 +85,7 @@ function syncCompanyNavigation(){
 }
 function renderCompanyTimeline(){
  root.replaceChildren(el('h1',{text:companyKey==='portfolio'?'Cronograma general':'Cronograma · '+FIRMS[companyKey]}),notice('Avance de coordinación calculado con tareas. El avance físico de obra aún no está conectado.'));
- let count=0;for(const project of data.projects){const services=data.services.filter(s=>s.project_id===project.id&&s.active===true);if(!services.length)continue;const section=el('section',{class:'unara-company-timeline'},el('h2',{text:project.title}));section.append(renderTimeline({document:root.ownerDocument,services,getProgress:s=>progress(serviceTasks(data,s.id)),onSelectService:s=>{projectId=project.id;adminGo('processes',s.id);}}));root.append(section);count++;}
+ let count=0;for(const project of data.projects){const services=data.services.filter(s=>s.project_id===project.id&&s.active===true);if(!services.length)continue;const section=el('section',{class:'unara-company-timeline'},el('h2',{text:project.title}));section.append(renderTimeline({document:root.ownerDocument,services,getProgress:s=>progress(serviceTasks(data,s.id)),onSelectService:s=>{globalSection='projects';projectId=project.id;adminGo('processes',s.id);}}));root.append(section);count++;}
  if(!count)root.append(notice('No hay procesos con cronograma en esta empresa.'));
 }
 
