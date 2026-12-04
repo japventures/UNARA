@@ -35,5 +35,6 @@
     "Casa Norte"
   ],
   "team_filter_scope": "Admin presentation over existing authorized snapshot; not staff authorization",
-  "staff_company_access_enabled": false
+  "staff_company_access_enabled": false,
+  "empty_team_in_work": "Selected canonical company remains visible with zero rows"
 }
