@@ -1,0 +1,45 @@
+import {createActivation} from './activation.mjs';
+export function mountActivation({root,auth,invitation=null,progress,onReady}){
+ if(!root?.ownerDocument||typeof root.replaceChildren!=='function'||typeof auth?.getSession!=='function'||typeof onReady!=='function')throw new TypeError('Falta el entorno de activación.');
+ let controller,disposed=false;
+const node=(tag,text)=>{const n=root.ownerDocument.createElement(tag);if(text!=null)n.textContent=text;return n;};
+const button=(text,action)=>{const b=node('button',text);b.type='button';b.addEventListener('click',action);return b;};
+function render(state){
+ if(disposed)return;
+ root.replaceChildren(node('h1','Configura tu acceso'));root.setAttribute('aria-busy',String(state.status==='loading'));
+ if(state.user?.email){const p=node('p',state.user.email);p.className='account';root.append(p);}
+ if(state.message){const p=node('p',state.message);p.className='message';p.setAttribute('role','status');root.append(p);}
+ if(state.status==='loading'){root.append(node('p','Verificando…'));return;}
+ if(state.status==='accept'){root.append(node('p','Usa tu propia cuenta y tu autenticador personal. Nadie de UNARA necesita tu contraseña ni tus códigos.'),button('Aceptar y continuar',()=>controller.accept()));return;}
+ if(state.status==='password'){
+  root.append(node('p','Define una contraseña personal. Se aplican los requisitos de la cuenta.'));
+  const form=node('form'),p=node('input'),confirm=node('input');
+  for(const input of [p,confirm]){input.type='password';input.required=true;input.autocomplete='new-password';input.maxLength=1024;}
+  const label=node('label','Nueva contraseña'),again=node('label','Confirma la contraseña');label.append(p);again.append(confirm);
+  const submit=node('button','Guardar contraseña');submit.type='submit';form.append(label,again,submit);
+  form.addEventListener('submit',event=>{event.preventDefault();const value=p.value,repeated=confirm.value;p.value='';confirm.value='';void controller.setPassword(value,repeated);});root.append(form);return;
+ }
+ if(state.status==='needs_enrollment'){root.append(node('p','Conecta tu aplicación autenticadora. El acceso a expedientes requiere confirmar el segundo factor.'),button('Configurar mi autenticador',()=>controller.beginEnrollment()));return;}
+ if(['needs_mfa','enrolling','enrollment_pending'].includes(state.status)){
+  root.append(node('p',state.status==='enrolling'?'Escanea este QR con tu aplicación autenticadora personal. No lo compartas.':state.status==='enrollment_pending'?'Si ya escaneaste el QR, ingresa el código. Si no lo escaneaste, contacta a UNARA para reanudar la configuración; el QR no se conserva.':'Confirma el código de tu autenticador.'));
+  if(state.status==='enrolling'){
+   const raw=String(state.qrCode||''),img=node('img');img.className='qr';img.alt='QR para configurar tu autenticador personal';
+   if(raw.startsWith('data:image/svg+xml'))img.src=raw;
+   else if(raw.trimStart().startsWith('<svg'))img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw);
+   else{root.append(node('p','No se pudo mostrar el QR. Mantén esta página abierta y contacta a UNARA.'));return;}
+   root.append(img);
+  }
+  const form=node('form'),factor=node('select'),code=node('input');
+  if(state.status==='needs_mfa'){const label=node('label','Autenticador');for(const f of state.factors){const o=node('option',f.friendly_name);o.value=f.id;factor.append(o);}label.append(factor);form.append(label);}
+  code.type='text';code.required=true;code.inputMode='numeric';code.autocomplete='one-time-code';code.pattern='[0-9]{6}';code.maxLength=6;
+  const label=node('label','Código de seis dígitos');label.append(code);const submit=node('button','Confirmar código');submit.type='submit';form.append(label,submit);
+  form.addEventListener('submit',event=>{event.preventDefault();const value=code.value;code.value='';void controller.verify(state.status!=='needs_mfa'?state.factorId:factor.value,value);});root.append(form);return;
+ }
+ if(state.status==='ready'){root.append(node('p','Tu contraseña y segundo factor están confirmados. El portal comprobará los permisos asignados a tu cuenta.'),button('Entrar al portal',()=>onReady()));return;}
+ const back=node('a','Volver al acceso');back.href='./index.html';root.append(back);
+}
+
+ controller=createActivation(auth,render,{progress});
+ const ready=controller.start(invitation);
+ return Object.freeze({ready,dispose(){if(disposed)return;disposed=true;controller.dispose();root.replaceChildren();}});
+}
