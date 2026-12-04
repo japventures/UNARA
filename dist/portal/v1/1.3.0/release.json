@@ -1,0 +1,100 @@
+{
+  "version": "1.3.0",
+  "release_type": "admin-company-navigation-rd",
+  "navigation": [
+    "Proyectos",
+    "Documentos",
+    "Billing",
+    "Insights"
+  ],
+  "create_actions": [
+    "Nuevo proyecto",
+    "Nueva tarea",
+    "Subir documento",
+    "Nuevo contrato",
+    "Nuevo cobro",
+    "Nuevo avance",
+    "Client request"
+  ],
+  "insights_enabled": false,
+  "billing_source_connected": false,
+  "work_updates_enabled": false,
+  "documents": "existing authorized source",
+  "existing_administration": "preserved",
+  "authentication_and_mfa": "unchanged",
+  "schema_migration": false,
+  "project_overview": "selected assigned project over existing authorized data",
+  "next_action": "existing task with explicit client action share",
+  "recent_documents": "up to three original authorized metadata records",
+  "admin_home": "Existing authorized projects/tasks/documents; bounded recent lists and due filters",
+  "project_creation": "Existing core fields; stable UUID retained before dispatch, explicit same-operation retry, create-close/open only after canonical reread",
+  "client_directory_live": false,
+  "admin_team_filter": [
+    "Vision",
+    "LK",
+    "Smartketing",
+    "Northreach",
+    "Umber",
+    "Amplify",
+    "Casa Norte"
+  ],
+  "team_filter_scope": "Admin presentation over existing authorized snapshot; not staff authorization",
+  "staff_company_access_enabled": false,
+  "empty_team_in_work": "Selected canonical company remains visible with zero rows",
+  "create_availability": {
+    "project": true,
+    "task": true,
+    "document": true,
+    "contract": true,
+    "charge": false,
+    "progress": true,
+    "client_request": true
+  },
+  "contract_scope": "Private PDF document only; no electronic signing or contract lifecycle",
+  "progress_scope": "Existing task status; calculated task progress only",
+  "client_request_scope": "Explicit publication of existing pending task to all project client members; no email or reply intake",
+  "admin_form_cleanup_on_client_profile": true,
+  "file_categories": [
+    "client",
+    "internal",
+    "mine",
+    "recent"
+  ],
+  "client_file_index": "Optional client directory adapter; explicit project fallback until connected",
+  "internal_file_scope": "Existing internal project metadata; virtual company/general folders; no corporate repository or storage moves",
+  "personal_files_connected": false,
+  "recent_file_history": "Up to 50 actual detail inspections or confirmed client Blob preparations in memory for this session; cleared on owner/signout/profile downgrade/dispose",
+  "admin_download_enabled": false,
+  "company_context": "Verified existing Admin presentation only",
+  "employee_backend_installed": false,
+  "acceptance_environment": "Live UNARA R&D portal; no private test suites executed",
+  "functional_acceptance": "pending direct browser walkthrough",
+  "native_visual_verified": false,
+  "company_menu": {
+    "companies": [
+      "Vision",
+      "LK",
+      "Smartketing",
+      "Northreach",
+      "Umber",
+      "Amplify",
+      "Casa Norte"
+    ],
+    "amplify_operational_routes": [
+      "Home",
+      "Proyectos",
+      "Cronograma/Gantt",
+      "Tareas",
+      "Archivos"
+    ],
+    "amplify_pending": [
+      "Bitácoras",
+      "Avances semanales",
+      "Presupuesto",
+      "Órdenes de cambio",
+      "Facturas",
+      "Draws/pagos",
+      "Reportes"
+    ]
+  }
+}

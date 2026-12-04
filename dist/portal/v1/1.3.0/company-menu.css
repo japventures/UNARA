@@ -1,0 +1,17 @@
+/* Company context in the existing compact Admin rail. Investor navigation is unchanged. */
+.unara-company-slot[hidden],.unara-rail-nav[hidden]{display:none!important}
+.unara-company-slot{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;min-width:0;min-inline-size:0;width:100%;margin:0;padding:0;border:0;overflow:hidden;color:inherit}
+.company-workspace-menu{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;min-width:0;width:100%;color:inherit;gap:10px}
+.company-workspace-menu *{box-sizing:border-box}
+.company-workspace-menu label{display:grid;flex:0 0 auto;gap:4px;padding:0;font-size:.6875rem;text-align:center;color:#dce7e6}
+.company-workspace-menu select{width:100%;min-width:0;min-height:44px;font:600 .6875rem/1.3 Arial,sans-serif;border:1px solid #67848a;border-radius:6px;background:#18383e;color:#fff;padding:6px 2px}
+.company-workspace-menu nav{display:grid;flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:3px;scrollbar-width:thin}
+.company-workspace-menu nav h2{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.company-workspace-menu nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;min-height:52px;padding:7px 2px;border:0;border-radius:5px;background:transparent;color:inherit;text-align:center;font:500 .6875rem/1.25 Arial,sans-serif;white-space:normal;overflow-wrap:anywhere}
+.company-workspace-menu nav button svg{flex:0 0 auto;width:19px;height:19px}
+.company-workspace-menu nav button[aria-current=page]{background:#31565d;box-shadow:inset 2px 0 #bea273}
+.company-workspace-menu nav button:hover:not(:disabled){background:#28434b}
+.company-workspace-menu button:disabled{opacity:.48;cursor:default}
+.company-workspace-menu :focus-visible{outline:2px solid #bea273;outline-offset:-2px}
+.unara-company-context{margin:0 0 18px;padding:10px 12px;border-left:3px solid #b79a6d;background:#edf2f1;color:#3e5b61;font-size:.875rem}
+.unara-company-timeline{margin-bottom:24px}

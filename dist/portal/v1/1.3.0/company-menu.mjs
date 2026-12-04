@@ -1,0 +1,38 @@
+/** Compact company picker and contextual menu. The host owns the persistent
+ * UNARA rail, authorized context, route mounting, and workspace disposal.
+ * Investor navigation remains a separate composition.
+ */
+export function mountCompanyMenu({root,navigation}={}){
+ if(!root?.ownerDocument||!navigation?.getState||!navigation?.getMenu)throw new TypeError('Falta la navegación por empresa.');
+ const doc=root.ownerDocument;let disposed=false;
+ const el=(tag,text,attrs={})=>{const n=doc.createElement(tag);if(text!=null)n.textContent=text;for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
+ function render(){if(disposed)return;const active=doc.activeElement;let ancestor=active;while(ancestor&&ancestor!==root)ancestor=ancestor.parentNode;const restore=ancestor===root?(active.name==='workspace_company'?'company':active.getAttribute?.('data-company-section')):null;const state=navigation.getState(),panel=el('section',null,{class:'company-workspace-menu','aria-label':'Empresa y menú de trabajo'});
+  root.replaceChildren(panel);
+  if(state.status!=='ready'){panel.append(el('p','No hay empresas disponibles en este contexto.',{role:'status'}));return;}
+  const label=el('label','Empresa'),select=el('select',null,{name:'workspace_company','aria-label':'Empresa de trabajo'});
+  for(const company of state.companies){const option=el('option',company.label,{value:company.key});option.selected=company.key===state.companyKey;select.append(option);}
+  select.value=state.companyKey;select.disabled=state.companies.length===1;select.setAttribute('title',state.companies.find(c=>c.key===state.companyKey).label);label.append(select);panel.append(label);
+  select.addEventListener('change',()=>navigation.selectCompany(select.value));
+  const shapes={
+ home:'M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10',projects:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ schedule:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',tasks:'m5 12 4 4L19 6',
+ documents:'M3 7h7l2 2h9v12H3zM3 7V4h7l2 3',daily_logs:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+ weekly_updates:'M4 20h16M6 16V10M12 16V6M18 16V3',budget:'M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2',
+ change_orders:'M4 7h15l-4-4M20 17H5l4 4',invoices:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+ draws:'M3 8h18L12 3zM5 11v7M12 11v7M19 11v7M3 21h18',reports:'M5 3h14v18H5zM8 17v-4M12 17V9M16 17V6'};
+  shapes.billing=shapes.invoices;shapes.progress=shapes.weekly_updates;shapes.engagements=shapes.daily_logs;shapes.insights=shapes.reports;
+  const icon=key=>{const n=doc.createElementNS('http://www.w3.org/2000/svg','svg'),p=doc.createElementNS('http://www.w3.org/2000/svg','path');for(const[k,v]of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))n.setAttribute(k,String(v));p.setAttribute('d',shapes[key]||shapes.reports);n.append(p);return n;};
+  const nav=el('nav',null,{'aria-label':'Secciones de la empresa'});let group=null;
+  for(const item of navigation.getMenu()){
+   if(item.group!==group){group=item.group;nav.append(el('h2',group));}
+   const b=el('button',null,{type:'button','data-company-section':item.key});b.append(icon(item.key),el('span',item.label));b.disabled=!item.enabled;
+   if(item.selected)b.setAttribute('aria-current','page');
+   if(!item.enabled){b.setAttribute('title',item.key==='insights'?'Próximamente':'Conexión pendiente');b.setAttribute('aria-disabled','true');}
+   b.addEventListener('click',()=>navigation.openSection(item.key));nav.append(b);
+  }
+  panel.append(nav);
+  if(restore){const target=restore==='company'?select:[...nav.querySelectorAll('button')].find(b=>b.getAttribute('data-company-section')===restore);if(target&&!target.disabled)target.focus?.();}
+ }
+ const unsubscribe=navigation.subscribe(render);render();
+ return Object.freeze({dispose(){if(disposed)return;disposed=true;unsubscribe();root.replaceChildren();}});
+}
