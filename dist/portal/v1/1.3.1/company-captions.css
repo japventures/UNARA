@@ -1,0 +1,14 @@
+/* Prevent long captions breaking into pieces in the compact company rail. */
+.company-workspace-menu nav button > span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+@media (max-width: 760px) {
+  .company-workspace-menu nav button { font-size: .65625rem; padding-inline: 0; }
+}
