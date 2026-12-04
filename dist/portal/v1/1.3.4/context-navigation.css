@@ -1,0 +1,12 @@
+/* A fixed global rail and a compact horizontal menu for the current workspace. */
+.unara-shell-header{position:sticky;top:0;z-index:20;min-width:0;background:#fff}
+.unara-shell-header .unara-shell-topbar{position:static}
+.unara-context-slot[hidden]{display:none!important}
+.unara-context-slot{display:block;min-width:0;min-inline-size:0;width:100%;margin:0;padding:0;border:0;border-bottom:1px solid #dce4e7;background:#fff}
+.unara-context-tabs{display:flex;align-items:stretch;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:0 28px}
+.unara-context-tabs button{flex:0 0 auto;min-height:46px;margin:0;padding:10px 12px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#53686d;font:600 .8125rem/1.25 Arial,Helvetica,sans-serif;white-space:nowrap;cursor:pointer}
+.unara-context-tabs button:hover:not(:disabled){color:#163c3e;background:#f5f8f7}
+.unara-context-tabs button[aria-current=page]{border-bottom-color:#b79a6d;color:#19383e}
+.unara-context-tabs button:disabled{opacity:.42;cursor:default}
+.unara-context-tabs button:focus-visible{outline:2px solid #977e53;outline-offset:-4px}
+@media(max-width:760px){.unara-context-tabs{padding:0 12px;gap:0}.unara-context-tabs button{min-height:44px;padding:10px;font-size:.75rem}}
