@@ -1,0 +1,116 @@
+/* Compact scoped workspace Home. No global shell overrides. */
+.unara-workspace-home {
+  min-width: 0;
+  container-type: inline-size;
+  color: #19383e;
+  font: 400 14px/1.45 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+.unara-workspace-home *, .unara-workspace-home *::before, .unara-workspace-home *::after { box-sizing: border-box; }
+.unara-workspace-home h1, .unara-workspace-home h2, .unara-workspace-home h3,
+.unara-workspace-home p, .unara-workspace-home dl, .unara-workspace-home ul { margin: 0; }
+.unara-workspace-home ul { list-style: none; padding: 0; }
+.unara-workspace-home .uwh-heading {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 10px; margin-bottom: 12px; min-width: 0;
+}
+.unara-workspace-home h1 { font: 600 24px/1.2 Arial, Helvetica, sans-serif; color: #19383e; }
+.unara-workspace-home .uwh-heading > div { min-width: 0; }
+.unara-workspace-home .uwh-context { margin-top: 3px; font-weight: 600; }
+.unara-workspace-home .uwh-date { flex-shrink: 0; color: #566d73; font-size: 12px; }
+.unara-workspace-home .uwh-grid {
+  display: grid;
+  grid-template-columns: minmax(0,22fr) minmax(0,45fr) minmax(0,33fr);
+  grid-template-areas: 'client tasks progress' 'client tasks events';
+  align-items: start; gap: 12px;
+}
+.unara-workspace-home .uwh-client { grid-area: client; }
+.unara-workspace-home .uwh-tasks { grid-area: tasks; }
+.unara-workspace-home .uwh-progress { grid-area: progress; }
+.unara-workspace-home .uwh-events { grid-area: events; }
+.unara-workspace-home .uwh-card {
+  min-width: 0; margin: 0; padding: 13px;
+  border: 1px solid #dce4e7; border-radius: 8px; background: #fff;
+}
+.unara-workspace-home .uwh-card-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 3px 8px; margin-bottom: 8px;
+}
+.unara-workspace-home h2 { color: #19383e; font: 600 14px/1.35 Arial, Helvetica, sans-serif; }
+.unara-workspace-home h3 { color: #19383e; font: 600 13px/1.4 Arial, Helvetica, sans-serif; }
+.unara-workspace-home .uwh-muted,
+.unara-workspace-home .uwh-empty { color: #566d73; font-size: 12px; line-height: 1.45; }
+.unara-workspace-home .uwh-empty { padding: 10px 0 2px; }
+.unara-workspace-home .uwh-source { color: #566d73; font-size: 11px; font-weight: 600; margin: 8px 0 5px; }
+.unara-workspace-home .uwh-count-label { margin: 10px 0 4px; color: #344f55; font-size: 12px; font-weight: 600; }
+.unara-workspace-home button {
+  max-width: 100%; min-width: 0; min-height: 32px;
+  padding: 3px 0; border: 0; border-radius: 3px;
+  background: transparent; color: #245e58;
+  font: 600 12px/1.4 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere; text-align: left; cursor: pointer;
+}
+.unara-workspace-home button:hover:not(:disabled) { text-decoration: underline; }
+.unara-workspace-home button:focus-visible { outline: 2px solid #2f6d73; outline-offset: 3px; }
+.unara-workspace-home button:disabled { opacity: .6; cursor: not-allowed; }
+.unara-workspace-home button.uwh-task-link { color: #19383e; font-size: 13px; min-height: 32px; }
+.unara-workspace-home .uwh-files { margin-top: 8px; }
+.unara-workspace-home .uwh-project { padding: 9px 0; border-top: 1px solid #edf1f2; }
+.unara-workspace-home .uwh-pairs { display: grid; grid-template-columns: minmax(0,auto) minmax(0,1fr); gap: 3px 6px; margin-top: 6px; font-size: 12px; }
+.unara-workspace-home .uwh-pairs dt { color: #566d73; }
+.unara-workspace-home .uwh-pairs dd { min-width: 0; margin: 0; }
+.unara-workspace-home .uwh-service-list li { display: flex; flex-direction: column; gap: 0; padding: 4px 0; min-width: 0; font-size: 12px; }
+.unara-workspace-home .uwh-service-list li span { color: #566d73; }
+.unara-workspace-home .uwh-task-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 8px; min-width: 0; padding: 8px 0; border-top: 1px solid #edf1f2;
+}
+.unara-workspace-home .uwh-task-list { margin-top: 6px; }
+.unara-workspace-home .uwh-task-copy { min-width: 0; flex: 1 1 auto; }
+.unara-workspace-home .uwh-task-meta { flex: 0 1 135px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; min-width: 0; margin-top: 3px; }
+.unara-workspace-home .uwh-due { font-size: 12px; color: #435e64; }
+.unara-workspace-home .uwh-due[data-state='overdue'] { color: #8f382b; font-weight: 600; }
+.unara-workspace-home .uwh-due[data-state='today'] { color: #7b5628; font-weight: 600; }
+.unara-workspace-home .uwh-status { display: inline-block; max-width: 100%; padding: 2px 6px; border-radius: 3px; background: #eef2f3; color: #374e53; font-size: 11px; }
+.unara-workspace-home .uwh-status[data-status='blocked'] { background: #f9ece8; color: #8f382b; }
+.unara-workspace-home .uwh-status[data-status='in_progress'] { background: #eaf1ef; color: #245e58; }
+.unara-workspace-home .uwh-ratio { display: grid; gap: 4px; min-width: 0; }
+.unara-workspace-home .uwh-ratio-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; line-height: 1.4; font-size: 12px; }
+.unara-workspace-home .uwh-ratio-head strong { font-variant-numeric: tabular-nums; color: #245e58; font-size: 15px; flex-shrink: 0; }
+.unara-workspace-home .uwh-progress > .uwh-ratio .uwh-ratio-head strong { font-size: 24px; line-height: 1.15; }
+.unara-workspace-home .uwh-progress > .uwh-muted { margin-top: 8px; }
+.unara-workspace-home progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; appearance: none; accent-color: #245e58; background: #e7efee; }
+.unara-workspace-home progress::-webkit-progress-bar { background: #e7efee; border-radius: 999px; }
+.unara-workspace-home progress::-webkit-progress-value { background: #245e58; border-radius: 999px; }
+.unara-workspace-home progress::-moz-progress-bar { background: #245e58; border-radius: 999px; }
+.unara-workspace-home .uwh-progress-list li { border-top: 1px solid #edf1f2; padding: 8px 0; }
+.unara-workspace-home .uwh-event-row { display: grid; grid-template-columns: minmax(0,80px) minmax(0,1fr); align-items: start; gap: 8px; padding: 7px 0; border-top: 1px solid #edf1f2; }
+.unara-workspace-home .uwh-events-list { margin-top: 7px; }
+.unara-workspace-home .uwh-event-date { color: #435e64; font-size: 12px; margin-top: 6px; }
+.unara-workspace-home .uwh-notes-panel { max-width: 620px; }
+.unara-workspace-home .uwh-notes-panel .uwh-muted { margin-top: 6px; }
+.unara-workspace-home.uwh-notes > button { margin-top: 8px; }
+@container (max-width: 820px) {
+  .unara-workspace-home .uwh-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: 'client tasks' 'progress events'; }
+  .unara-workspace-home .uwh-task-row { flex-direction: column; gap: 4px; }
+  .unara-workspace-home .uwh-task-meta { flex: 0 0 auto; align-items: flex-start; text-align: left; }
+}
+@container (max-width: 520px) {
+  .unara-workspace-home .uwh-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: 'client' 'tasks' 'progress' 'events'; }
+  .unara-workspace-home .uwh-heading { align-items: flex-start; flex-direction: column; }
+  .unara-workspace-home .uwh-date { flex-shrink: 1; }
+  .unara-workspace-home .uwh-card { padding: 11px; }
+  .unara-workspace-home button, .unara-workspace-home button.uwh-task-link { min-height: 44px; }
+}
+/* Layout fallback for browsers without container queries. */
+@supports not (container-type:inline-size) {
+  @media(max-width:1000px) {
+    .unara-workspace-home .uwh-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: 'client tasks' 'progress events'; }
+  }
+  @media(max-width:640px) {
+    .unara-workspace-home .uwh-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: 'client' 'tasks' 'progress' 'events'; }
+    .unara-workspace-home .uwh-heading, .unara-workspace-home .uwh-task-row { align-items: flex-start; flex-direction: column; }
+    .unara-workspace-home .uwh-task-meta { flex: 0 0 auto; align-items: flex-start; text-align: left; }
+    .unara-workspace-home button, .unara-workspace-home button.uwh-task-link { min-height: 44px; }
+  }
+}
