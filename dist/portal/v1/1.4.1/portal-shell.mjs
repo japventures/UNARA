@@ -1,0 +1,114 @@
+let nextShellId=0;
+const labels=Object.freeze({projects:'Proyectos',documents:'Documentos',billing:'Billing'});
+const icons=Object.freeze({
+ projects:[['rect',{x:3,y:3,width:7,height:7,rx:1.5}],['rect',{x:14,y:3,width:7,height:7,rx:1.5}],['rect',{x:3,y:14,width:7,height:7,rx:1.5}],['rect',{x:14,y:14,width:7,height:7,rx:1.5}]],
+ documents:[['path',{d:'M4 7h6l2 2h8v11H4z'}],['path',{d:'M4 7V4h7l2 3'}]],
+ billing:[['path',{d:'M6 3h12v18l-3-2-3 2-3-2-3 2z'}],['path',{d:'M14.5 8.5c-.5-.7-1.3-1-2.2-1-1.2 0-2.3.6-2.3 1.7 0 2.5 4.7.8 4.7 3.4 0 1.1-1 1.9-2.4 1.9-1 0-1.9-.4-2.6-1.1M12.3 6v10'}]],
+ insights:[['path',{d:'M4 20V11h4v9M10 20V4h4v16M16 20V8h4v12'}]],
+ plus:[['path',{d:'M12 5v14M5 12h14'}]],
+ task:[['circle',{cx:12,cy:12,r:9}],['path',{d:'m8 12 3 3 5-6'}]],
+ upload:[['path',{d:'M5 15v5h14v-5M12 16V4m-5 5 5-5 5 5'}]],
+ refresh:[['path',{d:'M20 7v5h-5M4 17v-5h5'}],['path',{d:'M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 18 17'}]],
+ signout:[['path',{d:'M9 4H4v16h5M13 7l5 5-5 5M8 12h12'}]],
+ close:[['path',{d:'m6 6 12 12M18 6 6 18'}]],
+ contract:[['path',{d:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h4'}]],
+ progress:[['path',{d:'M4 20h16M6 17v-5M12 17V8M18 17V4'}]],
+ request:[['path',{d:'m3 11 18-8-8 18-2-8-8-2zM11 13l10-10'}]],
+});
+/** Persistent, ordinary presentation shell. The caller supplies its verified
+ * role and routes; this component creates no account, session or data access.
+ */
+export function createPortalShell({root,admin=false,userEmail='',onNavigate,onCreate,onRefresh,onSignOut,onAccountNavigate,createAvailability={}}={}){
+ if(!root?.ownerDocument||typeof root.replaceChildren!=='function')throw new TypeError('Falta el contenedor del portal.');
+ const doc=root.ownerDocument,id='unara-create-'+(++nextShellId);
+ const el=(tag,props={},...children)=>{const n=doc.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const c of children.flat())if(c!=null)n.append(c.nodeType?c:doc.createTextNode(String(c)));return n;};
+ const svgElement=tag=>typeof doc.createElementNS==='function'?doc.createElementNS('http://www.w3.org/2000/svg',tag):doc.createElement(tag);
+ function icon(name){const svg=svgElement('svg');for(const[k,v]of Object.entries({viewBox:'0 0 24 24',width:24,height:24,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,String(v));for(const[tag,attrs]of icons[name]||icons.projects){const child=svgElement(tag);for(const[k,v]of Object.entries(attrs))child.setAttribute(k,String(v));svg.append(child);}return svg;}
+ const available={project:true,task:true,document:true,contract:createAvailability?.contract===true,charge:createAvailability?.charge===true,progress:createAvailability?.progress===true,client_request:createAvailability?.client_request===true};
+ let disposed=false,state={active:'projects',admin:admin===true,userEmail:typeof userEmail==='string'?userEmail:'',busy:false,title:'Proyectos',canManageCompany:false};
+ const shell=el('div',{class:'unara-app-shell'}),rail=el('aside',{class:'unara-rail','aria-label':'UNARA · Navegación principal'});
+ const main=el('div',{class:'unara-shell-main'}),content=el('div',{class:'unara-shell-content',role:'region','aria-label':'Contenido del portal'});
+ content.id='unara-main-content';content.tabIndex=-1;
+ const skipLink=doc.querySelector?.('.skip-link')??null,previousSkipHref=skipLink?.getAttribute('href')??'#app';
+ function button(label,action,className){const b=el('button',{type:'button',class:className,'aria-label':label});b.addEventListener('click',()=>{if(!disposed&&!b.disabled)action();});return b;}
+ const brand=button('UNARA · Proyectos',()=>navigate('projects'),'unara-rail-brand');
+ brand.append(el('img',{src:'../unara-mark.svg',alt:'',width:38,height:38}),el('span',{text:'UNARA'}));
+ const create=button('Crear',()=>toggleCreate(),'unara-create-button');
+ create.setAttribute('aria-expanded','false');create.setAttribute('aria-controls',id);create.setAttribute('aria-haspopup','dialog');
+ create.append(icon('plus'),el('span',{text:'Crear'}));
+ const nav=el('nav',{class:'unara-rail-nav','aria-label':'Secciones del portal'}),links=new Map();
+ for(const[key,label]of Object.entries(labels)){const b=button(label,()=>navigate(key),'unara-rail-link');b.setAttribute('data-nav',key);b.append(icon(key));if(key==='documents')b.append(el('span',{class:'unara-rail-label-desktop',text:label}),el('span',{class:'unara-rail-label-mobile',text:'Archivos'}));else b.append(el('span',{text:label}));nav.append(b);links.set(key,b);}
+ const insights=button('Insights · Próximamente',()=>{},'unara-rail-link');
+ insights.disabled=true;insights.setAttribute('aria-disabled','true');insights.setAttribute('data-nav','insights');insights.setAttribute('title','Próximamente');
+ insights.append(icon('insights'),el('span',{text:'Insights'}),el('small',{class:'unara-soon',text:'Próximamente'}));nav.append(insights);
+ const companySlot=el('fieldset',{class:'unara-company-slot','aria-label':'Empresa y navegación de administración'});companySlot.hidden=true;
+ const footer=el('div',{class:'unara-rail-footer'}),avatar=el('span',{class:'unara-account-avatar','aria-hidden':'true'}),accountLabel=el('span',{class:'unara-account-label'}),account=button('Abrir menú de cuenta',()=>toggleAccount(),'unara-account');account.append(avatar,accountLabel);account.setAttribute('aria-haspopup','dialog');account.setAttribute('aria-expanded','false');account.setAttribute('aria-controls',id+'-account');
+ const railSignout=button('Cerrar sesión',()=>signOut(),'unara-rail-signout');railSignout.setAttribute('title','Cerrar sesión');railSignout.append(icon('signout'));
+ footer.append(account,railSignout);rail.append(brand,create,companySlot,nav,footer);
+ const contextSlot=el('fieldset',{class:'unara-context-slot','aria-label':'Navegación contextual'});contextSlot.hidden=true;
+ const title=el('h1',{class:'unara-shell-title',text:'Proyectos'}),topActions=el('div',{class:'unara-shell-topbar-actions'});
+ const refresh=button('Actualizar',()=>{if(typeof onRefresh==='function')onRefresh();},'unara-shell-refresh');refresh.append(icon('refresh'),el('span',{text:'Actualizar'}));
+ const signout=button('Cerrar sesión',()=>signOut(),'unara-shell-signout');signout.append(el('span',{text:'Cerrar sesión'}));
+ topActions.append(refresh,signout);main.append(el('div',{class:'unara-shell-header'},el('header',{class:'unara-shell-topbar'},title,topActions),contextSlot),content);
+ const panel=el('section',{class:'unara-create-panel',id,role:'dialog','aria-label':'Crear','aria-modal':'false'});panel.hidden=true;
+ const close=button('Cerrar menú Crear',()=>closeCreate(),'unara-create-close');close.append(icon('close'));
+ panel.append(el('div',{class:'unara-create-heading'},el('h2',{text:'Crear'}),close));
+ const actions=el('div',{class:'unara-create-actions'}),actionButtons=[];
+ for(const[key,label,description,mark]of [
+  ['project','Nuevo proyecto','Inicia un proyecto y configura sus servicios.','projects'],
+  ['task','Nueva tarea','Agrega una tarea al proyecto y etapa que corresponden.','task'],
+  ['document','Subir documento','Agrega un archivo privado al proyecto.','upload'],
+  ['contract','Nuevo contrato','Registra un contrato PDF como documento privado.','contract'],
+  ['charge','Nuevo cobro','Registro de cobros: conexión de Billing pendiente.','billing'],
+  ['progress','Nuevo avance','Actualiza el avance mediante las tareas del proyecto.','progress'],
+  ['client_request','Client request','Publica una tarea pendiente para acción del cliente en el portal.','request'],
+ ]){
+  const secondary=!['project','task','document'].includes(key),descriptionId=id+'-'+key+'-description';
+  const b=button(label,()=>{if(!state.admin||state.busy||!available[key]||typeof onCreate!=='function')return;closeCreate(false);onCreate(key);},'unara-create-action'+(secondary?' unara-create-action-row':''));
+  b.setAttribute('data-create',key);b.setAttribute('aria-describedby',descriptionId);b.append(el('span',{class:'unara-create-action-icon'},icon(mark)),el('strong',{text:label}),el('small',{id:descriptionId,text:description}));if(!available[key])b.append(el('span',{class:'unara-create-status',text:key==='charge'?'Billing pendiente':'Requiere conexión'}));actions.append(b);actionButtons.push({key,button:b});
+ }
+ panel.append(actions);
+ const accountPanel=el('section',{class:'unara-account-panel',id:id+'-account',role:'dialog','aria-label':'Mi cuenta','aria-modal':'false',hidden:true});
+ const notificationButton=button('Notificaciones · Conexión pendiente',()=>{});notificationButton.disabled=true;notificationButton.setAttribute('title','Conexión pendiente');notificationButton.append(el('span',{text:'Notificaciones'}),el('small',{text:'Pendiente'}));
+ const activityButton=button('Registro de actividad · Conexión pendiente',()=>{});activityButton.disabled=true;activityButton.setAttribute('title','Conexión pendiente');activityButton.append(el('span',{text:'Registro de actividad'}),el('small',{text:'Pendiente'}));
+ const settingsButton=button('Settings',()=>{if(state.busy)return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.textContent='Settings';
+ const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(notificationButton,activityButton,settingsButton,accountSignout);
+ function closeAccount(restoreFocus=true){if(accountPanel.hidden)return;accountPanel.hidden=true;account.setAttribute('aria-expanded','false');if(restoreFocus&&!disposed&&!account.disabled)account.focus?.();}
+ function toggleAccount(){if(disposed||state.busy||typeof onAccountNavigate!=='function')return;if(!accountPanel.hidden){closeAccount();return;}closeCreate(false);accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
+ accountPanel.addEventListener('focusout',event=>{if(event.relatedTarget&&!accountPanel.contains(event.relatedTarget)&&event.relatedTarget!==account)closeAccount(false);});
+ shell.append(rail,main,panel,accountPanel);root.replaceChildren(shell);doc.body?.classList?.add('unara-portal-app');skipLink?.setAttribute('href','#unara-main-content');
+ function closeCreate(restoreFocus=true){if(panel.hidden)return;panel.hidden=true;create.setAttribute('aria-expanded','false');if(restoreFocus&&!disposed&&!create.disabled)create.focus?.();}
+ function toggleCreate(){if(disposed||state.busy||!state.admin||typeof onCreate!=='function')return;if(!panel.hidden){closeCreate();return;}closeAccount(false);panel.hidden=false;create.setAttribute('aria-expanded','true');close.focus?.();}
+ function navigate(key){if(disposed||state.busy||!Object.hasOwn(labels,key))return;closeCreate(false);closeAccount(false);if(typeof onNavigate==='function')onNavigate(key);}
+ function signOut(){if(disposed||state.busy||typeof onSignOut!=='function')return;closeCreate(false);closeAccount(false);onSignOut();}
+ function escape(event){if(event.key==='Escape'&&!accountPanel.hidden){event.preventDefault?.();event.stopPropagation?.();closeAccount();return;}if(event.key==='Escape'&&!panel.hidden){event.preventDefault?.();event.stopPropagation?.();closeCreate();}}
+ panel.addEventListener('keydown',escape);create.addEventListener('keydown',escape);
+ const outside=event=>{if(disposed)return;if(!accountPanel.hidden&&!accountPanel.contains(event.target)&&!account.contains(event.target))closeAccount(false);if(panel.hidden)return;let target=event.target;while(target){if(target===panel||target===create)return;target=target.parentNode;}closeCreate(false);};
+ doc.addEventListener?.('pointerdown',outside);
+ doc.addEventListener?.('keydown',escape);
+ function initials(email){const name=email.split('@')[0].trim();const parts=name.split(/[.\s_+-]+/).filter(Boolean);return parts.length>1?(parts[0][0]+parts[1][0]).toUpperCase():name.slice(0,2).toUpperCase()||'U';}
+ function setState(next={}){
+  if(disposed)return;
+  const active=Object.hasOwn(labels,next.active)?next.active:state.active;
+  const changed=active!==state.active;
+  state={...state,...next,active,admin:Object.hasOwn(next,'admin')?next.admin===true:state.admin,busy:Object.hasOwn(next,'busy')?next.busy===true:state.busy,userEmail:typeof next.userEmail==='string'?next.userEmail:state.userEmail};
+  if(changed&&!Object.hasOwn(next,'title'))state.title=labels[active];
+  if(changed||state.busy||!state.admin)closeCreate(false);if(changed||state.busy)closeAccount(false);
+  for(const[key,b]of links){b.disabled=state.busy||typeof onNavigate!=='function';b.setAttribute('aria-current',key===state.active?'page':'false');}
+  brand.disabled=state.busy||typeof onNavigate!=='function';
+  create.disabled=state.busy||!state.admin||typeof onCreate!=='function';create.setAttribute('aria-disabled',String(create.disabled));create.setAttribute('title',!state.admin?'Crear está disponible para administración':'Crear');
+  for(const {key,button:b}of actionButtons){b.disabled=state.busy||!state.admin||!available[key]||typeof onCreate!=='function';b.setAttribute('aria-disabled',String(b.disabled));}
+  refresh.disabled=state.busy||typeof onRefresh!=='function';signout.disabled=state.busy||typeof onSignOut!=='function';railSignout.disabled=signout.disabled;
+  title.textContent=typeof state.title==='string'&&state.title.trim()?state.title:labels[state.active];
+  avatar.textContent=initials(state.userEmail);accountLabel.textContent=state.admin?'Admin':'Mi cuenta';account.setAttribute('title',state.userEmail||'Cuenta actual');
+  account.disabled=state.busy||state.accountBlocked===true||!state.userEmail||typeof onAccountNavigate!=='function';settingsButton.disabled=account.disabled;accountSignout.disabled=signout.disabled;
+  companySlot.disabled=state.busy||!state.admin;contextSlot.disabled=state.busy||!state.admin;
+  shell.setAttribute('aria-busy',String(state.busy));
+ }
+ setState(state);
+ return Object.freeze({content,companySlot,contextSlot,setState,closeCreate,closeAccount,
+  setCompanyNavigation(visible,blocked=false){companySlot.hidden=!visible;nav.hidden=visible;companySlot.disabled=blocked||state.busy||!state.admin;},
+  setContextNavigation(visible,blocked=false){contextSlot.hidden=!visible;contextSlot.disabled=blocked||state.busy||!state.admin;},
+  dispose(){if(disposed)return;closeCreate(false);closeAccount(false);disposed=true;doc.removeEventListener?.('pointerdown',outside);doc.removeEventListener?.('keydown',escape);doc.body?.classList?.remove('unara-portal-app');skipLink?.setAttribute('href',previousSkipHref);if(shell.parentNode===root)root.replaceChildren();}
+ });
+}
