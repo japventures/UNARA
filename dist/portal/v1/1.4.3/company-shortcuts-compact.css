@@ -1,0 +1,5 @@
+/* Company shortcuts at 70% of their previous linear dimensions. */
+.company-workspace-menu .unara-company-shortcuts{gap:2.1px;margin:1.4px 0 3.5px;padding:3.5px 0}
+.company-workspace-menu nav .unara-company-shortcut{width:70%;height:36.4px;min-height:36.4px;justify-self:center;gap:0;padding:3.5px 1.4px;border-radius:3.5px}
+.company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark{width:19.6px;height:19.6px;border-radius:3.5px}
+.company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark svg{width:16.8px;height:16.8px}
