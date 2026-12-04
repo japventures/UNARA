@@ -1,0 +1,41 @@
+/* UNARA 1.2.9: compact file-space chooser; existing browser and data flows unchanged. */
+.unara-file-hub .fh-chooser {
+  width: 33.333vw;
+  min-width: min(100%, 320px);
+  max-width: 100%;
+}
+.unara-file-hub .fh-chooser .fh-category {
+  position: relative;
+  grid-template-columns: 20px minmax(0, 1fr) 12px;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.unara-file-hub .fh-chooser .fh-category > span { min-width: 0; }
+.unara-file-hub .fh-chooser .fh-category > svg { width: 20px; height: 20px; }
+.unara-file-hub .fh-chooser .fh-category strong {
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Keep explanatory text in the accessible name without a second visible line. */
+.unara-file-hub .fh-chooser .fh-category small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .unara-file-hub .fh-chooser { width: 100%; min-width: 0; }
+}
