@@ -1,0 +1,51 @@
+/* Light rail with Oxford artwork and a single selected-button treatment. */
+.unara-app-shell .unara-rail{
+ background:#fff;
+ color:#53565a;
+ border-right:1px solid #dde5e7;
+}
+.unara-rail .unara-rail-brand,
+.unara-rail .unara-account,
+.unara-rail .unara-account-label,
+.unara-rail .unara-rail-signout,
+.unara-rail .unara-rail-link,
+.unara-rail .company-workspace-menu nav button,
+.unara-rail .company-workspace-menu nav .unara-company-shortcut{
+ color:#53565a;
+}
+.unara-rail .unara-rail-brand:hover:not(:disabled),
+.unara-rail .unara-account:hover:not(:disabled),
+.unara-rail .unara-account[aria-expanded="true"],
+.unara-rail .unara-rail-signout:hover:not(:disabled),
+.unara-rail .unara-rail-link:hover:not(:disabled),
+.unara-rail .company-workspace-menu nav button:hover:not(:disabled){
+ background:#edf3f1;
+ color:#53565a;
+}
+.unara-rail .unara-account-avatar{
+ background:#f1f4f3;
+ border-color:#c6d0ce;
+ color:#53565a;
+}
+.unara-rail .unara-rail-link[aria-current="page"],
+.unara-rail .unara-rail-link[aria-current="page"]:hover,
+.unara-rail .company-workspace-menu nav button[aria-current="page"],
+.unara-rail .company-workspace-menu nav button[aria-current="page"]:hover,
+.unara-rail .company-workspace-menu nav .unara-company-shortcut[aria-pressed="true"],
+.unara-rail .company-workspace-menu nav .unara-company-shortcut[aria-pressed="true"]:hover{
+ background:#31565d;
+ color:#fff;
+ box-shadow:inset 2px 0 #bea273;
+}
+.unara-rail .unara-rail-link[aria-current="page"]::before{display:none}
+.unara-rail button:focus-visible{
+ outline:2px solid #19383e;
+ outline-offset:-3px;
+ box-shadow:none;
+}
+.unara-rail .unara-rail-link[aria-current="page"]:focus-visible,
+.unara-rail .company-workspace-menu nav button[aria-current="page"]:focus-visible,
+.unara-rail .company-workspace-menu nav .unara-company-shortcut[aria-pressed="true"]:focus-visible{
+ outline-color:#fff;
+ box-shadow:inset 2px 0 #bea273;
+}
