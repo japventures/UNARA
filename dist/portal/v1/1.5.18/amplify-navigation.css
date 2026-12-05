@@ -1,0 +1,17 @@
+.am-context-nav{display:flex;align-items:center;gap:2px;min-height:52px;padding:6px 24px;flex-wrap:wrap;position:relative;overflow:visible;box-sizing:border-box}
+.am-context-group{position:relative;margin:0;min-width:0}
+.am-context-nav .am-context-trigger{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin:0;padding:10px 12px;border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;background:transparent;box-shadow:none;color:#53666b;font-family:inherit;font-size:14px;font-weight:650;line-height:1.3;cursor:pointer;list-style:none;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.am-context-trigger::-webkit-details-marker{display:none}
+.am-context-trigger::marker{content:''}
+.am-context-nav .am-context-trigger:hover,.am-context-group[open]>.am-context-trigger{background:#f0f5f4;color:#193a40}
+.am-context-nav .am-context-trigger[aria-current="page"],.am-context-group.is-current>.am-context-trigger{color:#193a40;background:#edf3f1;border-bottom-color:#b99b68}
+.am-context-nav .am-context-trigger:focus-visible,.am-context-options>button:focus-visible{outline:2px solid #2d6c72;outline-offset:2px}
+.am-context-nav .am-context-trigger:disabled,.am-context-trigger[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.am-context-caret{font-size:15px;line-height:1;color:#6d8186}
+.am-context-group[open] .am-context-caret{transform:rotate(180deg)}
+.am-context-options{position:absolute;top:calc(100% + 6px);left:0;z-index:80;width:220px;max-height:min(430px,70vh);overflow:auto;border:1px solid #dbe4e6;background:#fff;border-radius:12px;box-shadow:0 12px 32px #14343b24;padding:6px;box-sizing:border-box}
+.am-context-nav .am-context-options>button{display:block;width:100%;min-height:44px;margin:0;padding:10px 12px;text-align:left;border:0;border-radius:7px;background:transparent;box-shadow:none;color:#344f55;font:inherit;font-size:14px;cursor:pointer}
+.am-context-nav .am-context-options>button:hover{background:#f0f5f4}
+.am-context-nav .am-context-options>button[aria-current="page"]{background:#edf3f1;color:#193a40;font-weight:700;border-left:3px solid #b99b68}
+.am-context-nav .am-context-options>button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:760px){.am-context-nav{padding:6px 12px;gap:2px}.am-context-nav .am-context-trigger{font-size:12px;padding:10px 8px;gap:5px}}
