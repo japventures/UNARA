@@ -1,0 +1,70 @@
+/* Interactive process choices; scoped to the project setup workspace. */
+.unara-process-setup{--ups-ink:#19383e;--ups-muted:#60747a;--ups-line:#dce6e5;max-width:1120px;min-width:0;margin:0 auto;color:var(--ups-ink);font:400 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.unara-process-setup *,.unara-process-setup *::before,.unara-process-setup *::after{box-sizing:border-box}
+.unara-process-setup [hidden]{display:none!important}
+.unara-process-setup h1,.unara-process-setup h2,.unara-process-setup p,.unara-process-setup fieldset{margin:0}
+.unara-process-setup .ups-steps ol{display:flex;align-items:center;gap:16px;list-style:none;margin:0 0 24px;padding:0;color:#74868a;font-size:12px}
+.unara-process-setup .ups-steps button{border:0;background:transparent;color:#54716e;min-height:32px;padding:0;font:inherit;cursor:pointer}
+.unara-process-setup .ups-steps [aria-current=step]{color:#19383e;font-weight:700;border-radius:24px;background:#e6efec;padding:7px 14px}
+.unara-process-setup .ups-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px}
+.unara-process-setup .ups-kicker{font-size:12px;font-weight:650;letter-spacing:.06em;color:#60747a;margin-bottom:4px}
+.unara-process-setup .ups-heading h1{font:650 clamp(24px,2.5vw,32px)/1.2 system-ui,-apple-system,sans-serif;letter-spacing:-.035em;color:#19383e;margin-bottom:8px}
+.unara-process-setup .ups-help{color:#60747a;max-width:620px}
+.unara-process-setup .ups-guide{margin-bottom:22px;color:#60747a;font-size:12px}
+.unara-process-setup .ups-guide summary{display:inline-block;cursor:pointer;color:#346c65;border-bottom:1px dotted #98b0aa;list-style:none}
+.unara-process-setup .ups-guide summary::-webkit-details-marker{display:none}
+.unara-process-setup .ups-guide-content{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;padding:14px 16px;background:#eaf0ed;border-radius:12px}
+.unara-process-setup .ups-guide-content p{flex:1 1 220px}
+.unara-process-setup .ups-guide-content strong{color:#19383e}
+.unara-process-setup .ups-message,.unara-process-setup .ups-notice,.unara-process-setup .ups-validation-summary{padding:12px 16px;border-radius:12px;margin:0 0 18px;background:#eef4f1;color:#305e55;border:1px solid #cfdfd8;font-size:13px}
+.unara-process-setup .ups-validation-summary{background:#fff3ee;border-color:#ebc3b8;color:#873d2c}
+.unara-process-setup .ups-form{min-width:0;margin:0}
+.unara-process-setup .ups-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
+.unara-process-setup .ups-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid var(--ups-line);border-radius:18px;background:#fff;box-shadow:0 2px 4px #19383e03;transition:border-color .16s,background-color .16s,box-shadow .16s}
+.unara-process-setup .ups-card[data-selected=true]{border-color:#7ca89a;background:#fbfdfb;box-shadow:0 3px 12px #19383e08}
+.unara-process-setup .ups-card[data-status=active]{border-color:#4e917e;background:#f6fbf8}
+.unara-process-setup .ups-card[data-invalid=true]{border-color:#cc8a78;background:#fffaf7}
+.unara-process-setup .ups-company-heading{display:flex;align-items:center;gap:10px;min-height:36px;margin-bottom:10px}
+.unara-process-setup .ups-company-name{min-width:0;flex:1;font:650 14px/1.3 system-ui,-apple-system,sans-serif;color:#19383e}
+.unara-process-setup .ups-company-mark{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;background:#fff;border:1px solid #e8eeec;border-radius:10px;overflow:hidden}
+.unara-process-setup .ups-company-mark svg,.unara-process-setup .ups-company-mark img{display:block;width:28px;height:28px;object-fit:contain}
+.unara-process-setup .ups-process-title{font-size:13px;color:#60747a;min-height:39px;margin-bottom:12px;line-height:1.45}
+.unara-process-setup .ups-statuses{display:flex;gap:4px;min-width:0;padding:4px;border:0;border-radius:11px;background:#f0f4f3}
+.unara-process-setup .ups-status-option{position:relative;display:flex;flex:1;min-width:0;margin:0;padding:0;cursor:pointer}
+.unara-process-setup .ups-status-option input,.unara-process-setup .ups-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0!important}
+.unara-process-setup .ups-status-option span{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;min-height:36px;padding:7px 4px;border-radius:8px;border:1px solid transparent;color:#627875;font-size:11px;font-weight:550;white-space:nowrap;transition:background-color .15s,color .15s}
+.unara-process-setup .ups-status-option input:checked+span{background:#fff;border-color:#c9dad4;color:#245e50;font-weight:700;box-shadow:0 1px 3px #19383e12}
+.unara-process-setup .ups-status-option input[value=active]:checked+span{background:#246650;border-color:#246650;color:white}
+.unara-process-setup .ups-status-option:hover input:not(:disabled):not(:checked)+span{background:#e2ebe6;color:#19383e}
+.unara-process-setup .ups-status-option input:focus-visible+span{outline:2px solid #2f6d73;outline-offset:2px}
+.unara-process-setup .ups-status-option input:disabled+span{opacity:.6;cursor:default}
+.unara-process-setup .ups-card-help{color:#60747a;font-size:11px;margin-top:10px;min-height:17px}
+.unara-process-setup .ups-card-validation{font-size:12px;color:#8b3f2d;margin-top:10px}
+.unara-process-setup .ups-card-validation:empty{display:none}
+.unara-process-setup .ups-personalize{margin-top:12px;padding:0;border:0}
+.unara-process-setup .ups-personalize summary{color:#3e6c60;font-size:11px;cursor:pointer;display:inline-block;list-style:none}
+.unara-process-setup .ups-personalize summary::after{content:' +';font-weight:700}
+.unara-process-setup .ups-personalize[open] summary::after{content:' −'}
+.unara-process-setup .ups-personalize summary::-webkit-details-marker{display:none}
+.unara-process-setup .ups-field{display:grid;gap:6px;margin-top:12px;color:#546c6c;font-size:12px}
+.unara-process-setup .ups-field input{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid #b7cac5;background:#fff;color:#19383e;border-radius:9px;font:inherit}
+.unara-process-setup .ups-clear{border:0;background:transparent;color:#7b8989;padding:5px 0;font:400 10px/1.4 system-ui,sans-serif;min-height:32px;cursor:pointer}
+.unara-process-setup .ups-clear:hover:not(:disabled){color:#873d2c}
+.unara-process-setup .ups-actions{position:sticky;bottom:12px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;margin-top:24px;border:1px solid #dce6e1;border-radius:16px;background:#fff;box-shadow:0 6px 24px #19383e0d}
+.unara-process-setup .ups-feedback{min-width:0}
+.unara-process-setup .ups-feedback strong{font-size:13px;font-weight:650}
+.unara-process-setup .ups-feedback p{color:#60747a;font-size:11px;margin-top:3px;max-width:500px}
+.unara-process-setup .ups-action-buttons{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.unara-process-setup .ups-save,.unara-process-setup .ups-done,.unara-process-setup .ups-edit,.unara-process-setup .ups-reset{min-height:40px;padding:10px 14px;border:1px solid #d4dfda;border-radius:10px;background:#fff;color:#365d55;font:600 12px/1.4 system-ui,sans-serif;cursor:pointer}
+.unara-process-setup .ups-save{background:#193f37;border-color:#193f37;color:#fff;padding-inline:20px}
+.unara-process-setup .ups-save:hover:not(:disabled){background:#285e50}
+.unara-process-setup .ups-done{border-color:transparent}
+.unara-process-setup .ups-reset{background:#f5f8f6;border-color:transparent}
+.unara-process-setup .ups-edit{font-size:12px}
+.unara-process-setup .ups-inline-link{border:0;background:transparent;padding:8px 0;min-height:32px;text-align:left;font-size:11px}
+.unara-process-setup .ups-edit:hover:not(:disabled),.unara-process-setup .ups-done:hover:not(:disabled),.unara-process-setup .ups-reset:hover:not(:disabled){background:#edf3f0}
+.unara-process-setup button:disabled{opacity:.45;cursor:default}
+.unara-process-setup button:focus-visible,.unara-process-setup input:focus-visible,.unara-process-setup summary:focus-visible{outline:2px solid #2f6d73;outline-offset:3px}
+@media(max-width:1120px){.unara-process-setup .ups-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.unara-process-setup .ups-actions{align-items:flex-start;flex-wrap:wrap}.unara-process-setup .ups-action-buttons{margin-left:auto}}
+@media(max-width:680px){.unara-process-setup .ups-grid{grid-template-columns:minmax(0,1fr)}.unara-process-setup .ups-heading{align-items:flex-start;flex-direction:column;gap:12px}.unara-process-setup .ups-heading h1{font-size:26px}.unara-process-setup .ups-card{padding:16px}.unara-process-setup .ups-process-title{min-height:0}.unara-process-setup .ups-status-option span{min-height:44px;font-size:12px}.unara-process-setup .ups-action-buttons{width:100%;flex-wrap:wrap}.unara-process-setup .ups-save{flex:1;order:-1}.unara-process-setup .ups-actions{position:static;padding:14px}.unara-process-setup .ups-steps ol{gap:12px;font-size:11px}.unara-process-setup .ups-edit,.unara-process-setup .ups-done,.unara-process-setup .ups-reset,.unara-process-setup .ups-save{min-height:44px}.unara-process-setup .ups-guide-content{gap:10px}}
+@media(prefers-reduced-motion:reduce){.unara-process-setup *{transition:none!important}}
