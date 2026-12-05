@@ -1,0 +1,21 @@
+/* Match the website header (dist/v3.css --ink); keep content and folder rows light. */
+.unara-app-shell .unara-shell-topbar{
+ background:#102832;
+ color:#f4f1e9;
+ border-bottom-color:#ffffff23;
+}
+.unara-app-shell .unara-shell-topbar .unara-shell-title,
+.unara-app-shell .unara-shell-topbar .unara-shell-topbar-brand{
+ color:#f4f1e9;
+}
+/* Preserve the original full-colour company artwork on a readable surface. */
+.unara-app-shell .unara-shell-topbar .unara-project-company-brand{
+ background:#fff;
+ border-radius:6px;
+}
+/* The standalone sign-in/loading header uses the same website blue. */
+body>header{
+ background:#102832;
+ color:#f4f1e9;
+}
+body>header .brand{color:#f4f1e9}
