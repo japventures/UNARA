@@ -1,0 +1,35 @@
+/* Compact brand in place of the former topbar actions. */
+.unara-app-shell .unara-shell-topbar{
+ flex-wrap:nowrap;
+ gap:20px;
+}
+.unara-app-shell .unara-shell-topbar>.unara-shell-title{
+ flex:1 1 auto;
+ min-width:0;
+}
+.unara-shell-topbar-brand{
+ display:flex;
+ flex:0 0 auto;
+ align-items:center;
+ gap:9px;
+ margin-left:auto;
+ color:#19383e;
+}
+.unara-shell-topbar-brand img{
+ display:block;
+ flex:0 0 32px;
+ width:32px;
+ height:32px;
+ object-fit:contain;
+}
+.unara-shell-topbar-brand span{
+ font:600 14px/1 Arial,Helvetica,sans-serif;
+ letter-spacing:.12em;
+}
+@media(max-width:560px){
+ .unara-app-shell .unara-shell-topbar{gap:12px}
+ .unara-shell-topbar-brand{gap:6px}
+ .unara-shell-topbar-brand img{flex-basis:28px;width:28px;height:28px}
+ .unara-shell-topbar-brand span{font-size:11px}
+ .unara-project-home .uph-heading{flex-wrap:wrap}
+}
