@@ -1,0 +1,3 @@
+.unara-shell-title.unara-shell-title--vision{display:block;flex:0 0 auto;width:210px;height:63px;overflow:hidden;line-height:0;margin:0;padding:0}
+.unara-shell-title.unara-shell-title--vision img{display:block;width:210px;height:105px;max-width:none;object-fit:contain;transform:translateY(-16px);filter:none;opacity:1}
+@media(max-width:600px){.unara-shell-title.unara-shell-title--vision{width:176px;height:54px}.unara-shell-title.unara-shell-title--vision img{width:176px;height:88px;transform:translateY(-14px)}}
