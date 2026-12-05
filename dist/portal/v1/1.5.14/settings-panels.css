@@ -1,0 +1,67 @@
+/* Settings content panels. Navigation, brand selection and account actions remain with the host. */
+.unara-settings-panel {
+  --sp-ink:#19383e; --sp-accent:#245e58; --sp-muted:#566d73; --sp-border:#dce4e7; --sp-error:#813b30;
+  box-sizing:border-box; width:100%; max-width:980px; min-width:0; color:var(--sp-ink);
+  font:400 14px/1.45 Arial,Helvetica,sans-serif; overflow-wrap:anywhere;
+}
+.unara-settings-panel *, .unara-settings-panel *::before, .unara-settings-panel *::after { box-sizing:border-box; }
+.unara-settings-panel [hidden] { display:none!important; }
+.unara-settings-panel h1,.unara-settings-panel h2,.unara-settings-panel h3,.unara-settings-panel p { margin:0; }
+.unara-settings-panel .sp-heading { display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 18px;margin-bottom:15px; }
+.unara-settings-panel .sp-heading h1 { color:var(--sp-ink);font:600 24px/1.25 Arial,Helvetica,sans-serif; }
+.unara-settings-panel .sp-heading p { margin-top:5px;color:var(--sp-muted);font-size:13px; }
+.unara-settings-panel .sp-kicker { margin-bottom:5px;color:var(--sp-accent);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700; }
+.unara-settings-panel .sp-form { display:grid;gap:12px;min-width:0;margin:0; }
+.unara-settings-panel .sp-card { min-width:0;margin:0;padding:15px;border:1px solid var(--sp-border);border-radius:8px;background:#fff; }
+.unara-settings-panel .sp-card h2,.unara-settings-panel .sp-card legend { margin:0 0 5px;color:var(--sp-ink);font-size:15px;font-weight:700; }
+.unara-settings-panel fieldset.sp-card { padding-top:12px; }
+.unara-settings-panel .sp-card legend { padding:0 5px; }
+.unara-settings-panel .sp-muted,.unara-settings-panel .sp-help { color:var(--sp-muted);font-size:13px; }
+.unara-settings-panel .sp-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:11px;min-width:0; }
+.unara-settings-panel .sp-field { display:grid;gap:5px;align-content:start;min-width:0; }
+.unara-settings-panel .sp-field.sp-wide { grid-column:1/-1; }
+.unara-settings-panel .sp-field>span:first-child { color:var(--sp-ink);font-size:13px;font-weight:700; }
+.unara-settings-panel .sp-field input:not([type=checkbox]):not([type=radio]),.unara-settings-panel .sp-field select,.unara-settings-panel .sp-field textarea { display:block;width:100%;min-width:0;min-height:41px;padding:8px 10px;border:1px solid #aebfc0;border-radius:6px;background:#fff;color:var(--sp-ink);font:400 14px/1.35 Arial,Helvetica,sans-serif; }
+.unara-settings-panel .sp-field textarea { min-height:76px;resize:vertical; }
+.unara-settings-panel .sp-field input[readonly] { background:#f6f8f8;color:var(--sp-muted); }
+.unara-settings-panel .sp-toggles { display:grid;gap:0;margin:9px 0 0; }
+.unara-settings-panel .sp-toggle { display:flex;justify-content:space-between;align-items:center;gap:18px;min-height:49px;padding:10px 4px;border-bottom:1px solid #e7eded;cursor:pointer; }
+.unara-settings-panel .sp-toggle:last-child { border-bottom:0; }
+.unara-settings-panel .sp-toggle-copy { display:grid;gap:3px;min-width:0; }
+.unara-settings-panel .sp-toggle-copy strong { color:var(--sp-ink);font-size:13px; }
+.unara-settings-panel .sp-toggle-copy small { color:var(--sp-muted);font-size:12px;font-weight:400; }
+.unara-settings-panel .sp-toggle input { flex:0 0 19px;width:19px;height:19px;min-height:0;margin:0;padding:0;accent-color:var(--sp-accent); }
+.unara-settings-panel .sp-actions { display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px; }
+.unara-settings-panel .sp-action-buttons { display:flex;flex-wrap:wrap;gap:8px; }
+.unara-settings-panel button { min-height:40px;padding:8px 13px;border:1px solid transparent;border-radius:6px;font:700 13px/1.35 Arial,Helvetica,sans-serif;cursor:pointer; }
+.unara-settings-panel .sp-primary { border-color:var(--sp-accent);background:var(--sp-accent);color:#fff; }
+.unara-settings-panel .sp-secondary { border-color:#bbcacb;background:#fff;color:var(--sp-ink); }
+.unara-settings-panel .sp-link { min-height:32px;padding:4px 7px;background:transparent;color:var(--sp-accent); }
+.unara-settings-panel .sp-status,.unara-settings-panel .sp-feedback { margin:0 0 11px;padding:10px 12px;border:1px solid var(--sp-border);border-left:3px solid #b79a6d;border-radius:6px;background:#fff;font-size:13px; }
+.unara-settings-panel .sp-feedback,.unara-settings-panel .sp-status.is-error { border-color:#d8b5ae;border-left-color:#9a493d;background:#fff8f6;color:var(--sp-error); }
+.unara-settings-panel .sp-badge { display:inline-flex;align-items:center;min-height:25px;padding:2px 8px;border:1px solid #d9d1bf;border-radius:999px;background:#f7f3e9;color:#645439;font-size:11px;font-weight:700; }
+.unara-settings-panel .sp-badge.is-active { border-color:#b8ceca;background:#edf5f0;color:var(--sp-accent); }
+.unara-settings-panel .sp-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0; }
+.unara-settings-panel .sp-connection { display:flex;align-items:flex-start;gap:12px;min-height:125px; }
+.unara-settings-panel .sp-connection-mark { flex:0 0 38px;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--sp-border);border-radius:8px;background:#f7f9f9;color:var(--sp-accent);font-size:16px;font-weight:700; }
+.unara-settings-panel .sp-connection-copy { display:grid;gap:7px;min-width:0; }
+.unara-settings-panel .sp-table-wrap { width:100%;min-width:0;overflow:auto;margin-top:10px;border:1px solid var(--sp-border);border-radius:7px; }
+.unara-settings-panel .sp-table { width:100%;min-width:590px;border-collapse:collapse;background:#fff;text-align:left; }
+.unara-settings-panel .sp-table th,.unara-settings-panel .sp-table td { padding:9px 10px;border-bottom:1px solid #e3ebeb;vertical-align:middle; }
+.unara-settings-panel .sp-table th { background:#f5f8f7;color:var(--sp-muted);font-size:12px;font-weight:700;white-space:nowrap; }
+.unara-settings-panel .sp-table tbody tr:last-child td { border-bottom:0; }
+.unara-settings-panel .sp-table select { min-height:36px;padding:6px 8px;border:1px solid #aebfc0;border-radius:5px;background:#fff;color:var(--sp-ink);font:inherit; }
+.unara-settings-panel .sp-table button { min-height:35px;padding:6px 10px; }
+.unara-settings-panel .sp-team-name { display:grid;gap:3px; }
+.unara-settings-panel .sp-team-name small { color:var(--sp-muted);font-size:12px; }
+.unara-settings-panel .sp-empty { padding:15px 0;color:var(--sp-muted);font-size:13px; }
+.unara-settings-panel button:disabled,.unara-settings-panel input:disabled,.unara-settings-panel select:disabled,.unara-settings-panel textarea:disabled { opacity:.55;cursor:not-allowed; }
+.unara-settings-panel :focus-visible { outline:3px solid #a48a5d;outline-offset:2px; }
+.unara-settings-panel [aria-invalid='true'] { border-color:#9a493d!important; }
+@media(max-width:680px) {
+ .unara-settings-panel .sp-fields,.unara-settings-panel .sp-grid { grid-template-columns:minmax(0,1fr); }
+ .unara-settings-panel .sp-card { padding:12px; }
+ .unara-settings-panel .sp-heading h1 { font-size:21px; }
+ .unara-settings-panel .sp-action-buttons { width:100%; }
+ .unara-settings-panel .sp-action-buttons button { flex:1 1 140px;min-height:44px; }
+}
