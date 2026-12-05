@@ -1,0 +1,10 @@
+.unara-project-company-brand{display:block;flex:0 0 140px;width:140px;height:42px;overflow:hidden;margin-left:12px}
+.unara-project-company-brand[hidden]{display:none!important}
+.unara-project-company-brand img{display:block;width:140px;height:70px;max-width:none;transform:translateY(-11px);filter:none}
+.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark--umber,.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark--umber svg{width:46px;max-width:46px}
+.unara-project-context-note{margin:0 0 12px;color:#53676c;font-size:14px}
+@media(max-width:600px){.unara-project-company-brand{margin-left:0;flex-basis:112px;width:112px;height:34px}.unara-project-company-brand img{width:112px;height:56px;transform:translateY(-9px)}}
+.unara-shell-content[data-project-context] .vh-project-picker{display:none}
+.uph-bottom.project-billing-hidden{grid-template-columns:minmax(0,1fr)}
+.unara-shell-title-group{min-width:0;flex-wrap:wrap}
+.unara-shell-title{min-width:0;overflow-wrap:anywhere}
