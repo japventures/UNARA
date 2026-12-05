@@ -1,0 +1,10 @@
+{
+  "version": "1.4.8",
+  "base_functionality": "1.4.7",
+  "type": "Verified navigation loading and continuous sidebar",
+  "company_badge_px": 28,
+  "company_isotype_px": 20,
+  "data_changes": false,
+  "permission_changes": false,
+  "private_functional_tests_executed": false
+}

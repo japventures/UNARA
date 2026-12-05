@@ -1,0 +1,9 @@
+/* A continuous rail; larger white tiles, unchanged20px brand art. */
+.unara-rail .company-workspace-menu .unara-company-shortcuts{
+ border-top:0;
+ border-bottom:0;
+}
+.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark{
+ width:28px;
+ height:28px;
+}
