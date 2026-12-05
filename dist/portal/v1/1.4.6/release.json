@@ -1,0 +1,10 @@
+{
+  "version": "1.4.6",
+  "base_functionality": "1.4.5",
+  "type": "Signature request entry and explicit connection status",
+  "signature_provider_connected": false,
+  "signature_send_enabled": false,
+  "new_migrations": false,
+  "permission_changes": false,
+  "private_functional_tests_executed": false
+}

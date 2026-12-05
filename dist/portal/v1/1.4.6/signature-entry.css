@@ -1,0 +1,14 @@
+.unara-signature-entry{max-width:760px}
+.unara-signature-entry .portal-heading{margin-bottom:16px}
+.unara-signature-entry .card{padding:20px;margin:0 0 16px}
+.unara-signature-entry h2{font-size:18px;margin:0 0 12px}
+.unara-signature-entry p{margin:8px 0}
+.unara-signature-status{border-left:3px solid #bea579}
+.unara-signature-entry label{display:grid;gap:6px;font-weight:600;max-width:560px}
+.unara-signature-entry select{min-width:0;width:100%}
+.unara-signature-entry .row{margin-top:16px;gap:8px;flex-wrap:wrap}
+.unara-signature-entry .unara-signature-send{margin-top:20px;padding-top:16px;border-top:1px solid #dde4e7}
+.unara-signature-entry .unara-signature-details{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;font-size:14px;margin:16px 0;overflow-wrap:anywhere}
+.unara-signature-entry dt{font-weight:600}
+.unara-signature-entry dd{margin:0}
+@media(max-width:600px){.unara-signature-entry .card{padding:16px}.unara-signature-entry .unara-signature-details{grid-template-columns:1fr;gap:4px}.unara-signature-entry dd{margin-bottom:8px}}
