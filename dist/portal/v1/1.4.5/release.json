@@ -1,0 +1,10 @@
+{
+  "version": "1.4.5",
+  "base_functionality": "1.4.4",
+  "type": "LegalKey horizontal sections and fourteen-step task-backed tracker",
+  "private_tests_executed": false,
+  "new_migrations": false,
+  "permission_changes": false,
+  "interactive_questionnaire_backend_connected": false,
+  "document_classification": "explicit human title prefix and existing service_id"
+}
