@@ -1,0 +1,18 @@
+/* White company isotypes, using the rail's normal selected-button treatment. */
+.unara-rail .company-workspace-menu nav .unara-company-shortcut{
+ width:100%;
+ justify-self:stretch;
+ border-radius:5px;
+ color:#fff;
+}
+.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark{
+ background:transparent;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+}
+.unara-rail .company-workspace-menu nav .unara-company-shortcut[aria-pressed="true"],
+.unara-rail .company-workspace-menu nav .unara-company-shortcut[aria-pressed="true"]:hover{
+ background:#31565d;
+ box-shadow:inset 2px 0 #bea273;
+}
