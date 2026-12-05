@@ -1,0 +1,9 @@
+{
+  "version": "1.4.7",
+  "base_functionality": "1.4.6",
+  "type": "Uniform left rail icon dimensions",
+  "icon_frame_px": 20,
+  "javascript_changes": false,
+  "data_changes": false,
+  "private_functional_tests_executed": false
+}

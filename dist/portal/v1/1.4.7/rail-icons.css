@@ -1,0 +1,16 @@
+/* One icon frame across the authenticated rail. Brand art keeps its viewBox. */
+.unara-rail{--unara-rail-icon-size:20px}
+.unara-rail .company-workspace-menu nav button>svg,
+.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark svg,
+.unara-rail .unara-rail-link>svg,
+.unara-rail .unara-create-button>svg,
+.unara-rail .unara-rail-signout>svg{
+ width:var(--unara-rail-icon-size);
+ height:var(--unara-rail-icon-size);
+ flex:0 0 auto;
+ display:block;
+}
+.unara-rail .company-workspace-menu nav .unara-company-shortcut .unara-shortcut-mark{
+ width:var(--unara-rail-icon-size);
+ height:var(--unara-rail-icon-size);
+}
