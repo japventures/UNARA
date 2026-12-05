@@ -1,0 +1,60 @@
+/* Project-scoped client preview. The host owns authorization and the read model. */
+.unara-app-shell .unara-shell-topbar>.unara-shell-title-group{
+ display:flex;flex:1 1 auto;align-items:center;flex-wrap:wrap;gap:10px 14px;min-width:0;
+}
+.unara-shell-title-group>.unara-shell-title{
+ flex:0 1 auto;min-width:0;margin:0;overflow-wrap:anywhere;
+}
+.unara-client-preview-toggle{
+ display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:7px;
+ min-height:34px;max-width:100%;margin:0;padding:7px 11px;
+ border:1px solid #c7d5d2;border-radius:8px;background:#fff;color:#49665f;
+ font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap;box-shadow:none;cursor:pointer;
+}
+.unara-client-preview-toggle svg{display:block;flex:0 0 16px;width:16px;height:16px}
+.unara-client-preview-toggle:hover:not(:disabled){border-color:#92b0a5;background:#f3f7f4;color:#244e40}
+.unara-client-preview-toggle[aria-pressed="true"]{background:#e9f2ed;border-color:#95b7a4;color:#24543f;box-shadow:inset 0 0 0 1px #95b7a430}
+.unara-client-preview-toggle:focus-visible{outline:2px solid #347d70;outline-offset:3px}
+.unara-client-preview-toggle:disabled{opacity:.5;cursor:default}
+.unara-app-shell .unara-create-button[hidden],.unara-client-preview-toggle[hidden],.unara-client-preview[hidden],.unara-client-preview-banner[hidden]{display:none!important}
+.unara-client-preview{display:grid;gap:18px;min-width:0;color:#193b43}
+.unara-client-preview-banner{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;
+ padding:14px 18px;border:1px solid #d8e4da;border-radius:12px;
+ background:#f1f6f1;color:#264f3c;
+}
+.unara-client-preview-banner>div{min-width:0}
+.unara-client-preview-banner h2{font:700 15px/1.35 system-ui,sans-serif;letter-spacing:-.015em;margin:0 0 3px}
+.unara-client-preview-banner p{font:400 12px/1.45 system-ui,sans-serif;color:#5c7566;margin:4px 0 0}
+.unara-client-preview-banner span{font:600 12px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.unara-client-preview-banner .row,.unara-client-preview-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.unara-client-preview-banner button{
+ min-height:36px;margin:0;padding:8px 12px;border:1px solid #afc5b6;border-radius:8px;
+ background:#fff;color:#315c45;font:600 12px/1.35 system-ui,sans-serif;box-shadow:none;cursor:pointer;
+}
+.unara-client-preview-banner button:hover:not(:disabled){background:#e8f1e8;border-color:#7fa28c}
+.unara-client-preview-banner button:focus-visible{outline:2px solid #347d70;outline-offset:3px}
+.unara-client-preview-banner button:disabled{opacity:.55;cursor:default}
+.unara-client-preview-content{min-width:0}
+.unara-client-preview-content:focus-visible{outline:2px solid #347d70;outline-offset:5px}
+.unara-client-preview-loading,.unara-client-preview-empty,.unara-client-preview-error{
+ padding:22px;border:1px solid #dbe5df;border-radius:12px;background:#fff;color:#5f776b;
+ font:400 13px/1.5 system-ui,sans-serif;min-width:0;overflow-wrap:anywhere;
+}
+.unara-client-preview-error{border-color:#e3c5bb;background:#fff7f3;color:#8b4b36}
+.unara-client-preview-loading h2,.unara-client-preview-empty h2,.unara-client-preview-error h2{margin:0 0 8px;font-size:18px;color:#294d3c}
+.unara-client-preview-loading p,.unara-client-preview-empty p,.unara-client-preview-error p{margin:5px 0}
+@media(max-width:760px){
+ .unara-app-shell .unara-shell-topbar>.unara-shell-title-group{gap:8px 10px}
+ .unara-client-preview-banner{padding:13px 15px;gap:12px}
+ .unara-client-preview-banner .row,.unara-client-preview-actions{width:100%}
+}
+@media(max-width:560px){
+ .unara-app-shell .unara-shell-topbar{align-items:flex-start}
+ .unara-app-shell .unara-shell-topbar>.unara-shell-title-group{align-items:flex-start;gap:8px}
+ .unara-shell-title-group>.unara-shell-title{flex-basis:100%}
+ .unara-client-preview-toggle{min-height:44px;font-size:12px;padding:9px 11px;white-space:normal;text-align:left}
+ .unara-shell-topbar-brand{padding-top:3px}
+ .unara-client-preview-banner button{min-height:44px;flex:1 1 140px}
+ .unara-client-preview-loading,.unara-client-preview-empty,.unara-client-preview-error{padding:18px}
+}
