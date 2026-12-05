@@ -1,0 +1,65 @@
+/* Project metadata only. All rules stay within the editor's own section. */
+.unara-project-editor {
+  --pe-ink: #19383e;
+  --pe-muted: #566d73;
+  --pe-accent: #245e58;
+  --pe-border: #dce4e7;
+  --pe-error: #813b30;
+  box-sizing: border-box;
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+  color: var(--pe-ink);
+  font: 400 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+.unara-project-editor *, .unara-project-editor *::before, .unara-project-editor *::after { box-sizing: border-box; }
+.unara-project-editor [hidden] { display: none !important; }
+.unara-project-editor p, .unara-project-editor h1, .unara-project-editor ol { margin: 0; }
+.unara-project-editor .pe-form { display: block; margin: 0; min-width: 0; }
+.unara-project-editor .pe-header { margin-bottom: 16px; }
+.unara-project-editor .pe-kicker { color: var(--pe-accent); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.unara-project-editor .pe-header h1 { margin: 4px 0 5px; color: var(--pe-ink); font: 650 30px/1.2 system-ui, -apple-system, sans-serif; }
+.unara-project-editor .pe-muted, .unara-project-editor .pe-help { color: var(--pe-muted); font-size: 13px; }
+.unara-project-editor .pe-steps { margin-bottom: 14px; }
+.unara-project-editor .pe-steps ol { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0; list-style: none; }
+.unara-project-editor .pe-steps li { display: flex; align-items: center; gap: 7px; color: var(--pe-muted); font-size: 12px; font-weight: 600; }
+.unara-project-editor .pe-steps li + li::before { width: 24px; height: 1px; margin-right: 4px; background: var(--pe-border); content: ''; }
+.unara-project-editor .pe-step-number { display: inline-grid; place-items: center; width: 25px; height: 25px; border: 1px solid var(--pe-border); border-radius: 50%; background: #fff; color: var(--pe-muted); }
+.unara-project-editor .pe-steps [aria-current='step'] { color: var(--pe-ink); font-weight: 700; }
+.unara-project-editor .pe-steps [aria-current='step'] .pe-step-number { border-color: var(--pe-accent); background: var(--pe-accent); color: #fff; }
+.unara-project-editor .pe-card { padding: 18px; min-width: 0; border: 1px solid var(--pe-border); border-radius: 18px; background: #fff; }
+.unara-project-editor .pe-field-label, .unara-project-editor legend { color: var(--pe-ink); font-size: 14px; font-weight: 700; }
+.unara-project-editor .pe-name-group { display: grid; gap: 6px; margin-bottom: 17px; }
+.unara-project-editor .pe-name-group input { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #acbfc0; border-radius: 10px; background: #fff; color: var(--pe-ink); font: inherit; }
+.unara-project-editor .pe-choice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.unara-project-editor .pe-choice-group { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.unara-project-editor .pe-choice-group legend { margin: 0 0 4px; padding: 0; }
+.unara-project-editor .pe-choice-group .pe-help { margin-bottom: 9px; }
+.unara-project-editor .pe-options { display: grid; gap: 7px; }
+.unara-project-editor .pe-option { display: flex; align-items: flex-start; gap: 10px; min-width: 0; min-height: 52px; padding: 10px 11px; border: 1px solid var(--pe-border); border-radius: 12px; background: #fff; cursor: pointer; }
+.unara-project-editor .pe-option:has(input:checked) { border-color: var(--pe-accent); background: #f0f6f3; box-shadow: 0 2px 6px #19383e08; }
+.unara-project-editor .pe-option input { display: block; flex: 0 0 17px; width: 17px; height: 17px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--pe-accent); }
+.unara-project-editor .pe-option-copy { display: grid; min-width: 0; gap: 2px; }
+.unara-project-editor .pe-option-copy strong { color: var(--pe-ink); font-size: 13px; }
+.unara-project-editor .pe-option-copy small { color: var(--pe-muted); font-size: 12px; line-height: 1.35; }
+.unara-project-editor .pe-message, .unara-project-editor .pe-feedback { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--pe-border); border-left: 3px solid #b79a6d; border-radius: 10px; background: #fff; font-size: 13px; }
+.unara-project-editor .pe-feedback { color: var(--pe-error); border-color: #d8b5ae; border-left-color: #9a493d; background: #fff8f6; }
+.unara-project-editor .pe-name-group input[aria-invalid='true'], .unara-project-editor .pe-choice-group[aria-invalid='true'] .pe-option { border-color: #9a493d; }
+.unara-project-editor .pe-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 14px 0 0; }
+.unara-project-editor .pe-action-note { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.unara-project-editor .pe-draft { color: var(--pe-muted); font-size: 12px; }
+.unara-project-editor .pe-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.unara-project-editor button { min-height: 40px; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; font: 600 12px/1.4 system-ui, -apple-system, sans-serif; cursor: pointer; }
+.unara-project-editor .pe-primary { border-color: var(--pe-accent); background: var(--pe-accent); color: #fff; }
+.unara-project-editor .pe-secondary { border-color: #b9c9c8; background: #fff; color: var(--pe-ink); }
+.unara-project-editor .pe-discard { min-height: 32px; padding: 4px 7px; background: transparent; color: var(--pe-accent); font-size: 12px; }
+.unara-project-editor button:disabled, .unara-project-editor input:disabled, .unara-project-editor fieldset:disabled .pe-option { opacity: .55; cursor: not-allowed; }
+.unara-project-editor :focus-visible { outline: 3px solid #a48a5d; outline-offset: 3px; }
+@media(max-width:700px) {
+  .unara-project-editor .pe-choice-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .unara-project-editor .pe-card { padding: 13px; }
+  .unara-project-editor .pe-actions { align-items: stretch; }
+  .unara-project-editor .pe-buttons { width: 100%; }
+  .unara-project-editor .pe-buttons button { flex: 1 1 130px; min-height: 44px; }
+}

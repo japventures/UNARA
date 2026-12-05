@@ -1,0 +1,9 @@
+{
+  "version": "1.4.10",
+  "base_functionality": "1.4.9",
+  "type": "Interactive process cards and project metadata editor",
+  "backend_changes": false,
+  "user_process_data_seeded": false,
+  "client_access_changed": false,
+  "private_functional_tests_executed": false
+}
