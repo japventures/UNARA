@@ -1,0 +1,130 @@
+/* Catalogue-only refinements. Shared Settings layouts and other panels are unchanged. */
+.unara-catalog-panel{box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:24px;color:#19383e}
+.unara-catalog-panel *,.unara-catalog-panel *::before,.unara-catalog-panel *::after{box-sizing:border-box}
+.unara-catalog-panel>.unara-settings-company-folders{margin:0 0 20px;padding:3px 0 0;max-width:100%;min-width:0}
+.unara-catalog-panel .unara-catalog-settings{width:100%;max-width:none;min-width:0;margin:0;font-size:13px;line-height:1.45}
+.unara-catalog-panel .cs-header{align-items:center;gap:20px;margin-bottom:18px;min-width:0;flex-direction:row}
+.unara-catalog-panel .cs-header>div:first-child{flex:1;min-width:0}
+.unara-catalog-panel .cs-kicker{font-size:10px;margin-bottom:4px;letter-spacing:.1em}
+.unara-catalog-panel .unara-catalog-settings h1{font-size:25px;line-height:1.2;font-weight:650;letter-spacing:-.025em;margin-bottom:6px}
+.unara-catalog-panel .unara-catalog-settings h2{font-size:15px;line-height:1.35;font-weight:650}
+.unara-catalog-panel .cs-header>.cs-header-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;flex-direction:row;flex-wrap:wrap;gap:8px}
+.unara-catalog-panel .cs-header-actions>button{white-space:nowrap;flex:0 0 auto}
+.unara-catalog-panel .cs-header .cs-muted{max-width:66ch;font-size:12px;line-height:1.45}
+.unara-catalog-panel .unara-catalog-settings button{min-height:36px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.35}
+.unara-catalog-panel .cs-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start;min-width:0;max-width:100%}
+.unara-catalog-panel .cs-sidebar{position:static;top:auto;min-width:0;max-width:100%;padding:12px;border:1px solid #dce5e2;border-radius:10px;box-shadow:none;background:#fff}
+.unara-catalog-panel .unara-catalog-settings input[type=search]{min-height:36px;padding:8px 10px;margin-bottom:10px;border-radius:7px;font-size:12px;background:#f7faf8}
+.unara-catalog-panel .cs-template-list{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;min-width:0}
+.unara-catalog-panel .cs-template{padding:10px;gap:4px;border-radius:8px;border:1px solid transparent;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.unara-catalog-panel .cs-template[aria-current=true]{border-color:#b4ccc0;background:#eef5f0}
+.unara-catalog-panel .cs-template strong{font-size:12px;font-weight:650;line-height:1.4}
+.unara-catalog-panel .cs-template-firm{font-size:10px}
+.unara-catalog-panel .cs-template small{font-size:10px;line-height:1.4}
+.unara-catalog-panel .cs-editor{display:grid;gap:16px;min-width:0;max-width:100%;margin:0}
+.unara-catalog-panel .cs-card{min-width:0;padding:16px;border:1px solid #dce5e2;border-radius:10px;background:#fff;box-shadow:none}
+.unara-catalog-panel .cs-basics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.unara-catalog-panel .cs-field{gap:5px;min-width:0;font-size:11px;line-height:1.4;color:#4d685e}
+.unara-catalog-panel .cs-field>span{overflow-wrap:anywhere}
+.unara-catalog-panel .cs-field input,.unara-catalog-panel .cs-field select{min-width:0;max-width:100%;min-height:36px;padding:7px 9px;border:1px solid #bdcfc5;border-radius:7px;font-size:12px;line-height:1.4}
+.unara-catalog-panel .cs-publish{gap:9px;margin-top:14px;padding-top:12px}
+.unara-catalog-panel .cs-publish strong{font-size:12px}
+.unara-catalog-panel .cs-publish small{font-size:11px;line-height:1.4}
+.unara-catalog-panel .cs-date-hint{margin-top:10px;padding:8px 10px;border-radius:6px;font-size:11px;line-height:1.45}
+.unara-catalog-panel .cs-section-heading{gap:12px;margin-bottom:10px;align-items:center}
+.unara-catalog-panel .cs-section-heading>div{min-width:0}
+.unara-catalog-panel .cs-section-heading>button{flex:0 0 auto;white-space:nowrap}
+.unara-catalog-panel .cs-count{margin-top:3px;font-size:11px}
+.unara-catalog-panel .cs-stage-list{gap:8px;min-width:0}
+.unara-catalog-panel .cs-stage{border:1px solid #dce5e2;border-radius:9px;min-width:0;max-width:100%;background:#fff}
+.unara-catalog-panel .cs-stage>summary{min-height:48px;padding:10px 12px;gap:9px}
+.unara-catalog-panel .cs-stage>summary strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.unara-catalog-panel .cs-stage-number{width:23px;height:23px;flex-basis:23px;border-radius:6px;font-size:10px}
+.unara-catalog-panel .cs-stage-count{display:inline;font-size:10px}
+.unara-catalog-panel .cs-stage-body{min-width:0;padding:0 14px 14px}
+.unara-catalog-panel .cs-stage-fields{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));gap:10px;align-items:end;padding:14px 0 10px}
+.unara-catalog-panel .cs-stage-fields>.cs-field:first-child{grid-column:auto}
+.unara-catalog-panel .cs-stage-fields>.cs-remove{grid-column:1/-1;justify-self:end}
+.unara-catalog-panel .cs-offset-hint{font-size:10px;line-height:1.45;margin:0 0 10px}
+.unara-catalog-panel .cs-tasks{gap:10px;min-width:0}
+.unara-catalog-panel .cs-task{min-width:0;min-inline-size:0;max-width:100%;padding:10px 12px 12px;border:1px solid #e0e8e1;border-radius:8px;background:#f8faf8}
+.unara-catalog-panel .cs-task>legend{font-size:10px;padding-inline:4px}
+.unara-catalog-panel .cs-task-heading{margin:-2px 0 5px}
+.unara-catalog-panel .cs-task-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.unara-catalog-panel .cs-task-fields>.cs-field:last-child{grid-column:auto}
+.unara-catalog-panel .cs-optional{margin-top:10px;font-size:11px}
+.unara-catalog-panel .unara-catalog-settings .cs-remove{min-height:29px;padding:5px 7px;border-radius:6px;font-size:10px}
+.unara-catalog-panel .unara-catalog-settings .cs-add-task{min-height:33px;margin-top:10px;padding:7px 10px;border-radius:7px;font-size:11px}
+.unara-catalog-panel .cs-empty-stages{padding:22px 18px;border-radius:9px;font-size:12px}
+.unara-catalog-panel .cs-no-selection{align-self:start;min-width:0;min-height:0;padding:22px;border:1px solid #e1e8e4;border-radius:10px;background:#f8faf9;text-align:left;color:#5b7367;font-size:12px}
+.unara-catalog-panel .cs-no-selection h2{font-size:14px;margin-bottom:5px}
+.unara-catalog-panel .cs-no-selection p{max-width:54ch;font-size:12px;line-height:1.5}
+.unara-catalog-panel .cs-actions{position:static;inset:auto;z-index:auto;display:flex;flex-direction:row;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:14px;width:100%;min-width:0;margin:0;padding:12px 14px;border:1px solid #dce5e2;border-radius:9px;box-shadow:none;background:#fff}
+.unara-catalog-panel .cs-save-status{min-width:0;margin-inline-end:auto;font-size:11px;line-height:1.45}
+.unara-catalog-panel .cs-actions>button{flex:0 0 auto;width:auto;min-width:140px;max-width:100%;white-space:normal}
+.unara-catalog-panel .cs-message,.unara-catalog-panel .cs-validation{padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.45;margin-bottom:14px}
+.unara-catalog-panel .cs-validation{margin-bottom:0}
+@media(max-width:1100px){
+ .unara-catalog-panel{padding:20px}
+ .unara-catalog-panel .cs-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+ .unara-catalog-panel .cs-sidebar{position:static}
+ .unara-catalog-panel .cs-template-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:250px;overflow-y:auto;overflow-x:hidden;gap:6px;padding:2px}
+ .unara-catalog-panel .cs-stage-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .unara-catalog-panel .cs-stage-fields>.cs-field:first-child{grid-column:1/-1}
+ .unara-catalog-panel .cs-task-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .unara-catalog-panel .cs-task-fields>.cs-field:last-child{grid-column:1/-1}
+}
+@media(max-width:740px){
+ .unara-catalog-panel{padding:16px}
+ .unara-catalog-panel>.unara-settings-company-folders{margin-bottom:16px}
+ .unara-catalog-panel .cs-header{flex-direction:column;align-items:stretch;gap:12px}
+ .unara-catalog-panel .cs-header>.cs-header-actions{justify-content:flex-start}
+ .unara-catalog-panel .unara-catalog-settings h1{font-size:23px}
+ .unara-catalog-panel .cs-basics{grid-template-columns:minmax(0,1fr);gap:11px}
+ .unara-catalog-panel .cs-card{padding:14px}
+ .unara-catalog-panel .cs-stage-fields,.unara-catalog-panel .cs-task-fields{grid-template-columns:minmax(0,1fr);gap:10px}
+ .unara-catalog-panel .cs-stage-fields>.cs-field:first-child,.unara-catalog-panel .cs-task-fields>.cs-field:last-child{grid-column:auto}
+ .unara-catalog-panel .cs-actions{position:static;flex-direction:row;align-items:center;gap:10px}
+ .unara-catalog-panel .cs-actions>button{width:auto}
+ .unara-catalog-panel .cs-no-selection{padding:18px}
+}
+@media(max-width:540px){
+ .unara-catalog-panel{padding:14px}
+ .unara-catalog-panel .cs-template-list{grid-template-columns:minmax(0,1fr);max-height:230px}
+ .unara-catalog-panel .cs-actions{flex-wrap:wrap;align-items:stretch}
+ .unara-catalog-panel .cs-save-status{flex-basis:100%;margin-inline-end:0}
+ .unara-catalog-panel .cs-actions>button{width:100%;min-height:42px}
+ .unara-catalog-panel .cs-section-heading{flex-wrap:wrap;gap:8px}
+ .unara-catalog-panel .cs-stage-count{display:none}
+ .unara-catalog-panel .cs-stage>summary{min-height:48px}
+}
+
+/* Browse is an explicit mode: a full-width service list, without an editor. */
+.unara-catalog-panel .cs-layout.cs-layout--browse{grid-template-columns:minmax(0,1fr);gap:0}
+.unara-catalog-panel .cs-layout--browse .cs-sidebar{padding:0;border:0;border-radius:0;background:transparent}
+.unara-catalog-panel .cs-layout--browse input[type=search]{max-width:400px;margin-bottom:14px;background:#fff}
+.unara-catalog-panel .cs-layout--browse .cs-template-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;max-height:none;overflow:visible;padding:0}
+.unara-catalog-panel .cs-layout--browse .cs-template{min-height:100px;padding:15px 16px;border:1px solid #dce5e2;border-radius:10px;background:#fff}
+.unara-catalog-panel .cs-layout--browse .cs-template:hover:not(:disabled){border-color:#b7cdbf;background:#f5f9f6}
+.unara-catalog-panel .cs-layout--browse .cs-template strong{font-size:13px;line-height:1.4}
+.unara-catalog-panel .cs-layout--browse .cs-template small{font-size:11px}
+.unara-catalog-panel .cs-browser-note{margin:12px 0 0;padding:0;border:0;background:transparent;color:#687b72;font-size:12px;line-height:1.45}
+.unara-catalog-panel .cs-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;margin-bottom:14px}
+.unara-catalog-panel .cs-card-heading>h2{min-width:0}
+.unara-catalog-panel .cs-firm-note{display:inline-flex;flex:0 0 auto;max-width:100%;margin:0;padding:4px 9px;border-radius:20px;background:#edf4f0;color:#426451;font-size:10px;font-weight:650;line-height:1.4}
+.unara-catalog-panel .cs-basics>.cs-field--wide{grid-column:1/-1}
+.unara-catalog-panel .cs-save-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+.unara-catalog-panel .cs-save-actions>button{min-height:36px;min-width:0;width:auto;max-width:100%;margin:0;padding:8px 12px;white-space:normal}
+.unara-catalog-panel .cs-save-actions>.cs-primary{min-width:140px}
+@media(max-width:740px){
+ .unara-catalog-panel .cs-card-heading{align-items:flex-start;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+ .unara-catalog-panel .cs-firm-note{flex-shrink:1}
+ .unara-catalog-panel .cs-save-actions>button{width:auto}
+}
+@media(max-width:540px){
+ .unara-catalog-panel .cs-layout--browse .cs-template-list{grid-template-columns:minmax(0,1fr)}
+ .unara-catalog-panel .cs-layout--browse .cs-template{min-height:88px;padding:13px 14px}
+ .unara-catalog-panel .cs-save-actions{width:100%;flex:1 1 100%}
+ .unara-catalog-panel .cs-save-actions>button{flex:1 1 120px;min-height:42px;width:auto}
+ .unara-catalog-panel .cs-save-actions>.cs-primary{min-width:0}
+}
