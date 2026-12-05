@@ -1,0 +1,244 @@
+/* Project process selection. Presentation is isolated to this workspace. */
+.unara-process-setup {
+  max-width: 1050px;
+  min-width: 0;
+  margin: 0 auto;
+  color: #19383e;
+  font: 400 14px/1.45 Arial, Helvetica, sans-serif;
+  overflow-wrap: anywhere;
+}
+.unara-process-setup *,
+.unara-process-setup *::before,
+.unara-process-setup *::after { box-sizing: border-box; }
+.unara-process-setup [hidden] { display: none !important; }
+.unara-process-setup h1,
+.unara-process-setup h2,
+.unara-process-setup p { margin: 0; }
+.unara-process-setup .ups-steps,
+.unara-process-setup .ups-steps ol,
+.unara-process-setup .ups-steps ul {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  color: #60747a;
+  font-size: 12px;
+}
+.unara-process-setup .ups-steps ol,
+.unara-process-setup .ups-steps ul { margin-bottom: 0; }
+.unara-process-setup .ups-steps [aria-current=step],
+.unara-process-setup .ups-steps [aria-current=page] {
+  color: #19383e;
+  font-weight: 700;
+}
+.unara-process-setup .ups-steps button {
+  min-height: 36px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: #245e58;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.unara-process-setup .ups-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.unara-process-setup .ups-heading h1 {
+  margin: 0 0 5px;
+  color: #19383e;
+  font: 600 24px/1.25 Arial, Helvetica, sans-serif;
+}
+.unara-process-setup .ups-heading p,
+.unara-process-setup .ups-help,
+.unara-process-setup .ups-status-help,
+.unara-process-setup .ups-dirty-state,
+.unara-process-setup .ups-card-help { color: #566d73; }
+.unara-process-setup .ups-help,
+.unara-process-setup .ups-status-help { margin: 10px 0 14px; font-size: 13px; }
+.unara-process-setup .ups-notice,
+.unara-process-setup .ups-message {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #dce4e7;
+  border-left: 3px solid #b79a6d;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 13px;
+}
+.unara-process-setup .ups-message:empty,
+.unara-process-setup .ups-card-validation:empty,
+.unara-process-setup .ups-validation-summary:empty { display: none; }
+.unara-process-setup .ups-validation-summary {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #d8b5ae;
+  border-left: 3px solid #9a493d;
+  border-radius: 5px;
+  background: #fff8f6;
+  color: #813b30;
+  font-size: 13px;
+}
+.unara-process-setup .ups-validation-summary ul { margin: 6px 0 0; padding-left: 20px; }
+.unara-process-setup .ups-form { min-width: 0; margin: 0; }
+.unara-process-setup .ups-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.unara-process-setup .ups-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #dce4e7;
+  border-radius: 8px;
+  background: #fff;
+}
+.unara-process-setup .ups-card[data-selected=true] {
+  border-color: #a6bfb9;
+  box-shadow: inset 3px 0 #245e58;
+}
+.unara-process-setup .ups-card[data-invalid=true] {
+  border-color: #bd8277;
+  box-shadow: inset 3px 0 #9a493d;
+}
+.unara-process-setup .ups-company-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin-bottom: 11px;
+}
+.unara-process-setup .ups-company-mark {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #d8e3df;
+  border-radius: 7px;
+  background: #edf3f1;
+  color: #245e58;
+  font: 700 11px/1 Arial, Helvetica, sans-serif;
+}
+.unara-process-setup .ups-company-name {
+  min-width: 0;
+  margin: 0;
+  color: #19383e;
+  font: 700 14px/1.35 Arial, Helvetica, sans-serif;
+}
+.unara-process-setup .ups-field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  margin-top: 10px;
+  color: #365359;
+  font-size: 13px;
+  font-weight: 600;
+}
+.unara-process-setup .ups-field input,
+.unara-process-setup .ups-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #a8b9bc;
+  border-radius: 5px;
+  background: #fff;
+  color: #19383e;
+  font: 400 14px/1.35 Arial, Helvetica, sans-serif;
+}
+.unara-process-setup .ups-field input::placeholder { color: #6c8086; opacity: 1; }
+.unara-process-setup .ups-card-help {
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.unara-process-setup .ups-card-validation {
+  margin: 9px 0 0;
+  color: #813b30;
+  font-size: 12px;
+  font-weight: 600;
+}
+.unara-process-setup .ups-dirty-state {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.unara-process-setup .ups-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #dce4e7;
+}
+.unara-process-setup .ups-save,
+.unara-process-setup .ups-done,
+.unara-process-setup .ups-edit,
+.unara-process-setup .ups-reset {
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid #a8b9bc;
+  border-radius: 5px;
+  background: #fff;
+  color: #19383e;
+  font: 600 13px/1.35 Arial, Helvetica, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.unara-process-setup .ups-save {
+  border-color: #245e58;
+  background: #245e58;
+  color: #fff;
+}
+.unara-process-setup .ups-save:hover:not(:disabled) {
+  border-color: #1c4945;
+  background: #1c4945;
+}
+.unara-process-setup .ups-done:hover:not(:disabled),
+.unara-process-setup .ups-edit:hover:not(:disabled),
+.unara-process-setup .ups-reset:hover:not(:disabled) { background: #edf3f1; }
+.unara-process-setup input:disabled,
+.unara-process-setup select:disabled {
+  background: #f3f5f5;
+  color: #64777c;
+  cursor: default;
+}
+.unara-process-setup button:disabled { opacity: .5; cursor: default; }
+.unara-process-setup button:focus-visible,
+.unara-process-setup input:focus-visible,
+.unara-process-setup select:focus-visible {
+  outline: 2px solid #2f6d73;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+@media (max-width: 760px) {
+  .unara-process-setup { font-size: 13px; }
+  .unara-process-setup .ups-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .unara-process-setup .ups-heading h1 { font-size: 22px; }
+  .unara-process-setup .ups-card { padding: 13px; }
+  .unara-process-setup .ups-field input,
+  .unara-process-setup .ups-field select,
+  .unara-process-setup .ups-save,
+  .unara-process-setup .ups-done,
+  .unara-process-setup .ups-edit,
+  .unara-process-setup .ups-reset,
+  .unara-process-setup .ups-steps button { min-height: 44px; }
+  .unara-process-setup .ups-actions { gap: 8px; }
+  .unara-process-setup .ups-save,
+  .unara-process-setup .ups-done,
+  .unara-process-setup .ups-reset { flex: 1 1 150px; }
+}
