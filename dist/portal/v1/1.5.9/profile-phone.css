@@ -1,0 +1,82 @@
+/* International phone control. No layout rules outside Settings/Profile. */
+.unara-settings-workspace .unara-settings-form .unara-profile-phone{
+ display:grid;
+ grid-template-columns:120px minmax(0,1fr);
+ align-items:start;
+ gap:6px 12px;
+ min-width:0;
+ margin:0;
+ padding:0;
+ border:0;
+}
+.unara-settings-workspace .unara-settings .unara-phone-group-label{padding-top:25px;color:inherit;font-size:inherit;line-height:1.45}
+.unara-settings-workspace .unara-settings .unara-phone-controls{
+ display:grid;
+ grid-template-columns:minmax(190px,1.1fr) minmax(140px,1fr);
+ align-items:start;
+ gap:8px 10px;
+ min-width:0;
+}
+.unara-settings-workspace .unara-settings .unara-phone-controls>label{
+ position:relative;
+ display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:5px;
+ min-width:0;
+ margin:0;
+ padding:0;
+}
+.unara-settings-workspace .unara-settings .unara-phone-controls>label>span:first-child{
+ color:#63777c;
+ font-size:11px;
+ font-weight:500;
+ line-height:1.4;
+}
+.unara-settings-workspace .unara-settings .unara-phone-controls input,
+.unara-settings-workspace .unara-settings .unara-phone-controls select{
+ display:block;
+ width:100%;
+ min-width:0;
+ min-height:36px;
+ margin:0;
+ font:inherit;
+}
+.unara-settings-workspace .unara-settings .unara-phone-country{grid-column:1}
+.unara-settings-workspace .unara-settings .unara-phone-number{grid-column:2;grid-row:1}
+.unara-settings-workspace .unara-settings .unara-phone-custom{grid-column:1;grid-row:2}
+.unara-settings-workspace .unara-settings .unara-phone-controls .unara-phone-custom input{padding-left:26px}
+.unara-settings-workspace .unara-settings .unara-phone-plus{position:absolute;left:12px;bottom:9px;color:#63777c;line-height:18px;pointer-events:none}
+.unara-settings-workspace .unara-settings .unara-phone-help,
+.unara-settings-workspace .unara-settings .unara-phone-error{
+ grid-column:1/-1;
+ min-width:0;
+ margin:0;
+ padding:0;
+ font-size:11px;
+ font-weight:400;
+ line-height:1.5;
+}
+.unara-settings-workspace .unara-settings .unara-phone-help{color:#63777c}
+.unara-settings-workspace .unara-settings .unara-phone-error{color:#a44242}
+.unara-settings-workspace .unara-settings .unara-phone-controls [aria-invalid="true"]{border-color:#ae5151}
+.unara-settings-workspace .unara-settings .unara-phone-controls [hidden]{display:none!important}
+.unara-settings-workspace .unara-settings .unara-phone-controls input:focus-visible,
+.unara-settings-workspace .unara-settings .unara-phone-controls select:focus-visible{outline:2px solid #376f79;outline-offset:2px}
+@media(max-width:1000px){
+ .unara-settings-workspace .unara-settings .unara-phone-controls{grid-template-columns:minmax(0,1fr)}
+ .unara-settings-workspace .unara-settings .unara-phone-country,
+ .unara-settings-workspace .unara-settings .unara-phone-number,
+ .unara-settings-workspace .unara-settings .unara-phone-custom{grid-column:1;grid-row:auto}
+ .unara-settings-workspace .unara-settings .unara-phone-custom{order:1}
+ .unara-settings-workspace .unara-settings .unara-phone-number{order:2}
+ .unara-settings-workspace .unara-settings .unara-phone-help{order:3}
+ .unara-settings-workspace .unara-settings .unara-phone-error{order:4}
+}
+@media(max-width:760px){
+ .unara-settings-workspace .unara-settings-form .unara-profile-phone{grid-template-columns:minmax(0,1fr);gap:8px}
+ .unara-settings-workspace .unara-settings .unara-phone-group-label{padding-top:0}
+ .unara-settings-workspace .unara-settings .unara-phone-controls input,
+ .unara-settings-workspace .unara-settings .unara-phone-controls select{min-height:44px}
+ .unara-settings-workspace .unara-settings .unara-phone-plus{bottom:13px}
+}
