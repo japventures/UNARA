@@ -1,0 +1,12 @@
+{
+  "version": "1.5.2",
+  "feature": "project signature preparation",
+  "steps": [
+    "document",
+    "signers",
+    "fields",
+    "review"
+  ],
+  "project_required": true,
+  "local_pdf_renderer": "pdfjs-dist 6.5.438"
+}
