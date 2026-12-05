@@ -1,0 +1,12 @@
+{
+  "version": "1.5.0",
+  "features": [
+    "client-contact-project-links",
+    "configurable-service-catalog",
+    "project-folders-and-gantt",
+    "absolute-session-window"
+  ],
+  "backend": "applied-separately",
+  "acceptance": "live-portal-read-only-and-discarded-drafts",
+  "writes_not_tested": true
+}

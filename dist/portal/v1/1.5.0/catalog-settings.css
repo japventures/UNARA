@@ -1,0 +1,76 @@
+/* Administrator service catalogue. Every rule is scoped to this workspace. */
+.unara-catalog-settings{--cs-ink:#19383e;--cs-muted:#627773;--cs-accent:#245e50;--cs-line:#dce6e1;max-width:1280px;min-width:0;margin:0 auto;color:var(--cs-ink);font:400 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+.unara-catalog-settings *,.unara-catalog-settings *::before,.unara-catalog-settings *::after{box-sizing:border-box}
+.unara-catalog-settings [hidden]{display:none!important}
+.unara-catalog-settings h1,.unara-catalog-settings h2,.unara-catalog-settings p,.unara-catalog-settings fieldset{margin:0}
+.unara-catalog-settings .cs-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:0 0 24px}
+.unara-catalog-settings .cs-kicker{color:var(--cs-muted);font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px}
+.unara-catalog-settings h1{font-size:30px;font-weight:650;line-height:1.2;letter-spacing:-.03em;color:var(--cs-ink);margin-bottom:8px}
+.unara-catalog-settings h2{font-size:17px;font-weight:650;color:var(--cs-ink)}
+.unara-catalog-settings .cs-muted{color:var(--cs-muted);font-size:13px}
+.unara-catalog-settings .cs-header-actions{display:flex;gap:8px;flex-wrap:wrap}
+.unara-catalog-settings button{min-height:38px;border:1px solid transparent;border-radius:10px;padding:9px 13px;font:600 12px/1.4 system-ui,sans-serif;cursor:pointer}
+.unara-catalog-settings .cs-primary{background:#193f37;border-color:#193f37;color:white}
+.unara-catalog-settings .cs-primary:hover:not(:disabled){background:#285e50}
+.unara-catalog-settings .cs-secondary{background:#fff;border-color:#d2dfd8;color:#365d55}
+.unara-catalog-settings .cs-secondary:hover:not(:disabled){background:#edf3ef}
+.unara-catalog-settings .cs-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+.unara-catalog-settings .cs-sidebar{position:sticky;top:14px;min-width:0;padding:12px;background:#fff;border:1px solid var(--cs-line);border-radius:16px}
+.unara-catalog-settings input[type=search]{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid #d4e0da;border-radius:9px;background:#f8faf8;color:var(--cs-ink);font:inherit;font-size:12px;margin:0 0 12px}
+.unara-catalog-settings .cs-template-list{display:grid;gap:5px}
+.unara-catalog-settings .cs-template{display:grid;gap:3px;align-content:start;width:100%;min-width:0;padding:11px 12px;text-align:left;border:1px solid transparent;border-radius:11px;background:#fff;color:var(--cs-ink)}
+.unara-catalog-settings .cs-template:hover:not(:disabled){background:#f3f7f4}
+.unara-catalog-settings .cs-template[aria-current=true]{border-color:#9fbfb0;background:#edf5ef}
+.unara-catalog-settings .cs-template-firm{font-size:10px;font-weight:650;color:#637d71;letter-spacing:.04em}
+.unara-catalog-settings .cs-template strong{font-size:13px;font-weight:650}
+.unara-catalog-settings .cs-template small{font-size:11px;font-weight:400;color:var(--cs-muted)}
+.unara-catalog-settings .cs-editor{display:grid;gap:18px;min-width:0;margin:0}
+.unara-catalog-settings .cs-card{padding:18px;border:1px solid var(--cs-line);border-radius:16px;background:#fff}
+.unara-catalog-settings .cs-basics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.unara-catalog-settings .cs-field{display:grid;gap:6px;min-width:0;margin:0;color:#45655b;font-size:12px;font-weight:550}
+.unara-catalog-settings .cs-field input,.unara-catalog-settings .cs-field select{display:block;width:100%;min-width:0;min-height:40px;border:1px solid #bacdc3;border-radius:9px;padding:9px 10px;background:#fff;color:var(--cs-ink);font:400 13px/1.4 system-ui,sans-serif}
+.unara-catalog-settings .cs-field input::placeholder{color:#87978f;font-size:12px}
+.unara-catalog-settings .cs-field [aria-invalid=true]{border-color:#b47861;background:#fffaf6}
+.unara-catalog-settings .cs-publish{display:flex;align-items:center;gap:10px;margin:18px 0 0;padding-top:15px;border-top:1px solid #e7ede8;cursor:pointer}
+.unara-catalog-settings .cs-publish input,.unara-catalog-settings .cs-optional input{display:block;width:17px;height:17px;min-height:0;margin:0;padding:0;flex:0 0 17px;accent-color:var(--cs-accent)}
+.unara-catalog-settings .cs-publish span{display:grid;gap:2px}
+.unara-catalog-settings .cs-publish strong{font-size:12px;font-weight:650}
+.unara-catalog-settings .cs-publish small{font-size:11px;color:var(--cs-muted);font-weight:400}
+.unara-catalog-settings .cs-date-hint{margin-top:12px;padding:9px 11px;background:#f4f7f3;border-radius:8px;color:#627763;font-size:11px}
+.unara-catalog-settings .cs-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.unara-catalog-settings .cs-count{font-size:11px;color:var(--cs-muted);margin-top:4px}
+.unara-catalog-settings .cs-stage-list{display:grid;gap:10px;min-width:0}
+.unara-catalog-settings .cs-stage{min-width:0;margin:0;padding:0;border:1px solid var(--cs-line);border-radius:14px;background:#fff;overflow:hidden}
+.unara-catalog-settings .cs-stage>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:13px 15px;cursor:pointer;list-style:none;color:var(--cs-ink)}
+.unara-catalog-settings .cs-stage>summary::-webkit-details-marker{display:none}
+.unara-catalog-settings .cs-stage>summary::after{content:'+';font-weight:400;font-size:18px;color:#5e7c6e}
+.unara-catalog-settings .cs-stage[open]>summary::after{content:'−'}
+.unara-catalog-settings .cs-stage>summary strong{min-width:0;flex:1;font-size:13px;font-weight:650}
+.unara-catalog-settings .cs-stage-number{display:inline-grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:8px;background:#edf4ef;color:#45715b;font-size:11px;font-weight:600}
+.unara-catalog-settings .cs-stage-count{font-size:11px;color:var(--cs-muted);white-space:nowrap}
+.unara-catalog-settings .cs-stage-body{padding:0 16px 16px;border-top:1px solid #e8eee9}
+.unara-catalog-settings .cs-stage-fields{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:12px;align-items:end;padding:16px 0}
+.unara-catalog-settings .cs-stage-fields>.cs-remove{grid-column:1/-1;justify-self:end}
+.unara-catalog-settings .cs-remove{min-height:30px;padding:5px 7px;border:0;background:transparent;color:#8b5a49;font-size:11px;font-weight:500}
+.unara-catalog-settings .cs-remove:hover:not(:disabled){background:#fff0e9;color:#803a27}
+.unara-catalog-settings .cs-offset-hint{font-size:11px;color:var(--cs-muted);margin:0 0 12px}.unara-catalog-settings .cs-tasks{display:grid;gap:12px;min-width:0}
+.unara-catalog-settings .cs-task{position:relative;min-width:0;padding:12px;border:1px solid #dfe9e0;border-radius:11px;background:#f9fbf8}
+.unara-catalog-settings .cs-task>legend{padding:0 5px;font-size:11px;font-weight:650;color:#5d7865}
+.unara-catalog-settings .cs-task-heading{display:flex;justify-content:flex-end;margin:-2px 0 7px}
+.unara-catalog-settings .cs-task-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.unara-catalog-settings .cs-optional{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:500;color:#637d6b;margin-top:12px;cursor:pointer}
+.unara-catalog-settings .cs-add-task{min-height:34px;padding:7px 11px;margin-top:12px;border:1px dashed #a7c5af;border-radius:8px;background:#fff;color:#457459;font-size:11px}
+.unara-catalog-settings .cs-empty{padding:10px 2px;color:var(--cs-muted);font-size:12px}
+.unara-catalog-settings .cs-empty-stages,.unara-catalog-settings .cs-no-selection{padding:32px 24px;border:1px dashed #c6d9cc;border-radius:14px;background:#f9fcf9;color:#567560;text-align:center;font-size:13px}
+.unara-catalog-settings .cs-empty-stages p{margin-top:6px;color:var(--cs-muted);font-size:12px}
+.unara-catalog-settings .cs-no-selection h2{margin-bottom:8px}
+.unara-catalog-settings .cs-actions{position:sticky;bottom:12px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 16px;border:1px solid var(--cs-line);border-radius:14px;background:#fff;box-shadow:0 5px 20px #19383e0d}
+.unara-catalog-settings .cs-save-status{color:#627773;font-size:12px}
+.unara-catalog-settings .cs-message,.unara-catalog-settings .cs-validation{padding:12px 15px;border-radius:12px;font-size:12px;margin-bottom:16px;background:#edf5ee;border:1px solid #c7dfcc;color:#356a46}
+.unara-catalog-settings .cs-validation{margin:0;background:#fff6ef;border-color:#e8c5af;color:#8a4a30}
+.unara-catalog-settings .cs-validation p+p{margin-top:5px}
+.unara-catalog-settings input:disabled,.unara-catalog-settings select:disabled,.unara-catalog-settings button:disabled{opacity:.5;cursor:default}
+.unara-catalog-settings :focus-visible{outline:2px solid #2f6d73;outline-offset:3px}
+@media(max-width:1000px){.unara-catalog-settings .cs-layout{grid-template-columns:200px minmax(0,1fr);gap:14px}.unara-catalog-settings .cs-stage-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.unara-catalog-settings .cs-stage-fields>.cs-field:first-child{grid-column:1/-1}.unara-catalog-settings .cs-task-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.unara-catalog-settings .cs-task-fields>.cs-field:last-child{grid-column:1/-1}}
+@media(max-width:740px){.unara-catalog-settings .cs-header{flex-direction:column;gap:12px}.unara-catalog-settings h1{font-size:26px}.unara-catalog-settings .cs-layout{grid-template-columns:minmax(0,1fr)}.unara-catalog-settings .cs-sidebar{position:static}.unara-catalog-settings .cs-template-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:240px;overflow:auto}.unara-catalog-settings .cs-basics{grid-template-columns:minmax(0,1fr)}.unara-catalog-settings .cs-card{padding:14px}.unara-catalog-settings .cs-stage-fields,.unara-catalog-settings .cs-task-fields{grid-template-columns:minmax(0,1fr)}.unara-catalog-settings .cs-stage-fields>.cs-field:first-child,.unara-catalog-settings .cs-task-fields>.cs-field:last-child{grid-column:auto}.unara-catalog-settings .cs-actions{position:static;align-items:stretch;flex-direction:column}.unara-catalog-settings .cs-actions button{width:100%}.unara-catalog-settings button,.unara-catalog-settings .cs-field input,.unara-catalog-settings .cs-field select{min-height:44px}.unara-catalog-settings .cs-remove{min-height:36px}.unara-catalog-settings .cs-stage-count{display:none}}
+@media(prefers-reduced-motion:reduce){.unara-catalog-settings *{transition:none!important}}
