@@ -1,0 +1,8 @@
+{
+  "version": "1.5.1",
+  "feature": "Amplify contextual menu",
+  "groups": 5,
+  "sections": 15,
+  "data_capture": "manual",
+  "server_changes": false
+}
