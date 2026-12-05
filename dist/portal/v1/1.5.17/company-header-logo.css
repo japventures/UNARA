@@ -1,0 +1,16 @@
+/* Preserve full wordmarks; do not reuse the cropped rail isotypes. */
+.unara-app-shell .unara-project-company-brand{
+ display:flex;align-items:center;justify-content:center;flex:0 1 140px;
+ min-width:0;max-width:100%;width:140px;height:42px;margin-left:12px;overflow:visible;
+}
+.unara-app-shell .unara-project-company-brand[hidden]{display:none!important}
+.unara-app-shell .unara-project-company-brand svg{
+ display:block;width:100%;height:100%;flex:1 1 auto;overflow:hidden;
+}
+.unara-app-shell .unara-project-company-brand[data-company-brand="northreach"]{flex-basis:220px;width:220px}
+.unara-app-shell .unara-project-company-brand[data-company-brand="smartketing"]{flex-basis:160px;width:160px;height:52px}
+@media(max-width:600px){
+ .unara-app-shell .unara-project-company-brand{flex-basis:112px;width:112px;height:34px;margin-left:0}
+ .unara-app-shell .unara-project-company-brand[data-company-brand="northreach"]{flex-basis:160px;width:160px}
+ .unara-app-shell .unara-project-company-brand[data-company-brand="smartketing"]{flex-basis:132px;width:132px;height:42px}
+}
