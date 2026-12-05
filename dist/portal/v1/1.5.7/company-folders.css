@@ -1,0 +1,31 @@
+/* Company logos only inside the project's service folder filters. */
+.unara-project-services .ps-folders{
+ flex-wrap:nowrap;
+ overflow-x:auto;
+ overscroll-behavior-inline:contain;
+ padding-top:2px;
+}
+.unara-project-services .ps-folders>.ps-folder{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ flex:0 0 auto;
+ gap:7px;
+ min-height:42px;
+ white-space:nowrap;
+}
+.unara-project-services .ps-folder-logo{
+ display:block;
+ flex:0 0 20px;
+ width:20px;
+ height:20px;
+ overflow:hidden;
+ color:#53565a;
+}
+.unara-project-services .ps-folder-logo--wordmark{
+ flex-basis:68px;
+ width:68px;
+}
+@media(max-width:680px){
+ .unara-project-services .ps-folders>.ps-folder{min-height:44px}
+}
