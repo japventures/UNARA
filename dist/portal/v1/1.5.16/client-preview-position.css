@@ -1,0 +1,22 @@
+/* Context tabs stay left; the existing client-view action sits under UNARA. */
+.unara-app-shell .unara-shell-context-row{
+ display:flex;align-items:stretch;min-width:0;max-width:100%;overflow:visible;
+ border-bottom:1px solid #dce4e7;background:#fff;
+}
+.unara-app-shell .unara-shell-context-row[hidden],
+.unara-app-shell .unara-shell-context-actions[hidden]{display:none!important}
+.unara-app-shell .unara-shell-context-row>.unara-context-slot{
+ flex:1 1 0;min-width:0;min-inline-size:0;width:auto;border-bottom:0;
+}
+.unara-app-shell .unara-shell-context-row .unara-context-tabs[data-context-kind=project]{border-bottom:0}
+.unara-app-shell .unara-shell-context-actions{
+ display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;
+ min-width:0;max-width:100%;margin-left:auto;padding:6px 32px 6px 12px;box-sizing:border-box;
+}
+.unara-app-shell .unara-shell-context-actions .unara-client-preview-toggle{min-height:40px;margin:0}
+@media(max-width:760px){
+ .unara-app-shell .unara-shell-context-row{flex-wrap:wrap}
+ .unara-app-shell .unara-shell-context-row>.unara-context-slot{flex-basis:100%;width:100%}
+ .unara-app-shell .unara-shell-context-actions{padding:4px 16px 8px 12px}
+ .unara-app-shell .unara-shell-context-actions .unara-client-preview-toggle{min-height:44px}
+}
