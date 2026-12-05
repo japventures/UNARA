@@ -1,0 +1,91 @@
+/* Shared folder marks. Inactive artwork keeps its SVG graphite filter. */
+.ps-folder .ps-folder-logo,
+.unara-settings-company-folders .unara-settings-company-logo {
+ display:block;
+ width:20px;
+ height:20px;
+ flex:0 0 auto;
+}
+
+.ps-folder .ps-folder-logo--wordmark,
+.ps-folder .ps-folder-logo[width="68"],
+.unara-settings-company-folders .unara-settings-company-logo--wordmark {
+ width:68px;
+}
+
+/* Selected marks use their source artwork; LegalKey retains its official blue. */
+.ps-folder[aria-pressed="true"] .ps-folder-logo:not([data-brand-key="legalkey"]) image,
+.ps-folder[aria-current="page"] .ps-folder-logo:not([data-brand-key="legalkey"]) image,
+.unara-settings-company-folder[aria-current="page"] .unara-settings-company-logo:not([data-brand-key="legalkey"]) image {
+ filter:none;
+}
+
+.ps-folder[aria-pressed="true"] .ps-folder-logo[data-brand-key="legalkey"] feFlood,
+.ps-folder[aria-current="page"] .ps-folder-logo[data-brand-key="legalkey"] feFlood,
+.unara-settings-company-folder[aria-current="page"] .unara-settings-company-logo[data-brand-key="legalkey"] feFlood {
+ flood-color:#183049;
+}
+
+/* The client view does not mount the administrative project-services wrapper. */
+.client-service-folders {
+ display:flex;
+ align-items:flex-end;
+ gap:6px;
+ flex-wrap:nowrap;
+ overflow-x:auto;
+ min-width:0;
+ max-width:100%;
+ margin:20px 0 16px;
+ padding:5px 2px 0;
+ border-bottom:1px solid #d3dfd7;
+ scrollbar-width:thin;
+ overscroll-behavior-inline:contain;
+}
+
+.client-service-folders .ps-folder {
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ flex:0 0 auto;
+ min-height:40px;
+ padding:9px 12px;
+ border:1px solid #d5e0da;
+ border-bottom:0;
+ border-radius:10px 10px 0 0;
+ background:#eaf0ec;
+ color:#53565a;
+ font:600 12px/1.4 system-ui,sans-serif;
+ white-space:nowrap;
+ cursor:pointer;
+}
+
+.client-service-folders .ps-folder:hover:not(:disabled) {
+ background:#e2eae5;
+}
+
+.client-service-folders .ps-folder[aria-pressed="true"],
+.client-service-folders .ps-folder[aria-pressed="true"]:hover:not(:disabled),
+.client-service-folders .ps-folder[aria-current="page"],
+.client-service-folders .ps-folder[aria-current="page"]:hover:not(:disabled) {
+ background:#fff;
+ color:#183e31;
+ box-shadow:inset 0 3px #b89d70;
+}
+
+.client-service-folders .ps-folder:focus-visible {
+ outline:2px solid #19383e;
+ outline-offset:-3px;
+}
+
+.client-service-folders .ps-folder:disabled {
+ cursor:default;
+ opacity:.58;
+}
+
+@media(max-width:680px) {
+ .client-service-folders .ps-folder {
+  min-height:44px;
+  padding-inline:10px;
+ }
+}

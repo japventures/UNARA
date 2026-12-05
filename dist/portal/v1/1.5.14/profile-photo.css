@@ -1,0 +1,33 @@
+/* Profile-photo widget only; all account/session decisions remain with the host. */
+.unara-profile-photo-controls { --upp-ink:#19383e;--upp-accent:#245e58;--upp-muted:#566d73;--upp-border:#dce4e7;box-sizing:border-box;min-width:0;width:100%;margin:12px 0;padding:15px;border:1px solid var(--upp-border);border-radius:8px;background:#fff;color:var(--upp-ink);font:400 14px/1.45 Arial,Helvetica,sans-serif;overflow-wrap:anywhere; }
+.unara-profile-photo-controls *,.unara-profile-photo-controls *::before,.unara-profile-photo-controls *::after { box-sizing:border-box; }
+.unara-profile-photo-controls [hidden] { display:none!important; }
+.unara-profile-photo-controls h2,.unara-profile-photo-controls p { margin:0; }
+.unara-profile-photo-controls .upp-head { display:flex;align-items:center;gap:14px;margin-bottom:12px; }
+.unara-profile-photo-controls .upp-avatar { display:grid;place-items:center;flex:0 0 86px;width:86px;height:86px;min-width:0;overflow:hidden;border:2px solid #c9d8d3;border-radius:50%;background:#edf4f1;color:var(--upp-accent); }
+.unara-profile-photo-controls .upp-avatar img { display:block;width:100%;height:100%;object-fit:cover;object-position:center; }
+.unara-profile-photo-controls .upp-avatar span { font-size:13px;font-weight:700; }
+.unara-profile-photo-controls .upp-copy { display:grid;gap:4px;min-width:0; }
+.unara-profile-photo-controls .upp-copy h2 { color:var(--upp-ink);font:700 16px/1.3 Arial,Helvetica,sans-serif; }
+.unara-profile-photo-controls .upp-preview-label { color:var(--upp-accent);font-size:13px;font-weight:700; }
+.unara-profile-photo-controls .upp-muted { color:var(--upp-muted);font-size:12px;font-weight:400; }
+.unara-profile-photo-controls .upp-picker { display:grid;gap:6px;min-width:0;margin-top:10px; }
+.unara-profile-photo-controls .upp-file-label { display:block;width:max-content;padding:5px 0;color:var(--upp-ink);font-size:13px;font-weight:700;cursor:pointer; }
+.unara-profile-photo-controls input[type='file'] { display:block;min-width:0;width:100%;min-height:42px;padding:5px;border:1px solid #aebfc0;border-radius:6px;background:#fff;color:var(--upp-ink);font:400 13px/1.4 Arial,Helvetica,sans-serif; }
+.unara-profile-photo-controls input[type='file']::file-selector-button { min-height:30px;margin-right:8px;padding:5px 9px;border:1px solid #bbcacb;border-radius:4px;background:#f4f7f6;color:var(--upp-ink);font:700 12px/1.35 Arial,Helvetica,sans-serif;cursor:pointer; }
+.unara-profile-photo-controls .upp-selected { padding:6px 0;color:var(--upp-accent);font-size:13px; }
+.unara-profile-photo-controls .upp-message,.unara-profile-photo-controls .upp-feedback { margin:8px 0;padding:9px 11px;border:1px solid var(--upp-border);border-left:3px solid #b79a6d;border-radius:5px;background:#fff;font-size:13px; }
+.unara-profile-photo-controls .upp-feedback { border-color:#d8b5ae;border-left-color:#9a493d;background:#fff8f6;color:#813b30; }
+.unara-profile-photo-controls .upp-actions { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:9px;margin-top:13px; }
+.unara-profile-photo-controls .upp-secondary-actions,.unara-profile-photo-controls .upp-primary-actions { display:flex;flex-wrap:wrap;gap:7px; }
+.unara-profile-photo-controls button { min-height:40px;padding:8px 12px;border:1px solid transparent;border-radius:6px;font:700 13px/1.35 Arial,Helvetica,sans-serif;cursor:pointer; }
+.unara-profile-photo-controls .upp-primary { border-color:var(--upp-accent);background:var(--upp-accent);color:#fff; }
+.unara-profile-photo-controls .upp-secondary { border-color:#bbcacb;background:#fff;color:var(--upp-ink); }
+.unara-profile-photo-controls .upp-remove { border-color:#d8b5ae;background:#fff;color:#813b30; }
+.unara-profile-photo-controls button:disabled,.unara-profile-photo-controls input:disabled { opacity:.55;cursor:not-allowed; }
+.unara-profile-photo-controls :focus-visible { outline:3px solid #a48a5d;outline-offset:2px; }
+@media(max-width:520px){.unara-profile-photo-controls .upp-avatar { flex-basis:68px;width:68px;height:68px; }.unara-profile-photo-controls .upp-head { gap:10px; }.unara-profile-photo-controls .upp-primary-actions,.unara-profile-photo-controls .upp-secondary-actions { width:100%; }.unara-profile-photo-controls .upp-actions button { flex:1 1 130px;min-height:44px; }}
+
+.unara-rail .unara-account-avatar,.unara-settings .unara-profile-avatar{overflow:hidden}
+.unara-rail .unara-account-avatar>img,.unara-settings .unara-profile-avatar>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}
+.unara-settings .unara-profile-section-title{margin:24px 0 16px;padding-bottom:12px;border-bottom:1px solid #dce4e7;font-size:18px}

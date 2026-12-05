@@ -1,0 +1,4 @@
+.unara-project-home .uph-add-client{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;padding:0;font:inherit;font-size:32px;line-height:1;cursor:pointer}
+.unara-project-home .uph-add-client:hover:not(:disabled){background:#e6efeb;color:#245e58}
+.unara-project-home .uph-add-client:focus-visible{outline:3px solid #b79a6d;outline-offset:4px}
+.unara-project-home .uph-add-client:disabled{cursor:default;opacity:.55}

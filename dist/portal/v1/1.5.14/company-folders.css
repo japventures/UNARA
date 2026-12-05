@@ -1,0 +1,32 @@
+/* Settings company folders are independent of project-service folder styles. */
+.unara-settings-company-folders{
+ display:flex;align-items:flex-end;gap:6px;overflow-x:auto;min-width:0;max-width:100%;
+ margin:10px 0 16px;padding:5px 2px 0;border-bottom:1px solid #dde5e6;
+ scrollbar-width:thin;overscroll-behavior-inline:contain;
+}
+.unara-settings-company-folders .unara-settings-company-folder{
+ display:flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;
+ min-height:42px;padding:9px 12px;border:1px solid #d5e0da;border-bottom:0;
+ border-radius:9px 9px 0 0;background:#edf2ef;color:#53565a;
+ font:600 12px/1.3 Arial,Helvetica,sans-serif;white-space:nowrap;cursor:pointer;
+}
+.unara-settings-company-folders .unara-settings-company-folder:hover:not(:disabled){
+ background:#e5ece8;color:#19383e;
+}
+.unara-settings-company-folders .unara-settings-company-folder[aria-current="page"],
+.unara-settings-company-folders .unara-settings-company-folder[aria-current="page"]:hover:not(:disabled){
+ background:#fff;color:#19383e;box-shadow:inset 0 3px #bea273;
+}
+.unara-settings-company-folders .unara-settings-company-folder:focus-visible{
+ outline:2px solid #19383e;outline-offset:-3px;
+}
+.unara-settings-company-folders .unara-settings-company-folder:disabled{cursor:default;opacity:.58}
+.unara-settings-company-folders .unara-settings-company-logo{
+ display:block;width:20px;height:20px;flex:0 0 auto;
+}
+.unara-settings-company-folders .unara-settings-company-logo--wordmark{width:68px;height:20px}
+.unara-settings-company-folders .unara-settings-company-label{display:block}
+.unara-settings-company-folders .unara-settings-company-empty{color:#53565a;margin:8px 0 12px}
+@media(max-width:680px){
+ .unara-settings-company-folders .unara-settings-company-folder{min-height:44px;padding-inline:10px}
+}
