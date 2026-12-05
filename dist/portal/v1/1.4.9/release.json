@@ -1,0 +1,9 @@
+{
+  "version": "1.4.9",
+  "base_functionality": "1.4.8",
+  "type": "Project creation followed by explicit process decisions",
+  "backend_migration": "unara_process_setup",
+  "user_process_data_seeded": false,
+  "client_access_changed": false,
+  "private_functional_tests_executed": false
+}
