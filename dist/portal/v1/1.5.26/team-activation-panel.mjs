@@ -46,7 +46,8 @@ export function renderTeamActivationPanel({
  function roleSelect(value,label,blocked){
   const n=el('select',{'aria-label':label,disabled:blocked},ROLES.map(([key,text])=>el('option',{value:key,text})));n.value=value;return n;
  }
- const remember=extra=>onDraft?.({...stateDraft,rows:structuredClone(rowDrafts),...extra});
+ let remembered={...stateDraft};
+ const remember=extra=>{remembered={...remembered,rows:structuredClone(rowDrafts),...extra};onDraft?.(remembered);};
  function rowView(row){
   let prior=object(rowDrafts[row.email])?rowDrafts[row.email]:null;const expected=row.intent?.revision??0;
   let stale=prior!==null&&prior.expectedRevision!==expected;

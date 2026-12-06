@@ -24,7 +24,7 @@
 .unara-settings-team .ta-actions button{font-size:10px;min-height:30px;padding:5px 7px}
 .unara-settings-team .ta-actions .ta-link{flex-basis:100%;width:fit-content;min-height:24px;background:transparent;color:var(--sp-accent);padding:2px 0;border:0;text-align:left}
 .unara-settings-team .ta-stale{font-size:10px;color:#943e32;flex-basis:100%}
-.unara-settings-team .ta-prepare{border-top:1px solid var(--sp-line);margin-top:10px;padding-top:10px}
+.unara-settings-team .ta-prepare{border-top:1px solid var(--sp-line,#d8e2df);margin-top:10px;padding-top:10px}
 .unara-settings-team .ta-prepare summary{font-size:12px;font-weight:700;cursor:pointer}
 .unara-settings-team .ta-prepare-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;align-items:end;gap:10px;margin-top:10px}
 .unara-settings-team .ta-prepare-form input,.unara-settings-team .ta-prepare-form select{min-height:36px;font-size:12px}
