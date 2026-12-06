@@ -31,6 +31,7 @@ All calls use the existing publishable-key client and current ordinary session.
 No service key, Auth token/hash, link or password enters these DTOs.
 
 - unara_v1_team_activation_list() -> List
+- unara_v1_team_activation_request_status(p_request_id:uuid) -> RequestStatus
 - unara_v1_team_activation_intent_set(
   p_request_id:uuid, p_email:text, p_role:'overview'|'admin',
   p_approved:boolean, p_expected_revision:integer
@@ -40,7 +41,7 @@ No service key, Auth token/hash, link or password enters these DTOs.
   p_request_id:uuid, p_email:text, p_expected_revision:integer
   ) -> Row
 
-List, intent_set and intent_apply require the existing live Admin authority,
+List, request_status, intent_set and intent_apply require the existing live Admin authority,
 confirmed identity, aal2 and the server's current 12-hour session window.
 complete derives its own user from Auth; it never accepts a user/email/role
 argument and never grants permissions.
@@ -99,6 +100,32 @@ state ('prepared'|'sending'|'sent'|'needs_review'), invited_at (ISO timestamp|nu
 expires_at (ISO timestamp|null), expiry_verified (boolean),
 error_code (string|null). No request UUID or credential is exposed by this
 projection; the existing dispatch status API owns its own request receipt.
+
+RequestStatus (exact keys):
+
+~~~json
+{
+  "schema_version": 1,
+  "found": false,
+  "email": null,
+  "action": null,
+  "current": null
+}
+~~~
+
+This RPC is read-only and restricted to the actual Admin's own committed request
+receipt (actor_id + p_request_id). A UUID owned by another actor is indistinguishable
+from an absent receipt. When found:true, email is normalized, action is
+'intent_set'|'intent_apply', and current is the current authoritative Row.
+It never returns the stored historical response, creates a receipt, retries a
+mutation or dispatches an email.
+
+For an uncertain mutation the frontend keeps its UUID and original payload.
+It reloads the list and queries status. A matching found:true receipt allows
+the UI to confirm the current projection and clear the block. found:false is
+not proof of rollback: keep the block and offer an explicit confirmation of the
+SAME operation with the SAME UUID and payload. Never retry automatically or
+substitute a fresh UUID.
 
 Completion (exact keys):
 

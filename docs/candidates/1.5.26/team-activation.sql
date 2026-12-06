@@ -227,6 +227,36 @@ BEGIN
   'project_assignment_supported',false,'server_now',statement_timestamp());
 END $$;
 
+CREATE FUNCTION unara_v1_internal.activation_request_status(p_request_id uuid) RETURNS jsonb
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='pg_catalog' AS $$
+DECLARE
+ actor uuid:=unara_v1_internal.settings_actor();
+ receipt unara_v1_internal.team_activation_requests%ROWTYPE;
+ e text;operation text;v_clock timestamptz:=clock_timestamp();
+BEGIN
+ PERFORM unara_v1_internal.require_admin();
+ IF p_request_id IS NULL THEN RAISE EXCEPTION 'Falta la referencia de la solicitud.' USING ERRCODE='22023'; END IF;
+ -- A read-only check uses the current actor and live session without acquiring
+ -- the mutation/advisory or Auth row locks, and cannot observe uncommitted receipts.
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions se
+  WHERE se.id=(auth.jwt()->>'session_id')::uuid AND se.user_id=actor
+   AND se.created_at IS NOT NULL AND se.created_at<=v_clock
+   AND v_clock<least(se.created_at+interval '12 hours',coalesce(se.not_after,se.created_at+interval '12 hours')))
+  OR (CASE WHEN (auth.jwt()->>'exp') ~ '^[0-9]{1,12}$'
+   THEN (auth.jwt()->>'exp')::bigint>extract(epoch FROM v_clock) ELSE false END) IS DISTINCT FROM true
+ THEN RAISE EXCEPTION 'La sesión venció. Inicia sesión de nuevo.' USING ERRCODE='42501'; END IF;
+ SELECT * INTO receipt FROM unara_v1_internal.team_activation_requests
+  WHERE actor_id=actor AND request_id=p_request_id;
+ IF NOT FOUND THEN RETURN jsonb_build_object('schema_version',1,'found',false,
+  'email',NULL,'action',NULL,'current',NULL); END IF;
+ e:=unara_v1_internal.activation_email(receipt.payload->>'email');
+ operation:=receipt.payload->>'action';
+ IF operation IS NULL OR operation NOT IN('intent_set','intent_apply') THEN
+  RAISE EXCEPTION 'La referencia requiere revisión.' USING ERRCODE='22023'; END IF;
+ RETURN jsonb_build_object('schema_version',1,'found',true,'email',e,
+  'action',operation,'current',unara_v1_internal.activation_row(e));
+END $$;
+
 CREATE FUNCTION unara_v1_internal.activation_intent_set(
  p_request_id uuid,p_email text,p_role text,p_approved boolean,p_expected_revision integer
 ) RETURNS jsonb
@@ -449,6 +479,9 @@ END $$;
 CREATE FUNCTION public.unara_v1_team_activation_list() RETURNS jsonb
  LANGUAGE sql STABLE SET search_path='pg_catalog'
  AS $$SELECT unara_v1_internal.activation_list()$$;
+CREATE FUNCTION public.unara_v1_team_activation_request_status(p_request_id uuid) RETURNS jsonb
+ LANGUAGE sql STABLE SET search_path='pg_catalog'
+ AS $$SELECT unara_v1_internal.activation_request_status(p_request_id)$$;
 CREATE FUNCTION public.unara_v1_team_activation_intent_set(
  p_request_id uuid,p_email text,p_role text,p_approved boolean,p_expected_revision integer
 ) RETURNS jsonb LANGUAGE sql SET search_path='pg_catalog'
@@ -469,12 +502,14 @@ REVOKE ALL ON FUNCTION unara_v1_internal.activation_email(text),
  unara_v1_internal.activation_account_ready(uuid),unara_v1_internal.activation_managed(uuid,text),
  unara_v1_internal.activation_lock_session(uuid,uuid,boolean),unara_v1_internal.activation_row(text),
  unara_v1_internal.activation_list(),
+ unara_v1_internal.activation_request_status(uuid),
  unara_v1_internal.activation_intent_set(uuid,text,text,boolean,integer),
  unara_v1_internal.activation_complete(),
  unara_v1_internal.activation_intent_apply(uuid,text,integer),
  unara_v1_settings_server.activation_delivery_record(uuid,timestamptz,timestamptz,text)
  FROM PUBLIC,anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public.unara_v1_team_activation_list(),
+ public.unara_v1_team_activation_request_status(uuid),
  public.unara_v1_team_activation_intent_set(uuid,text,text,boolean,integer),
  public.unara_v1_team_activation_complete(),
  public.unara_v1_team_activation_intent_apply(uuid,text,integer),
@@ -482,11 +517,13 @@ REVOKE ALL ON FUNCTION public.unara_v1_team_activation_list(),
  FROM PUBLIC,anon,authenticated,service_role;
 GRANT USAGE ON SCHEMA unara_v1_internal TO authenticated;
 GRANT EXECUTE ON FUNCTION unara_v1_internal.activation_list(),
+ unara_v1_internal.activation_request_status(uuid),
  unara_v1_internal.activation_intent_set(uuid,text,text,boolean,integer),
  unara_v1_internal.activation_complete(),
  unara_v1_internal.activation_intent_apply(uuid,text,integer)
  TO authenticated;
 GRANT EXECUTE ON FUNCTION public.unara_v1_team_activation_list(),
+ public.unara_v1_team_activation_request_status(uuid),
  public.unara_v1_team_activation_intent_set(uuid,text,text,boolean,integer),
  public.unara_v1_team_activation_complete(),
  public.unara_v1_team_activation_intent_apply(uuid,text,integer)
