@@ -20,11 +20,12 @@ export function createActivation(auth,onState,{progress}={}) {
  const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  // Claims are verified by the Auth SDK. This only controls setup UX; the final
  // RPC independently corroborates password AMR against its Auth session rows.
- async function sessionProof(t,userId) {
+ async function sessionProof(t,userId,expectedAccessToken=null) {
   if(typeof auth.getClaims!=='function')throw Error('claims');
   const before=await auth.getSession();if(!current(t))return null;
   const session=before.data?.session,accessToken=session?.access_token;
-  if(before.error||session?.user?.id!==userId||typeof accessToken!=='string')throw Error('session');
+  if(before.error||session?.user?.id!==userId||typeof accessToken!=='string'||
+    expectedAccessToken!==null&&accessToken!==expectedAccessToken)throw Error('session');
   const result=await auth.getClaims(accessToken);if(!current(t))return null;
   const after=await auth.getSession();if(!current(t))return null;
   const claims=result.data?.claims;
@@ -39,9 +40,10 @@ export function createActivation(auth,onState,{progress}={}) {
   const previous=await sessionProof(t,user.id);if(!previous)return;
   // Exactly one explicit password grant. No retry, signup or invitation fallback.
   const result=await auth.signInWithPassword({email:user.email,password});if(!current(t))return;
-  if(result.error||result.data?.user?.id!==user.id||result.data?.session?.user?.id!==user.id)throw Error('password_login');
+  if(result.error||result.data?.user?.id!==user.id||result.data?.session?.user?.id!==user.id||
+    typeof result.data?.session?.access_token!=='string')throw Error('password_login');
   if(!await checked(t,user.id))return;
-  const proof=await sessionProof(t,user.id);if(!proof)return;
+  const proof=await sessionProof(t,user.id,result.data.session.access_token);if(!proof)return;
   if(!proof.password||proof.sessionId===previous.sessionId)throw Error('password_login');
   passwordComplete=true;passwordSaved=false;
   const hint=resume.read(user.id);
