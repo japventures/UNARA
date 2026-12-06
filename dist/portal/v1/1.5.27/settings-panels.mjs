@@ -123,7 +123,7 @@ export function renderTeamSettings({document,rows=[],draft={},status='idle',busy
   const key=row.user_id;let stored=object(rowDrafts[key])?rowDrafts[key]:null,stale=stored!==null&&stored.expectedRevision!==row.revision;
   const allowed=!disabled&&row.can_change===true&&key!==currentUserId&&revision(row.revision)&&typeof onSave==='function';
   const label=display=>text(display)||'Cuenta sin nombre',name=el('div',{class:'sp-team-name'},el('strong',{text:label(row.display_name||row.email)}),row.email?el('small',{text:row.email}):null);
-  const role=el('select',{'aria-label':'Rol de '+label(row.display_name||row.email),disabled:!allowed},TEAM_ROLES.map(([value])=>el('option',{value,text:value==='overview'?'Overview':'Admin'})));role.value=stored?.role??row.role;role.setAttribute('data-settings-field','team-role-'+key);
+  const role=el('select',{'aria-label':'Rol de '+label(row.display_name||row.email),disabled:!allowed},TEAM_ROLES.map(([value,label])=>el('option',{value,text:label})));role.value=stored?.role??row.role;role.setAttribute('data-settings-field','team-role-'+key);
   const roleDescription=el('small',{class:'st-role-help',id:prefix+'-role-help-'+key,text:roleHelp(role.value)});role.setAttribute('aria-describedby',roleDescription.id);
   const active=el('input',{type:'checkbox','aria-label':'Acceso activo de '+label(row.display_name||row.email),checked:stored?stored.active===true:row.active===true,disabled:!allowed});active.setAttribute('data-settings-field','team-active-'+key);
   const save=button('Guardar',()=>onSave({user_id:key,expectedRevision:stored?.expectedRevision??row.revision,role:role.value,active:active.checked}),{primary:true,disabled:true,action:'save-team-'+key});
@@ -167,7 +167,7 @@ export function renderTeamSettings({document,rows=[],draft={},status='idle',busy
    result.append(table([user]));return;
   }
   inviteEmail=email.value;
-  const role=el('select',{id:prefix+'-invite-role','aria-label':'Rol de la invitación',disabled:true},el('option',{value:'overview',text:'Overview'}));role.value='overview';role.setAttribute('data-settings-field','invite-role');
+  const role=el('select',{id:prefix+'-invite-role','aria-label':'Rol de la invitación',disabled:true},el('option',{value:'overview',text:'Overview · Solo lectura · Todas las empresas'}));role.value='overview';role.setAttribute('data-settings-field','invite-role');
   const description=el('small',{class:'st-role-help',id:prefix+'-invite-role-help',text:roleHelp('overview')});role.setAttribute('aria-describedby',description.id);
   const inviteReady=inviteStatus.ready===true&&typeof onInvite==='function';
   const invite=button('Invitar al equipo',()=>{
