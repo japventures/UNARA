@@ -28,7 +28,7 @@ export function createMercuryNorthreachSetup({client,storage,getContext,onChange
   const g=generation,r=++read,isCurrent=()=>current(c,g,r),api=createMercuryNorthreachData({client,ownerId:c.owner,isCurrent});
   const after=more?state.nextCursor:null;
   if(more&&!after)return;
-  state={...state,status:kind==='accounts'?state.status:'loading',snapshot:kind==='verify'?null:state.snapshot,accountsStatus:kind==='accounts'?'loading':state.accountsStatus,message:''};notify();
+  state={...state,status:'loading',snapshot:null,organization:null,accounts:[],ownerAttested:false,accountsStatus:kind==='accounts'?'loading':'idle',message:''};notify();
   try{
    const config=await api.configuration();if(!isCurrent())return;
    state.config=config;reconcile(c,config);
@@ -38,11 +38,11 @@ export function createMercuryNorthreachSetup({client,storage,getContext,onChange
     const result=await api.accounts({cursor:after});if(!isCurrent())return;if(result.revision!==config.configuration.revision)throw Error('La configuración cambió durante la consulta. Actualiza antes de seleccionar.');
     const accounts=more?[...state.accounts,...result.accounts]:result.accounts;
     if(new Set(accounts.map(a=>a.id)).size!==accounts.length||accounts.length>1000)throw Error('La lista de cuentas cambió. Vuelve a cargarla desde el inicio.');
-    state={...state,accountsStatus:'ready',accounts,nextCursor:null,organization:result.organization,ownerAttested:false};
+    state={...state,status:'ready',snapshot:result,accountsStatus:'ready',accounts,nextCursor:null,organization:result.organization,ownerAttested:false};
    }else{state={...state,status:'idle',snapshot:null,accountsStatus:'idle',accounts:[],organization:null,ownerAttested:false};}
   }catch(error){
    if(!isCurrent())return;
-   state={...state,status:kind==='accounts'?state.status:'error',snapshot:null,organization:null,accounts:[],ownerAttested:false,accountsStatus:kind==='accounts'?'error':'idle',message:error.message||'No se pudo confirmar la consulta de Northreach.'};
+   state={...state,status:'error',snapshot:null,organization:null,accounts:[],ownerAttested:false,accountsStatus:kind==='accounts'?'error':'idle',message:error.message||'No se pudo confirmar la consulta de Northreach.'};
   }finally{if(isCurrent())notify();}
  }
  function select(accountId){const c=context();if(!c||c.busy)return;adopt(c);if(state.pending||state.status==='loading'||state.accountsStatus!=='ready'||accountId!==null&&!state.accounts.some(a=>a.id===accountId&&a.organizationId===state.organization?.id))return;state={...state,selectedAccountId:accountId,ownerAttested:false,message:''};notify();}
