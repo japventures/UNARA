@@ -99,6 +99,61 @@ CREATE FUNCTION unara_v1_internal.activation_account_ready(p_user_id uuid) RETUR
  )
 $$;
 
+
+CREATE FUNCTION unara_v1_internal.activation_managed(p_user_id uuid,p_email text) RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='pg_catalog' AS $$
+ SELECT EXISTS(SELECT 1 FROM unara_v1_internal.team_invites v
+  WHERE v.user_id=p_user_id OR v.email=p_email)
+  OR EXISTS(SELECT 1 FROM unara_v1_internal.team_activation_intents i WHERE i.email=p_email)
+$$;
+
+CREATE FUNCTION unara_v1_internal.activation_lock_session(
+ p_expected_actor uuid,p_expected_session uuid,p_admin boolean
+) RETURNS timestamptz
+ LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $$
+DECLARE
+ locked_user auth.users%ROWTYPE;locked_session auth.sessions%ROWTYPE;
+ v_clock timestamptz;v_deadline timestamptz;v_token_end timestamptz;
+BEGIN
+ -- Caller must first acquire the shared advisory lock. Lock order is always
+ -- advisory -> actor Auth user -> session -> factor -> optional Admin grant.
+ IF p_expected_actor IS NULL OR p_expected_session IS NULL OR p_admin IS NULL
+  OR unara_v1_internal.overview_actor() IS DISTINCT FROM p_expected_actor
+  OR (auth.jwt()->>'session_id')::uuid IS DISTINCT FROM p_expected_session
+  OR auth.jwt()->>'aal' IS DISTINCT FROM 'aal2'
+ THEN RAISE EXCEPTION 'La sesión cambió. Inicia sesión de nuevo.' USING ERRCODE='42501'; END IF;
+ SELECT * INTO locked_user FROM auth.users WHERE id=p_expected_actor FOR SHARE;
+ IF NOT FOUND OR locked_user.email_confirmed_at IS NULL
+  OR coalesce(locked_user.is_anonymous,true) OR locked_user.deleted_at IS NOT NULL
+ THEN RAISE EXCEPTION 'La cuenta dejó de estar disponible.' USING ERRCODE='42501'; END IF;
+ SELECT * INTO locked_session FROM auth.sessions
+  WHERE id=p_expected_session AND user_id=p_expected_actor FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'La sesión dejó de estar vigente.' USING ERRCODE='42501'; END IF;
+ PERFORM 1 FROM auth.mfa_factors
+  WHERE user_id=p_expected_actor AND factor_type='totp' AND status='verified' FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Verifica tu autenticador antes de continuar.' USING ERRCODE='42501'; END IF;
+ v_clock:=clock_timestamp();
+ IF locked_session.created_at IS NULL OR locked_session.created_at>v_clock
+  OR (locked_user.banned_until IS NOT NULL AND locked_user.banned_until>v_clock)
+  OR (CASE WHEN (auth.jwt()->>'exp') ~ '^[0-9]{1,12}$' THEN true ELSE false END) IS DISTINCT FROM true
+ THEN RAISE EXCEPTION 'La sesión venció o la cuenta cambió.' USING ERRCODE='42501'; END IF;
+ v_token_end:=to_timestamp((auth.jwt()->>'exp')::double precision);
+ v_deadline:=least(locked_session.created_at+interval '12 hours',
+  coalesce(locked_session.not_after,locked_session.created_at+interval '12 hours'),v_token_end);
+ -- statement_timestamp does not advance while waiting for locks. Use the
+ -- actual wall clock at the mutation boundary in addition to legacy helpers.
+ IF clock_timestamp()>=v_deadline THEN
+  RAISE EXCEPTION 'La sesión venció. Inicia sesión de nuevo.' USING ERRCODE='42501'; END IF;
+ IF p_admin THEN
+  PERFORM unara_v1_internal.require_admin();
+  PERFORM 1 FROM public.unara_v1_admins WHERE user_id=p_expected_actor AND active FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'La autorización Admin dejó de estar vigente.' USING ERRCODE='42501'; END IF;
+ END IF;
+ IF clock_timestamp()>=v_deadline THEN
+  RAISE EXCEPTION 'La sesión venció. Inicia sesión de nuevo.' USING ERRCODE='42501'; END IF;
+ RETURN v_deadline;
+END $$;
+
 CREATE FUNCTION unara_v1_internal.activation_row(p_email text) RETURNS jsonb
  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='pg_catalog' AS $$
 DECLARE
@@ -112,7 +167,8 @@ BEGIN
  IF (SELECT count(*) FROM auth.users WHERE lower(email)=e)>1 THEN RAISE EXCEPTION 'El correo requiere revisión de identidad.' USING ERRCODE='22023'; END IF;
  SELECT * INTO u FROM auth.users WHERE lower(email)=e ORDER BY id LIMIT 1;
  SELECT * INTO i FROM unara_v1_internal.team_activation_intents WHERE email=e;
- SELECT * INTO v FROM unara_v1_internal.team_invites WHERE email=e;
+ SELECT * INTO v FROM unara_v1_internal.team_invites WHERE email=e OR user_id=u.id
+  ORDER BY (email=e) DESC,created_at DESC,request_id LIMIT 1;
  IF v.request_id IS NOT NULL THEN
   SELECT * INTO d FROM unara_v1_internal.team_activation_deliveries WHERE request_id=v.request_id;
  END IF;
@@ -126,7 +182,7 @@ BEGIN
  END IF;
  -- Status describes evidence. "confirmed" alone never means active.
  IF coalesce(t->>'account_status','') IN('blocked','client') THEN st:='error';reason:='account_unavailable';
- ELSIF effective AND ready AND (done OR (v.request_id IS NULL AND i.email IS NULL)) THEN st:='active';reason:=NULL;
+ ELSIF effective AND ready AND (done OR NOT unara_v1_internal.activation_managed(u.id,e)) THEN st:='active';reason:=NULL;
  ELSIF v.state='needs_review' THEN st:='error';reason:='delivery_needs_review';
  ELSIF u.email_confirmed_at IS NULL AND d.expires_at IS NOT NULL AND d.expires_at<=statement_timestamp()
   THEN st:='expired';reason:='official_invitation_expired';
@@ -176,7 +232,7 @@ CREATE FUNCTION unara_v1_internal.activation_intent_set(
 ) RETURNS jsonb
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $$
 DECLARE
- actor uuid:=unara_v1_internal.settings_actor();e text:=unara_v1_internal.activation_email(p_email);
+ actor uuid:=unara_v1_internal.settings_actor();sid uuid:=(auth.jwt()->>'session_id')::uuid;e text:=unara_v1_internal.activation_email(p_email);
  old unara_v1_internal.team_activation_intents%ROWTYPE;
  receipt unara_v1_internal.team_activation_requests%ROWTYPE;
  u auth.users%ROWTYPE; t jsonb; before_value jsonb; result jsonb; payload jsonb;
@@ -187,7 +243,7 @@ BEGIN
  THEN RAISE EXCEPTION 'Revisa la decisión de acceso.' USING ERRCODE='22023'; END IF;
  payload:=jsonb_build_object('action','intent_set','email',e,'role',p_role,'approved',p_approved,'expected_revision',p_expected_revision);
  PERFORM pg_advisory_xact_lock(1979650132,1514);
- PERFORM unara_v1_internal.require_admin();
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,true);
  SELECT * INTO receipt FROM unara_v1_internal.team_activation_requests
   WHERE actor_id=actor AND request_id=p_request_id;
  IF FOUND THEN
@@ -206,6 +262,7 @@ BEGIN
  IF coalesce(old.revision,0)<>p_expected_revision OR old.state='applied'
   THEN RAISE EXCEPTION 'La decisión cambió. Actualiza antes de continuar.' USING ERRCODE='40001'; END IF;
  before_value:=CASE WHEN old.email IS NULL THEN NULL ELSE to_jsonb(old) END;
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,true);
  INSERT INTO unara_v1_internal.team_activation_intents(email,role,state,revision,base_access_revision,approved_by)
  VALUES(e,p_role,CASE WHEN p_approved THEN 'approved' ELSE 'cancelled' END,1,coalesce((t->>'revision')::integer,0),actor)
  ON CONFLICT(email) DO UPDATE SET role=EXCLUDED.role,state=EXCLUDED.state,
@@ -222,23 +279,30 @@ END $$;
 CREATE FUNCTION unara_v1_internal.activation_complete() RETURNS jsonb
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $$
 DECLARE
- actor uuid:=unara_v1_internal.overview_actor();e text;source uuid;sid uuid;t jsonb;
+ actor uuid:=unara_v1_internal.overview_actor();e text;verified_email text;source uuid;
+ sid uuid:=(auth.jwt()->>'session_id')::uuid;t jsonb;
 BEGIN
- -- overview_actor validates Auth identity, aal2 and the live 12-hour session window,
- -- and intentionally does not require an already-granted staff role.
  IF auth.jwt()->>'aal' IS DISTINCT FROM 'aal2' OR NOT unara_v1_internal.activation_account_ready(actor)
  THEN RAISE EXCEPTION 'Completa tu contraseña y autenticador antes de continuar.' USING ERRCODE='42501'; END IF;
  SELECT lower(email) INTO e FROM auth.users WHERE id=actor;
+ -- No Auth row lock is held while waiting for the shared portal mutation lock.
  PERFORM pg_advisory_xact_lock(1979650132,1514);
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,false);
+ SELECT lower(email) INTO verified_email FROM auth.users WHERE id=actor FOR SHARE;
+ IF verified_email IS DISTINCT FROM e OR NOT unara_v1_internal.activation_account_ready(actor) THEN
+  RAISE EXCEPTION 'La identidad o preparación de la cuenta cambió.' USING ERRCODE='42501'; END IF;
  t:=unara_v1_internal.team_member_dto(actor);
  IF t->>'account_status' IN('client','blocked') THEN
   RAISE EXCEPTION 'La cuenta requiere revisión de acceso.' USING ERRCODE='42501'; END IF;
+ -- An uncertain send never becomes valid merely because an intent exists.
+ IF EXISTS(SELECT 1 FROM unara_v1_internal.team_invites
+  WHERE (email=e OR user_id=actor) AND state<>'sent') THEN
+  RAISE EXCEPTION 'La invitación requiere revisión antes de finalizar.' USING ERRCODE='42501'; END IF;
  SELECT request_id INTO source FROM unara_v1_internal.team_invites
   WHERE email=e AND user_id=actor AND state='sent';
- IF source IS NULL AND NOT EXISTS(SELECT 1 FROM unara_v1_internal.team_activation_intents WHERE email=e)
+ IF NOT unara_v1_internal.activation_managed(actor,e)
   AND coalesce((t->>'active')::boolean,false) THEN
-  -- Existing active staff can inspect readiness without enrolling in the new ledger.
-  -- In particular this makes a safe legacy Admin check possible with no writes.
+  -- Only truly unmanaged historical active staff use this read-only path.
   t:=unara_v1_internal.activation_row(e);
   RETURN jsonb_build_object('schema_version',1,'email',e,'state',t->'state',
    'steps',t->'steps','access_active',true,'message','Tu acceso está activo.');
@@ -246,7 +310,11 @@ BEGIN
  IF source IS NULL AND NOT EXISTS(SELECT 1 FROM unara_v1_internal.team_activation_intents
   WHERE email=e AND state='approved') THEN
   RAISE EXCEPTION 'No hay un alta autorizada para esta cuenta.' USING ERRCODE='42501'; END IF;
- sid:=(auth.jwt()->>'session_id')::uuid;
+ -- Revalidate at the write boundary too; the helper holds the real Auth
+ -- user/session/factor rows and checks clock_timestamp, not a pre-lock snapshot.
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,false);
+ IF NOT unara_v1_internal.activation_account_ready(actor) THEN
+  RAISE EXCEPTION 'Completa tu contraseña y autenticador antes de continuar.' USING ERRCODE='42501'; END IF;
  INSERT INTO unara_v1_internal.team_activation_completions(user_id,source_request_id,session_id)
  VALUES(actor,source,sid)
  ON CONFLICT(user_id) DO NOTHING;
@@ -263,7 +331,7 @@ CREATE FUNCTION unara_v1_internal.activation_intent_apply(
 ) RETURNS jsonb
  LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $$
 DECLARE
- actor uuid:=unara_v1_internal.settings_actor();e text:=unara_v1_internal.activation_email(p_email);
+ actor uuid:=unara_v1_internal.settings_actor();sid uuid:=(auth.jwt()->>'session_id')::uuid;e text:=unara_v1_internal.activation_email(p_email);
  i unara_v1_internal.team_activation_intents%ROWTYPE;
  receipt unara_v1_internal.team_activation_requests%ROWTYPE;
  target uuid;payload jsonb;result jsonb;before_value jsonb;ack jsonb;
@@ -273,7 +341,7 @@ BEGIN
  THEN RAISE EXCEPTION 'Revisa la solicitud de activación.' USING ERRCODE='22023'; END IF;
  payload:=jsonb_build_object('action','intent_apply','email',e,'expected_revision',p_expected_revision);
  PERFORM pg_advisory_xact_lock(1979650132,1514);
- PERFORM unara_v1_internal.require_admin();
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,true);
  SELECT * INTO receipt FROM unara_v1_internal.team_activation_requests WHERE actor_id=actor AND request_id=p_request_id;
  IF FOUND THEN
   IF receipt.payload<>payload THEN RAISE EXCEPTION 'La solicitud cambió.' USING ERRCODE='40001'; END IF;
@@ -295,7 +363,13 @@ BEGIN
  before_value:=to_jsonb(i);
  -- Existing server authority owns role validation, revision conflict handling,
  -- inactive tombstones and team_access_audit. No direct grant-table writes here.
+ PERFORM 1 FROM auth.mfa_factors WHERE user_id=target AND factor_type='totp' AND status='verified' FOR SHARE;
+ IF NOT FOUND OR NOT unara_v1_internal.activation_account_ready(target) THEN
+  RAISE EXCEPTION 'La persona debe terminar primero contraseña y MFA.' USING ERRCODE='42501'; END IF;
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,true);
  ack:=unara_v1_internal.team_set(target,i.role,true,i.base_access_revision);
+ -- A lock inside the existing authority must not commit a grant after expiry.
+ PERFORM unara_v1_internal.activation_lock_session(actor,sid,true);
  UPDATE unara_v1_internal.team_activation_intents SET state='applied',applied_user_id=target,
   applied_at=statement_timestamp(),updated_at=statement_timestamp(),revision=revision+1 WHERE email=e;
  result:=unara_v1_internal.activation_row(e);
@@ -353,10 +427,7 @@ BEGIN
  IF coalesce(r.revision,0)<>p_expected_revision THEN RAISE EXCEPTION 'El acceso cambió. Actualiza antes de continuar.' USING ERRCODE='40001';END IF;
  b:=unara_v1_internal.team_member_dto(p_user_id);
  IF b->>'account_status'<>'confirmed' THEN RAISE EXCEPTION 'La cuenta requiere revisión antes de cambiar su acceso.' USING ERRCODE='22023';END IF;
- IF p_active AND (
-  EXISTS(SELECT 1 FROM unara_v1_internal.team_invites WHERE user_id=p_user_id AND state='sent')
-  OR EXISTS(SELECT 1 FROM unara_v1_internal.team_activation_intents WHERE email=e)
- ) AND (
+ IF p_active AND unara_v1_internal.activation_managed(p_user_id,e) AND (
   NOT unara_v1_internal.activation_account_ready(p_user_id)
   OR NOT EXISTS(SELECT 1 FROM unara_v1_internal.team_activation_completions WHERE user_id=p_user_id)
  ) THEN RAISE EXCEPTION 'La persona debe terminar primero contraseña y MFA.' USING ERRCODE='42501';END IF;
@@ -395,7 +466,8 @@ CREATE FUNCTION public.unara_v1_team_activation_delivery_record(
  AS $$SELECT unara_v1_settings_server.activation_delivery_record(p_request_id,p_sent_at,p_expires_at,p_policy_reference)$$;
 
 REVOKE ALL ON FUNCTION unara_v1_internal.activation_email(text),
- unara_v1_internal.activation_account_ready(uuid),unara_v1_internal.activation_row(text),
+ unara_v1_internal.activation_account_ready(uuid),unara_v1_internal.activation_managed(uuid,text),
+ unara_v1_internal.activation_lock_session(uuid,uuid,boolean),unara_v1_internal.activation_row(text),
  unara_v1_internal.activation_list(),
  unara_v1_internal.activation_intent_set(uuid,text,text,boolean,integer),
  unara_v1_internal.activation_complete(),

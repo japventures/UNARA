@@ -158,7 +158,10 @@ do not revoke their established access or force a password change for a test.
    successful MFA challenge.
 5. complete revalidates the real Auth user, confirmed email, nonempty stored
    password, verified TOTP factor, aal2 and the actual live session. The user
-   must be linked to a sent invitation or an approved intent. It records one
+   must be linked to a sent invitation or an approved intent. Any uncertain,
+   prepared or sending ledger entry blocks finalization even if an intent exists;
+   the send must first be reconciled. A truly existing account with no ledger
+   can finish under its explicit Admin-approved intent. It records one
    completion per user and returns the pending/active state; it makes no grant.
 6. Admin reloads the list and clicks Habilitar acceso for the approved intent.
    intent_apply checks completion and readiness again, the intent revision,
@@ -171,8 +174,15 @@ do not revoke their established access or force a password change for a test.
 Existing active accounts continue using their existing role editor. Pending
 invited accounts cannot bypass completion through the old team_set RPC: the
 candidate preserves that function's signature and adds a readiness/completion
-guard for users managed by the invitation ledger or intent table only.
-No automated self-promotion or background role grant occurs.
+guard for users managed by any invitation ledger entry (matched by user ID
+or normalized email, in any state) or intent table only. That same predicate
+controls active state and eligibility for the legacy read-only path.
+No automated self-promotion or background role grant occurs. New mutation RPCs
+revalidate the expected actor/session after acquiring the shared advisory lock.
+The common private helper locks Auth user, session and verified factor in a
+consistent order, checks the actual clock against the 12-hour window and JWT
+expiry, and revalidates near the write. No pre-lock readiness is treated as a
+permanent authorization decision.
 
 intent_set with p_approved:false cancels an unapplied intention only. It neither
 revokes an already applied role nor sends/cancels a Supabase email. Applied
