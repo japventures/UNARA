@@ -17,7 +17,7 @@ function render(state){
   for(const input of [p,confirm]){input.type='password';input.required=true;input.autocomplete='new-password';input.maxLength=1024;}
   const label=node('label','Nueva contraseña'),again=node('label','Confirma la contraseña');label.append(p);again.append(confirm);
   const submit=node('button','Guardar contraseña');submit.type='submit';form.append(label,again,submit);
-  form.addEventListener('submit',event=>{event.preventDefault();const value=p.value,repeated=confirm.value;p.value='';confirm.value='';void controller.setPassword(value,repeated);});root.append(form);return;
+  form.addEventListener('submit',event=>{event.preventDefault();const value=p.value,repeated=confirm.value;p.value='';confirm.value='';void controller.setPassword(value,repeated);});root.append(form,node('p','Si ya definiste tu contraseña y verificaste tu autenticador, puedes comprobar tu configuración para continuar.'),button('Comprobar mi configuración',()=>finish(state)));return;
  }
  if(state.status==='needs_enrollment'){root.append(node('p','Conecta tu aplicación autenticadora. El acceso a expedientes requiere confirmar el segundo factor.'),button('Configurar mi autenticador',()=>controller.beginEnrollment()));return;}
  if(['needs_mfa','enrolling','enrollment_pending'].includes(state.status)){
