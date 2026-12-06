@@ -51,7 +51,7 @@ export function renderTeamActivationPanel({
  function rowView(row){
   let prior=object(rowDrafts[row.email])?rowDrafts[row.email]:null;const expected=row.intent?.revision??0;
   let stale=prior!==null&&prior.expectedRevision!==expected;
-  const blocked=disabled||row.user_id===currentUserId||['blocked','client'].includes(row.account_status)||row.intent?.state==='applied';
+  const blocked=disabled||row.user_id===currentUserId||['blocked','client'].includes(row.account_status)||row.intent?.state==='applied'||row.access?.active===true;
   const selected=prior?.role??row.intent?.role??row.access?.role??'overview';
   const select=roleSelect(selected,'Permiso al terminar de '+row.email,blocked||typeof onSetIntent!=='function');
   const account=el('div',{class:'ta-account'},el('strong',{text:row.display_name||row.email}),row.display_name?el('small',{text:row.email}):null);
@@ -70,12 +70,12 @@ export function renderTeamActivationPanel({
   function update(isStale=stale){
    const dirty=select.value!==(row.intent?.role??row.access?.role??'overview');
    save.disabled=blocked||isStale||submitted||typeof onSetIntent!=='function'||!ROLES.some(([key])=>key===select.value)||!dirty&&row.intent?.state==='approved';
-   apply.disabled=blocked||isStale||submitted||typeof onApply!=='function'||row.intent?.state!=='approved'||select.value!==row.intent.role||row.steps?.completion_recorded!==true;
+   apply.disabled=blocked||isStale||submitted||typeof onApply!=='function'||row.intent?.state!=='approved'||select.value!==row.intent.role||row.access?.active===true||!['email_confirmed','password_ready','mfa_ready','completion_recorded'].every(key=>row.steps?.[key]===true);
    discard.disabled=blocked||!object(rowDrafts[row.email]);
   }
   select.addEventListener('change',()=>{if(blocked)return;rowDrafts[row.email]={role:select.value,expectedRevision:prior?.expectedRevision??expected};remember();update();});
   update();
-  const actions=row.intent?.state==='applied'?el('small',{class:'sp-help',text:'Administra los cambios de acceso en Cuentas del equipo.'}):el('div',{class:'ta-actions'},save,apply,warning,discard,row.intent?.state==='approved'?cancel:null);
+  const actions=row.intent?.state==='applied'||row.access?.active===true?el('small',{class:'sp-help',text:'Administra los cambios de acceso en Cuentas del equipo.'}):el('div',{class:'ta-actions'},save,apply,warning,discard,row.intent?.state==='approved'?cancel:null);
   return el('tr',{},el('td',{},account),el('td',{},state),el('td',{},steps),el('td',{},effective),el('td',{},select),el('td',{},actions));
  }
  if(ready&&Array.isArray(rows)&&rows.length){

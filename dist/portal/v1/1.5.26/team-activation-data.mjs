@@ -51,6 +51,8 @@ function decodeRow(raw){
   invitation=Object.freeze({state:v.state,invited_at:stamp(v.invited_at,true),expires_at:stamp(v.expires_at,true),expiry_verified:v.expiry_verified,error_code:text(v.error_code,80,{nullable:true})});
   if(invitation.expiry_verified&&invitation.expires_at===null)throw failure('read');
  }
+ if(raw.state==='active'&&(!active||!steps.email_confirmed||!steps.password_ready||!steps.mfa_ready||((intent!==null||invitation!==null)&&!steps.completion_recorded)))throw failure('read');
+ if(raw.state==='expired'&&(steps.email_confirmed||!invitation?.expiry_verified||invitation.expires_at===null))throw failure('read');
  return Object.freeze({email:email(raw.email),user_id:userId,display_name:text(raw.display_name,240,{nullable:true}),state:raw.state,reason:text(raw.reason,160,{nullable:true}),account_status:raw.account_status,
   steps:Object.freeze({...steps}),access:Object.freeze({role,active,revision:rev}),intent,invitation,project_assignment_supported:false});
 }
