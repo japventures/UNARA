@@ -1,0 +1,35 @@
+/* Compact server-backed activation panel inside Settings > Equipo. */
+.unara-settings-team .ta-panel{margin-bottom:12px}
+.unara-settings-team .ta-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.unara-settings-team .ta-heading h2{font-size:14px;margin:0}
+.unara-settings-team .ta-heading p{margin:4px 0 0;max-width:600px;font-size:12px}
+.unara-settings-team .ta-heading button{min-height:31px;padding:5px 9px;font-size:11px}
+.unara-settings-team .ta-table{min-width:900px;font-size:12px}
+.unara-settings-team .ta-table th{font-size:11px;padding:7px 8px}
+.unara-settings-team .ta-table td{padding:8px;vertical-align:top}
+.unara-settings-team .ta-account,.unara-settings-team .ta-state,.unara-settings-team .ta-effective{display:grid;gap:3px}
+.unara-settings-team .ta-account strong{font-size:12px;overflow-wrap:anywhere}
+.unara-settings-team .ta-account small,.unara-settings-team .ta-state small,.unara-settings-team .ta-effective small{font-size:10px;line-height:1.4;color:var(--sp-muted)}
+.unara-settings-team .ta-state{max-width:185px}
+.unara-settings-team .ta-badge{justify-self:start;border-radius:20px;padding:3px 7px;font-size:10px;font-weight:700;background:#f0f3f2;color:#47615e;white-space:nowrap}
+.unara-settings-team .ta-active{background:#e5f1eb;color:#205540}
+.unara-settings-team .ta-expired,.unara-settings-team .ta-error{background:#fbece8;color:#943e32}
+.unara-settings-team .ta-invited{background:#edf2f8;color:#315578}
+.unara-settings-team .ta-pending{background:#f8f2e7;color:#775c2d}
+.unara-settings-team .ta-steps{display:grid;gap:3px;min-width:94px}
+.unara-settings-team .ta-step{font-size:10px;line-height:1.4;color:var(--sp-muted)}
+.unara-settings-team .ta-step.is-done{color:#285f4d}
+.unara-settings-team .ta-table select{font-size:11px;width:155px;min-width:0;min-height:33px;padding:6px}
+.unara-settings-team .ta-actions{display:flex;flex-wrap:wrap;gap:4px;min-width:140px;max-width:215px}
+.unara-settings-team .ta-actions button{font-size:10px;min-height:30px;padding:5px 7px}
+.unara-settings-team .ta-actions .ta-link{flex-basis:100%;width:fit-content;min-height:24px;background:transparent;color:var(--sp-accent);padding:2px 0;border:0;text-align:left}
+.unara-settings-team .ta-stale{font-size:10px;color:#943e32;flex-basis:100%}
+.unara-settings-team .ta-prepare{border-top:1px solid var(--sp-line,#d8e2df);margin-top:10px;padding-top:10px}
+.unara-settings-team .ta-prepare summary{font-size:12px;font-weight:700;cursor:pointer}
+.unara-settings-team .ta-prepare-form{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;align-items:end;gap:10px;margin-top:10px}
+.unara-settings-team .ta-prepare-form input,.unara-settings-team .ta-prepare-form select{min-height:36px;font-size:12px}
+.unara-settings-team .ta-prepare-form button{min-height:36px;font-size:12px}
+.unara-settings-team .ta-prepare-form .sp-feedback{grid-column:1/-1;margin:0}
+.unara-settings-team .ta-panel [hidden]{display:none!important}
+.unara-settings-team .ta-panel :is(button,select,input,summary):focus-visible{outline:3px solid #ba9c63;outline-offset:2px}
+@media(max-width:760px){.unara-settings-team .ta-prepare-form{grid-template-columns:1fr}.unara-settings-team .ta-heading{align-items:center}.unara-settings-team .ta-heading p{max-width:270px}}

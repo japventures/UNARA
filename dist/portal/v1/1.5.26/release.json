@@ -1,0 +1,12 @@
+{
+  "version": "1.5.26",
+  "base": "a2c6abc2c6fe3bc2218588b84aa2a103ed2f3982",
+  "scope": "Server-confirmed account setup, planned team permissions and explicit Admin activation, preserving the official invitation transport.",
+  "backendMigration": "team_activation_1_5_26",
+  "supportedRoles": [
+    "overview",
+    "admin"
+  ],
+  "project_assignment_supported": false,
+  "noNewEmails": true
+}
