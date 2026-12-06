@@ -70,8 +70,25 @@ const notice=(text,error=false)=>el('p',{class:'notice'+(error?' error':''),role
 const format=p=>p.percent===null?'Sin tareas aplicables':p.percent+'% · '+p.completed+'/'+p.total+' completadas';
 let auth,api,clientRead,clientAdmin,access=null,state={status:'loading'},data=null,projectId=null,serviceId=null,message='',busy=false,epoch=0;
 let authChecking=false,authCheckRead=0,authRenderDeferred=false,authMask=null,onPortalAuthState;
+const authContinuityWaiters=new Set(),authContinuityPublications=new Map();
+function authContextCurrent(ticket,owner){return !disposed&&ticket===epoch&&state.status==='ready'&&state.user?.id===owner;}
+function waitForAuthContinuity(ticket=epoch,owner=state.user?.id){
+ if(!authContextCurrent(ticket,owner))return Promise.resolve(false);
+ if(!authChecking)return Promise.resolve(true);
+ return new Promise(resolve=>authContinuityWaiters.add({ticket,owner,resolve}));
+}
+function publishAfterAuthContinuity(key,publish){
+ if(!authChecking){publish();return;}
+ authContinuityPublications.set(key,{ticket:epoch,owner:state.user?.id,publish});
+}
+function settleAuthContinuity(allowed){
+ for(const item of authContinuityWaiters)item.resolve(allowed&&authContextCurrent(item.ticket,item.owner));
+ authContinuityWaiters.clear();
+ const queued=[...authContinuityPublications.values()];authContinuityPublications.clear();
+ if(allowed)for(const item of queued)if(authContextCurrent(item.ticket,item.owner))try{item.publish();}catch{}
+}
 function stopAuthContinuity(restoreFocus=false){
- ++authCheckRead;authChecking=false;authRenderDeferred=false;authMask?.hide(restoreFocus);
+ ++authCheckRead;authChecking=false;authRenderDeferred=false;settleAuthContinuity(false);authMask?.hide(restoreFocus);
 }
 function beginAuthContinuity(){
  ++authCheckRead;authChecking=true;authMask?.show();
@@ -112,7 +129,7 @@ async function finishAuthContinuity(next){
   if(!same){onPortalAuthState({...next,revalidated:false,revalidating:false,contextReset:true});return;}
   state={...next};delete state.revalidating;delete state.revalidated;
   const deferred=authRenderDeferred;authRenderDeferred=false;authChecking=false;authMask?.hide(true);
-  if(deferred)render();
+  if(deferred)render();settleAuthContinuity(true);
  }catch{
   if(current())onPortalAuthState({status:'error',contextReset:true,message:'No se pudo confirmar la sesión o el acceso. Vuelve a iniciar sesión para continuar.'});
  }finally{clearTimeout(timer);}
@@ -465,14 +482,15 @@ function clearAccountPhoto(){
 }
 function accountPhotoCurrent(session){return !disposed&&session===accountPhotoSession&&state.status==='ready'&&state.user?.id===session?.owner&&epoch===session?.epoch&&Boolean(data)&&Boolean(sourceData)&&['admin','staff','client'].includes(access);}
 function currentAccountPhotoUrl(){return accountPhotoCurrent(accountPhotoSession)&&accountPhotoState.status==='ready'&&accountPhotoState.record?.owner_id===state.user?.id?accountPhotoUrl:'';}
-function updateAccountPhotoDisplay(){if(state.status!=='ready'||!data)return;if(accountView==='profile')render();else shell?.setState({userPhotoUrl:currentAccountPhotoUrl()});}
+function updateAccountPhotoDisplay(){if(authChecking){publishAfterAuthContinuity('account-photo-display',updateAccountPhotoDisplay);return;}if(state.status!=='ready'||!data)return;if(accountView==='profile')render();else shell?.setState({userPhotoUrl:currentAccountPhotoUrl()});}
 async function installAccountPhoto(record,session,current){
- if(!current()||record.owner_id!==session.owner)return false;
- const blob=record.object_path?await accountPhotoApi.download(record,session.owner,current):null;if(!current())return false;
+ if(!current()||record.owner_id!==session.owner||!await waitForAuthContinuity(session.epoch,session.owner))return false;
+ const blob=record.object_path?await accountPhotoApi.download(record,session.owner,current):null;if(!current()||!await waitForAuthContinuity(session.epoch,session.owner)||!current())return false;
  const url=blob?URL.createObjectURL(blob):'';if(!current()){if(url)URL.revokeObjectURL(url);return false;}
  revokeAccountPhotoUrl();accountPhotoUrl=url;accountPhotoState={status:'ready',record};return true;
 }
 function loadAccountPhoto(session=accountPhotoSession){
+ if(authChecking){publishAfterAuthContinuity('account-photo-load',()=>loadAccountPhoto(session));return;}
  if(!accountPhotoCurrent(session))return;
  const read=++accountPhotoRead,current=()=>read===accountPhotoRead&&accountPhotoCurrent(session);accountPhotoState={status:'loading',record:null};revokeAccountPhotoUrl();
  void accountPhotoApi.load(session.owner,current).then(record=>installAccountPhoto(record,session,current)).then(installed=>{
@@ -766,14 +784,14 @@ function rememberCoverDraft(dialog){
  drafts.set('gallery-cover:'+dialog.owner+':'+dialog.projectId,{file:dialog.file||null,selectedId:dialog.selectedId||null,uploadedDocument:dialog.uploadedDocument||null,revision:dialog.revision,pendingDocumentId:dialog.pendingDocumentId||null,uncertain:dialog.uncertain===true,uploadUncertain:dialog.uploadUncertain===true,uploadReviewed:dialog.uploadReviewed===true});
 }
 async function loadGalleryCovers(session=gallerySession){
- if(!session||!galleryContextCurrent(session))return;
+ if(!session||!galleryContextCurrent(session)||!await waitForAuthContinuity(session.epoch,session.owner))return;
  const read=++galleryCoverRead;galleryCoversStatus='loading';
  const current=()=>galleryContextCurrent(session)&&galleryCoverRead===read;
  try{
   if(!await coverTimed(api.isAdmin(session.owner))){if(current()){clearProjectGallery();void reload();}return;}
-  if(!current())return;
+  if(!current()||!await waitForAuthContinuity(session.epoch,session.owner)||!current())return;
   const ids=data.projects.filter(p=>p.status==='active').map(p=>p.id),rows=await projectCoversApi.list(ids);
-  if(!current())return;
+  if(!current()||!await waitForAuthContinuity(session.epoch,session.owner)||!current())return;
   ++galleryPhotoGeneration;galleryPhotoQueue=[];for(const id of Object.keys(galleryPhotoState))clearGalleryPhoto(id);
   galleryCovers=rows;galleryCoversStatus='ready';
   if(coverDialogCurrent(coverDialog||{})&&coverDialog.revision===null)coverDialog.revision=coverRow(coverDialog.projectId).revision;
@@ -781,7 +799,12 @@ async function loadGalleryCovers(session=gallerySession){
  if(current())render();
 }
 function coverPhotoKey(row,document){return row.document_id+'|'+row.revision+'|'+JSON.stringify(document);}
+function publishGalleryPhotos(){
+ const session=gallerySession;
+ publishAfterAuthContinuity('gallery-photos',()=>{if(session&&galleryContextCurrent(session))galleryElement?.updatePhotos?.();});
+}
 function queueGalleryPhotos(ids,session){
+ if(authChecking){publishAfterAuthContinuity('gallery-queue',()=>queueGalleryPhotos(ids,session));return;}
  if(!galleryContextCurrent(session)||galleryCoversStatus!=='ready')return;
  galleryVisibleIds=ids.filter(id=>data.projects.some(p=>p.id===id&&p.status==='active'));
  const wanted=new Set(galleryVisibleIds);for(const id of Object.keys(galleryPhotoState))if(!wanted.has(id))clearGalleryPhoto(id);
@@ -794,15 +817,16 @@ function queueGalleryPhotos(ids,session){
   const attempt=Symbol('cover-photo');clearGalleryPhoto(id);galleryPhotoState[id]={status:'loading',key,attempt};
   galleryPhotoQueue.push({id,row,document,key,attempt,core,session,generation:galleryPhotoGeneration});
  }
- galleryElement?.updatePhotos?.();pumpGalleryPhotos();
+ publishGalleryPhotos();pumpGalleryPhotos();
 }
 function pumpGalleryPhotos(){
+ if(authChecking){publishAfterAuthContinuity('gallery-pump',pumpGalleryPhotos);return;}
  while(galleryPhotoRunning<4&&galleryPhotoQueue.length){
   const task=galleryPhotoQueue.shift();const current=()=>galleryContextCurrent(task.session)&&galleryPhotoGeneration===task.generation&&galleryVisibleIds.includes(task.id)&&galleryPhotoState[task.id]?.key===task.key&&galleryPhotoState[task.id]?.attempt===task.attempt&&coverRow(task.id).document_id===task.row.document_id&&coverRow(task.id).revision===task.row.revision;
   if(!current())continue;galleryPhotoRunning++;
   void projectCoversApi.loadPhoto(task.row,task.core,current).then(blob=>{
-   if(!current())return;const url=URL.createObjectURL(blob);if(!current()){URL.revokeObjectURL(url);return;}galleryPhotoState[task.id]={status:'ready',key:task.key,attempt:task.attempt,url};galleryElement?.updatePhotos?.();
-  },error=>{if(current()){galleryPhotoState[task.id]={status:error?.code==='cover_unavailable'?'empty':'error',key:task.key,attempt:task.attempt};galleryElement?.updatePhotos?.();}}).finally(()=>{galleryPhotoRunning--;pumpGalleryPhotos();});
+   if(!current())return;const url=URL.createObjectURL(blob);if(!current()){URL.revokeObjectURL(url);return;}galleryPhotoState[task.id]={status:'ready',key:task.key,attempt:task.attempt,url};publishGalleryPhotos();
+  },error=>{if(current()){galleryPhotoState[task.id]={status:error?.code==='cover_unavailable'?'empty':'error',key:task.key,attempt:task.attempt};publishGalleryPhotos();}}).finally(()=>{galleryPhotoRunning--;pumpGalleryPhotos();});
  }
 }
 function cacheCoverDocument(row){
@@ -1138,22 +1162,24 @@ function cacheSignatureDocument(row){
  data=projectWorkspaceSnapshot(sourceData,companyKey);
 }
 async function readSignatureContext(id,key=signatureEditorKey){
- const ticket=epoch,read=++signatureReadTicket,providerRead=++signatureProviderReadTicket;
- const sync=()=>{if(signatureContextCurrent(key,ticket))signatureEditor?.setState(signatureEditorProps(id));};
+ const owner=state.user?.id,ticket=epoch;if(!await waitForAuthContinuity(ticket,owner)||!signatureContextCurrent(key,ticket))return;
+ const read=++signatureReadTicket,providerRead=++signatureProviderReadTicket;
+ let notice='';const sync=()=>publishAfterAuthContinuity('signature-context:'+key,()=>{if(!signatureContextCurrent(key,ticket)||read!==signatureReadTicket||providerRead!==signatureProviderReadTicket)return;if(signatureReadNotice){signatureReadNotice.textContent=notice;signatureReadNotice.hidden=!notice;}signatureEditor?.setState(signatureEditorProps(id));});
  await Promise.allSettled([
   signatureApi.status().then(value=>{if(providerRead!==signatureProviderReadTicket||!signatureContextCurrent(key,ticket))return;signatureProviderStatus=value;sync();},()=>{if(providerRead!==signatureProviderReadTicket||!signatureContextCurrent(key,ticket))return;signatureProviderStatus={ready:false,mode:null,message:'No se pudo comprobar la conexión de firma. Puedes conservar la preparación y actualizar.'};sync();}),
-  signatureApi.list(id).then(rows=>{if(read!==signatureReadTicket||!signatureContextCurrent(key,ticket))return;signatureRequests=rows;if(signatureReadNotice)signatureReadNotice.hidden=true;sync();},()=>{if(read!==signatureReadTicket||!signatureContextCurrent(key,ticket))return;signatureRequests=[];if(signatureReadNotice){signatureReadNotice.textContent='No se pudieron consultar los borradores del proyecto. Actualiza antes de guardar o enviar.';signatureReadNotice.hidden=false;}sync();})
+  signatureApi.list(id).then(rows=>{if(read!==signatureReadTicket||!signatureContextCurrent(key,ticket))return;signatureRequests=rows;notice='';sync();},()=>{if(read!==signatureReadTicket||!signatureContextCurrent(key,ticket))return;signatureRequests=[];notice='No se pudieron consultar los borradores del proyecto. Actualiza antes de guardar o enviar.';sync();})
  ]);
 }
 async function signatureOperation(id,key,operation,mutating=true){
  if(authChecking||busy||profileSaving||!signatureContextCurrent(key))throw Error('La sesión o el proyecto cambió. Vuelve a consultar la solicitud.');
- const ticket=epoch,current=()=>signatureContextCurrent(key,ticket)&&signatureView.projectId===id,owner=Symbol('signature operation');
+ const ticket=epoch,actor=state.user?.id,current=()=>signatureContextCurrent(key,ticket)&&signatureView.projectId===id,owner=Symbol('signature operation');
  if(mutating)++signatureReadTicket;signatureBusyOwner=owner;
  busy=true;shell?.setState({busy:true});signatureEditor?.setState({busy:true});
  try{
-  const result=await operation(current);if(!current())throw Error('La sesión cambió. Actualiza la solicitud antes de continuar.');
+  const result=await operation(current);if(!await waitForAuthContinuity(ticket,actor)||!current())throw Error('La sesión cambió. Actualiza la solicitud antes de continuar.');
   return result;
  }catch(error){
+  if(!await waitForAuthContinuity(ticket,actor)||!current())throw Error('La sesión cambió. Actualiza la solicitud antes de continuar.');
   if(current()&&error?.uploadedDocument)cacheSignatureDocument(error.uploadedDocument);
   throw error;
  }finally{
@@ -1240,7 +1266,7 @@ const downloadUrls=new Set();
 const readLifecycle=createReadLifecycle();
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function clearClientState(){readLifecycle.clear();clientRead?.clear();clientView={projectId:null,serviceId:null,section:'overview'};downloadState={};for(const url of downloadUrls)URL.revokeObjectURL(url);downloadUrls.clear();}
-async function downloadDocument(document){if(access!=='client'||state.status!=='ready'||downloadState[document.id]?.status==='opening')return;const ticket=epoch;downloadState[document.id]={status:'opening'};render();try{const blob=await clientRead.downloadDocument(document);if(ticket!==epoch||state.status!=='ready'||access!=='client')return;const url=URL.createObjectURL(blob);downloadUrls.add(url);const link=el('a',{href:url,download:document.file_name});documentRoot().append(link);link.click();link.remove();setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.delete(url);},30000);downloadState[document.id]={status:'ready'};rememberDocument(document,'download');}catch{if(ticket===epoch)downloadState[document.id]={status:'error'};}finally{if(ticket===epoch&&state.status==='ready')render();}}
+async function downloadDocument(document){if(authChecking||access!=='client'||state.status!=='ready'||downloadState[document.id]?.status==='opening')return;const ticket=epoch,owner=state.user.id;downloadState[document.id]={status:'opening'};render();try{const blob=await clientRead.downloadDocument(document);if(!await waitForAuthContinuity(ticket,owner)||ticket!==epoch||state.status!=='ready'||access!=='client')return;const url=URL.createObjectURL(blob);downloadUrls.add(url);const link=el('a',{href:url,download:document.file_name});documentRoot().append(link);link.click();link.remove();setTimeout(()=>{URL.revokeObjectURL(url);downloadUrls.delete(url);},30000);downloadState[document.id]={status:'ready'};rememberDocument(document,'download');}catch{if(ticket===epoch)downloadState[document.id]={status:'error'};}finally{if(ticket===epoch&&state.status==='ready')render();}}
 const documentRoot=()=>root.ownerDocument.body;
 const drafts=new Map(); // Sólo memoria de esta sesión; nunca contraseñas ni datos entre cuentas.
 let draftOwnerId=null;
@@ -1505,18 +1531,19 @@ function renderAuth(){
  f.onsubmit=e=>{e.preventDefault();const email=f.elements.email.value,password=f.elements.password.value;f.elements.password.value='';void auth.signIn(email,password);};card.append(f);
 }
 async function reload(ticket=epoch){
+ const requestedOwner=state.user?.id;if(!await waitForAuthContinuity(ticket,requestedOwner))return false;
  const isCurrent=readLifecycle.begin(()=>ticket===epoch&&state.status==='ready'),userId=state.user?.id,priorAccess=access;
  try{
-  const isAdmin=await api.isAdmin(userId);if(!isCurrent())return false;let result,kind;
-  if(isAdmin===true){const[core,sharing,workspace]=await Promise.all([api.load(),clientAdmin.load(),workspaceApi.load()]);if(!isCurrent())return false;result={...core,sharing,workspace};kind='admin';}
+  const isAdmin=await api.isAdmin(userId);if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;let result,kind;
+  if(isAdmin===true){const[core,sharing,workspace]=await Promise.all([api.load(),clientAdmin.load(),workspaceApi.load()]);if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;result={...core,sharing,workspace};kind='admin';}
   else if(isAdmin===false){
    closeClientPortalWindows();clearClientRegistration();
    clearSettingsPanel();settingsDrafts.clear();adminContextConfirmed=false;staffContextConfirmed=false;access=null;clearOverviewRead();clearVisionHome();clearProjectGallery();clearClientPreview();closeSignatureWizard();signatureInitialDraft=null;closeWorkspace();workspaceOpen=false;disposeCompanyNavigation();
    if(priorAccess==='admin'){drafts.clear();companyDrafts.clear();recentDocuments.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();}
    sourceData=null;data=null;ensureShell();root.replaceChildren(notice('Confirmando el acceso del portal…'));
-   const eligible=await overviewApi.resolveAccess(userId,isCurrent);if(!isCurrent())return false;if(eligible===true){result=await overviewApi.load(isCurrent);kind='staff';}else if(eligible===false){result=await clientRead.load(userId);kind='client';}else throw Error('No se confirmó el acceso del portal.');}
+   const eligible=await overviewApi.resolveAccess(userId,isCurrent);if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;if(eligible===true){result=await overviewApi.load(isCurrent);kind='staff';}else if(eligible===false){result=await clientRead.load(userId);kind='client';}else throw Error('No se confirmó el acceso del portal.');}
   else throw Error('No se confirmó el acceso del portal.');
-  if(!isCurrent())return false;
+  if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;
   if(kind!=='admin'){
    if(accountView&&settingsAdminViews.has(accountView)){clearSettingsPanel();settingsDrafts.clear();accountView=null;}
    clearVisionHome();clearProjectGallery();clearClientPreview();closeSignatureWizard();signatureInitialDraft=null;
@@ -1532,7 +1559,7 @@ async function reload(ticket=epoch){
   if(gallerySession)resetProjectGalleryData();if(visionSession)resetVisionData();clearOverviewRead();
   if(kind==='staff'){globalSection=projectContextId?'overview':'projects';projectId=null;serviceId=null;adminHomeView='projects';}
   render();return true;
- }catch{if(isCurrent()){clearAccountPhoto();clearOverviewRead();clearVisionHome();clearProjectGallery();clearClientPreview();data=null;sourceData=null;adminContextConfirmed=false;staffContextConfirmed=false;disposeCompanyNavigation();ensureShell();shell.setState({busy:false});root.replaceChildren(el('section',{class:'card'},el('h1',{text:'No se pudo consultar el entorno'}),notice('No se pudo confirmar el acceso o la lectura. Actualiza para volver a consultar.',true),button('Reintentar consulta',()=>reload()),button('Cerrar sesión',()=>auth.signOut(),true)));}return false;}
+ }catch{if(await waitForAuthContinuity(ticket,userId)&&isCurrent()){clearAccountPhoto();clearOverviewRead();clearVisionHome();clearProjectGallery();clearClientPreview();data=null;sourceData=null;adminContextConfirmed=false;staffContextConfirmed=false;disposeCompanyNavigation();ensureShell();shell.setState({busy:false});root.replaceChildren(el('section',{class:'card'},el('h1',{text:'No se pudo consultar el entorno'}),notice('No se pudo confirmar el acceso o la lectura. Actualiza para volver a consultar.',true),button('Reintentar consulta',()=>reload()),button('Cerrar sesión',()=>auth.signOut(),true)));}return false;}
 }
 async function save(operation){if(authChecking||clientPreview||busy||state.status!=='ready'||access!=='admin')return;const ticket=epoch;busy=true;message='Guardando…';render();return saveAndRefresh({write:()=>operation(()=>ticket===epoch&&state.status==='ready'&&access==='admin'),refresh:()=>reload(ticket),isCurrent:()=>ticket===epoch&&state.status==='ready',onSaved:()=>{message='Guardado.';render();},onError:e=>{message=e.message||'No se pudo confirmar el guardado.';render();},onFinally:()=>{busy=false;if(state.status==='ready'&&data)render();}});}
 function addForm(key,label,fields,action,defaults={},context={}){
@@ -1612,15 +1639,15 @@ function renderWorkspace(){
  const current=()=>!disposed&&workspaceOpen&&ticket===epoch&&generation===workspaceGeneration&&companyRevision===companyContextRevision&&company===companyKey&&state.status==='ready'&&state.user?.id===owner&&access===kind;
  const initial=data;let initialAvailable=true;
  const loadWorkCore=async()=>{
-  if(!current())throw Error('La sesión cambió.');
+  if(!await waitForAuthContinuity(ticket,owner)||!current())throw Error('La sesión cambió.');
   if(initialAvailable){initialAvailable=false;return structuredClone(initial);}
-  const admin=await api.isAdmin(owner);if(!current())throw Error('La sesión cambió.');
+  const admin=await api.isAdmin(owner);if(!await waitForAuthContinuity(ticket,owner)||!current())throw Error('La sesión cambió.');
   if(admin!==(kind==='admin')){
    closeWorkspace();workspaceOpen=false;void reload(ticket);
    throw Error('El acceso cambió. Actualiza el portal.');
   }
   const result=admin?await api.load():await clientRead.load(owner);
-  if(!current())throw Error('La sesión cambió.');
+  if(!await waitForAuthContinuity(ticket,owner)||!current())throw Error('La sesión cambió.');
   if(admin){sourceData={...sourceData,...result};data=projectWorkspaceSnapshot(sourceData,company);return projectWorkspaceSnapshot(result,company);}
   return result;
  };
