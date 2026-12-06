@@ -38,7 +38,7 @@ export function renderMercuryNorthreachSetup({
   seen.add(key);return true;
  });
  const accountMap=new Map(accounts.map(row=>[id(row.id),row]));
- const connected=snapshot?.state==='read_only'&&snapshot.account?.verified===true&&text(snapshot.account.name)&&(snapshot.account.last4===null||/^\d{4}$/.test(snapshot.account.last4))&&!mismatch;
+ const connected=snapshot?.state==='read_only'&&snapshot.account?.verified===true&&(snapshot.account.last4===null||/^\d{4}$/.test(snapshot.account.last4))&&!mismatch;
  const root=el('section',{class:'sp-card','aria-label':'Mercury de Northreach','aria-busy':String(loading)});
  const labels={idle:'Pendiente de verificación',loading:'Verificando conexión…',error:'Verificación pendiente'};
  const statusLabel=labels[state.status]||(connected?'Conectado · Solo lectura':snapshot?.state==='error'?'Conexión sin verificar':'Pendiente de conexión');
@@ -46,7 +46,7 @@ export function renderMercuryNorthreachSetup({
  const detail=(label,value)=>el('div',{class:'sp-field'},el('strong',{text:label}),el('span',{text:value}));
  root.append(el('div',{class:'sp-fields'},
   detail('Entity name',legal||'Pendiente de confirmar'),
-  detail('Cuenta de ingresos',connected?snapshot.account.name+' · '+(snapshot.account.last4===null?'Número protegido':'•••• '+snapshot.account.last4):desired||'Pendiente de seleccionar'),
+  detail('Cuenta de ingresos',connected?(text(snapshot.account.name)||'Cuenta seleccionada verificada')+' · '+(snapshot.account.last4===null?'Número protegido':'•••• '+snapshot.account.last4):desired?desired+' · referencia prevista':'Pendiente de seleccionar'),
   detail('Currency','USD')));
  if(text(state.message))root.append(el('p',{class:'sp-help',role:state.status==='error'?'alert':'status',text:text(state.message)}));
  if(mismatch)root.append(el('p',{class:'sp-feedback',role:'alert',text:'La información de la empresa cambió. Actualiza la configuración antes de guardar una selección.'}));
