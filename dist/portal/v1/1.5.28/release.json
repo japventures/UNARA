@@ -1,0 +1,16 @@
+{
+  "version": "1.5.28",
+  "base": "b3d49168b4eb9c1aa1951adb829898d54bc90058",
+  "scope": "Explicit Admin-only read of the Vision Accounts Mercury connection status.",
+  "backendDependencies": [
+    "unara-mercury-va status endpoint"
+  ],
+  "providerConnection": "Unknown until an explicit server verification succeeds. No credentials configured by this release.",
+  "deferred": [
+    "Account selection UI",
+    "Invoice list UI",
+    "Invoice issuance"
+  ],
+  "noBusinessWrites": true,
+  "noProviderRequestOnPageLoad": true
+}
