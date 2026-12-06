@@ -25,7 +25,7 @@ export function clientScopeFingerprint(snapshot){
   taskShares:rows('taskShares',[['task_id','id'],['project_id','id'],['requires_client_action','boolean'],['active','boolean']])
  });
 }
-/** Hide protected content during verification without unmounting it or changing drafts. */
+/** Keep the authorized page visible but inert while verifying continuity. */
 export function createContinuityMask(root){
  if(!root?.ownerDocument||typeof root.contains!=='function')throw new TypeError('The portal container is unavailable.');
  const document=root.ownerDocument;let overlay=null,held=null,disposed=false;
@@ -34,8 +34,8 @@ export function createContinuityMask(root){
  function show(){
   if(disposed||overlay)return;
   const active=document.activeElement;
-  held={inert:root.hasAttribute('inert'),ariaHidden:root.getAttribute('aria-hidden'),classPresent:root.classList.contains('unara-session-checking'),focus:active&&root.contains(active)?active:null,start:active?.selectionStart,end:active?.selectionEnd};
-  root.setAttribute('inert','');root.setAttribute('aria-hidden','true');root.classList.add('unara-session-checking');
+  held={inert:root.hasAttribute('inert'),ariaBusy:root.getAttribute('aria-busy'),classPresent:root.classList.contains('unara-session-checking'),focus:active&&root.contains(active)?active:null,start:active?.selectionStart,end:active?.selectionEnd};
+  root.setAttribute('inert','');root.setAttribute('aria-busy','true');root.classList.add('unara-session-checking');
   overlay=document.createElement('div');overlay.className='unara-continuity-mask';overlay.setAttribute('role','status');overlay.setAttribute('aria-live','polite');
   const label=document.createElement('span');label.className='unara-continuity-label';label.textContent='Verificando sesión…';overlay.append(label);
   overlay.addEventListener('wheel',noScroll,{passive:false});overlay.addEventListener('touchmove',noScroll,{passive:false});
@@ -47,7 +47,7 @@ export function createContinuityMask(root){
   document.removeEventListener('keydown',stop,true);
   const previous=held;held=null;
   if(!previous?.inert)root.removeAttribute('inert');
-  if(previous?.ariaHidden===null)root.removeAttribute('aria-hidden');else if(previous)root.setAttribute('aria-hidden',previous.ariaHidden);
+  if(previous?.ariaBusy===null)root.removeAttribute('aria-busy');else if(previous)root.setAttribute('aria-busy',previous.ariaBusy);
   if(!previous?.classPresent)root.classList.remove('unara-session-checking');
   const focus=previous?.focus;
   if(restoreFocus&&focus?.isConnected&&root.contains(focus)&&!focus.disabled&&!previous.inert){

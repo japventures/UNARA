@@ -1,0 +1,10 @@
+{
+  "version": "1.5.31",
+  "base": "158f094fce5e1d3544394c1eeb0317b63e2846b1",
+  "scope": "Preserve the mounted portal and drafts during verified same-session focus refresh.",
+  "backendChanges": false,
+  "teamRbacDependency": false,
+  "noBusinessWritesOrInvites": true,
+  "authBlob": "bac5fd05cc28807479fd3f034620ec1eb089c77f",
+  "absoluteSessionWindow": "Existing server-issued 12-hour window; refresh never extends it."
+}
