@@ -5,6 +5,8 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STAMP=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:?\d{2})$/;
 const CODE=/^[a-z0-9_]{1,80}$/;
 const STATES=new Set(['prepared','sending','sent','needs_review']);
+const REASONS=new Set(['not_managed','account_unavailable','expiry_unverified','pending_review','not_expired','not_configured']);
+const CODES=new Set(['invalid_request','unauthorized','forbidden','expired_session','not_configured','conflict','account_exists','unavailable','delivery_unconfirmed']);
 const MESSAGES={
  invalid_request:'Revisa el correo y la cuenta antes de continuar.',
  unauthorized:'Inicia sesión para continuar.',forbidden:'Se requiere una cuenta Admin con sesión verificada vigente.',
@@ -54,7 +56,7 @@ function decodeEligibility(raw,expected){
  if(!exact(raw,['schema_version','ready','eligible','user_id','email','invited_at','expires_at','reason','message'])||raw.schema_version!==1||
   typeof raw.ready!=='boolean'||typeof raw.eligible!=='boolean'||asId(raw.user_id)!==expected.userId||email(raw.email)!==expected.email||raw.email!==expected.email||
   !(raw.invited_at===null||stamp(raw.invited_at))||!(raw.expires_at===null||stamp(raw.expires_at))||
-  !(raw.reason===null||typeof raw.reason==='string'&&CODE.test(raw.reason))||!safeText(raw.message))return null;
+  !(raw.reason===null||REASONS.has(raw.reason))||!safeText(raw.message)||!raw.ready&&raw.eligible)return null;
  if(raw.eligible&&(!stamp(raw.invited_at)||!stamp(raw.expires_at)||Date.parse(raw.expires_at)<=Date.parse(raw.invited_at)))return null;
  return Object.freeze({schema_version:1,ready:raw.ready,eligible:raw.eligible,user_id:expected.userId,email:expected.email,invited_at:raw.invited_at,expires_at:raw.expires_at,reason:raw.reason,
   message:!raw.ready?MESSAGES.not_configured:raw.eligible?'El enlace venció y el servidor permite enviar uno nuevo.':'El servidor no permite enviar un nuevo enlace para esta cuenta.'});
@@ -83,7 +85,7 @@ async function readError(error,context){
   const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
   const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   if(!(exact(raw,['error'])||exact(raw,['error','request']))||!exact(raw.error,['code','message','retryable','unconfirmed'])||
-   typeof raw.error.code!=='string'||!CODE.test(raw.error.code)||!safeText(raw.error.message)||typeof raw.error.retryable!=='boolean'||typeof raw.error.unconfirmed!=='boolean')return null;
+   !CODES.has(raw.error.code)||!safeText(raw.error.message)||typeof raw.error.retryable!=='boolean'||typeof raw.error.unconfirmed!=='boolean')return null;
   const request=raw.request===null||!Object.hasOwn(raw,'request')?null:decodeRequest(raw.request,context.expected);
   if(Object.hasOwn(raw,'request')&&raw.request!==null&&!request)return null;
   return {code:raw.error.code,unconfirmed:raw.error.unconfirmed,request,status:response.status};
