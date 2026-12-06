@@ -1,0 +1,17 @@
+/* Settings > Equipo: explicit replacement invitation controls. */
+.unara-settings-team .tr-panel{margin-top:12px}
+.unara-settings-team .tr-heading h2{font-size:14px;margin:0}
+.unara-settings-team .tr-heading p{margin:4px 0 10px;font-size:12px}
+.unara-settings-team .tr-list{display:grid;gap:0}
+.unara-settings-team .tr-person-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #dce5e2}
+.unara-settings-team .tr-copy,.unara-settings-team .tr-person,.unara-settings-team .tr-receipt-copy{display:grid;gap:3px;min-width:0}
+.unara-settings-team .tr-person strong,.unara-settings-team .tr-receipt-copy strong{font-size:12px;overflow-wrap:anywhere}
+.unara-settings-team .tr-person small,.unara-settings-team .tr-receipt-copy small,.unara-settings-team .tr-send-note{font-size:10px;color:var(--sp-muted)}
+.unara-settings-team .tr-copy .sp-help{margin:0;font-size:11px;line-height:1.45}
+.unara-settings-team .tr-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;flex-shrink:0}
+.unara-settings-team .tr-actions button,.unara-settings-team .tr-receipt button{font-size:11px;min-height:33px;padding:6px 9px}
+.unara-settings-team .tr-receipt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;background:#f3f6f5;border:1px solid #dce5e2;border-radius:6px;margin-bottom:10px}
+.unara-settings-team .tr-receipt-copy>span{font-size:11px}
+.unara-settings-team .tr-panel [hidden]{display:none!important}
+.unara-settings-team .tr-panel button:focus-visible{outline:3px solid #ba9c63;outline-offset:2px}
+@media(max-width:760px){.unara-settings-team .tr-person-row,.unara-settings-team .tr-receipt{align-items:stretch;flex-direction:column}.unara-settings-team .tr-actions{justify-content:flex-start}}

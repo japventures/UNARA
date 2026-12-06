@@ -1,0 +1,22 @@
+{
+  "version": "1.5.27",
+  "base": "244ae625194b2275a576b695c08523cdc5ce0652",
+  "scope": "Explicit replacement invitations, password grant proof before setup completion, shared website normalization, US labels, suggested document titles, internal Amplify daily logs and planned VA billing status.",
+  "backendDependencies": [
+    "team_reissue_1_5_27",
+    "activation_password_proof_1_5_27",
+    "am_daily_logs_1_5_27"
+  ],
+  "supportedRoles": [
+    "overview",
+    "admin"
+  ],
+  "overviewScope": "All companies and active project service progress only; no confidential company files or financial details.",
+  "providerConnection": "Mercury pending; no invoice creation configured.",
+  "deferred": [
+    "Google Gmail",
+    "Google Calendar",
+    "Notification delivery"
+  ],
+  "noEmailsSentByCandidate": true
+}

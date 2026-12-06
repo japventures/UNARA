@@ -1,0 +1,61 @@
+.unara-am-daily-logs{--adl-ink:#193b43;--adl-muted:#62777c;--adl-line:#dce5e6;--adl-accent:#245e58;color:var(--adl-ink);display:grid;gap:16px;min-width:0;max-width:100%;font:400 13px/1.45 Arial,sans-serif}
+.unara-am-daily-logs *{box-sizing:border-box}
+.unara-am-daily-logs [hidden]{display:none!important}
+.unara-am-daily-logs h2,.unara-am-daily-logs h3,.unara-am-daily-logs h4,.unara-am-daily-logs p{margin:0}
+.unara-am-daily-logs h2{font-size:25px;line-height:1.2}
+.unara-am-daily-logs h3{font-size:16px;line-height:1.3}
+.unara-am-daily-logs h4{font-size:12px;margin-bottom:4px}
+.unara-am-daily-logs .adl-muted{color:var(--adl-muted);font-size:12px;line-height:1.45}
+.unara-am-daily-logs .adl-kicker{color:var(--adl-muted);font-size:11px;margin-bottom:5px}
+.unara-am-daily-logs .adl-header{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.unara-am-daily-logs .adl-header .adl-muted{margin-top:6px}
+.unara-am-daily-logs .adl-header-actions{display:flex;gap:8px;flex-shrink:0}
+.unara-am-daily-logs button{min-height:36px;margin:0;padding:8px 12px;border:1px solid #bacbcc;border-radius:8px;background:#fff;color:var(--adl-ink);font:600 12px/1.35 Arial,sans-serif;cursor:pointer;max-width:100%}
+.unara-am-daily-logs button.adl-primary{background:var(--adl-accent);border-color:var(--adl-accent);color:#fff}
+.unara-am-daily-logs button:hover:not(:disabled){border-color:#729b95;background:#eef5f2}
+.unara-am-daily-logs button.adl-primary:hover:not(:disabled){background:#327569;color:#fff}
+.unara-am-daily-logs button:disabled,.unara-am-daily-logs input:disabled,.unara-am-daily-logs textarea:disabled,.unara-am-daily-logs select:disabled{opacity:.55;cursor:not-allowed}
+.unara-am-daily-logs :focus-visible{outline:3px solid #367b80;outline-offset:3px}
+.unara-am-daily-logs .adl-service,.unara-am-daily-logs .adl-field{display:grid;gap:5px;min-width:0;font-size:11px;font-weight:600}
+.unara-am-daily-logs .adl-service{max-width:430px}
+.unara-am-daily-logs input:not([type=checkbox]),.unara-am-daily-logs textarea,.unara-am-daily-logs select{width:100%;min-width:0;max-width:100%;min-height:37px;padding:8px 10px;border:1px solid #b9cccc;border-radius:7px;background:#fff;color:var(--adl-ink);font:400 13px/1.4 Arial,sans-serif}
+.unara-am-daily-logs textarea{resize:vertical;min-height:102px}
+.unara-am-daily-logs input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--adl-accent);flex:0 0 17px}
+.unara-am-daily-logs .adl-notice{padding:10px 12px;border:1px solid var(--adl-line);border-left:3px solid #b99b68;border-radius:7px;background:#fff;font-size:12px}
+.unara-am-daily-logs .adl-error{color:#8d4136;background:#fff8f5;border-color:#dfbfb7}
+.unara-am-daily-logs .adl-empty{padding:25px 20px;border:1px solid var(--adl-line);border-radius:10px;background:#fff;color:var(--adl-muted)}
+.unara-am-daily-logs .adl-empty h3{color:var(--adl-ink);margin-bottom:7px}
+.unara-am-daily-logs .adl-toolbar{display:flex;align-items:center;gap:16px}
+.unara-am-daily-logs .adl-toolbar>input{max-width:500px}
+.unara-am-daily-logs .adl-check{display:flex;gap:8px;align-items:center;font-size:12px;white-space:nowrap}
+.unara-am-daily-logs .adl-records{display:grid;gap:12px;min-width:0}
+.unara-am-daily-logs .adl-card{padding:16px;border:1px solid var(--adl-line);border-radius:10px;background:#fff;min-width:0}
+.unara-am-daily-logs .adl-card.is-archived{background:#f7f9f8}
+.unara-am-daily-logs .adl-record-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.unara-am-daily-logs .adl-badge{display:inline-flex;padding:3px 8px;border-radius:20px;background:#edf4f0;color:#376958;font-size:10px;font-weight:700}
+.unara-am-daily-logs .is-archived .adl-badge{background:#e9edeb;color:#697b72}
+.unara-am-daily-logs .adl-work-preview{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:13px}
+.unara-am-daily-logs details{margin-top:10px}
+.unara-am-daily-logs summary{font-size:12px;color:var(--adl-accent);font-weight:600;cursor:pointer;padding:5px 0}
+.unara-am-daily-logs .adl-log-body{display:grid;gap:12px;padding:12px 0;min-width:0}
+.unara-am-daily-logs .adl-log-body p{white-space:pre-wrap;overflow-wrap:anywhere}
+.unara-am-daily-logs .adl-file-list{margin:0;padding-left:18px;font-size:12px;color:var(--adl-muted)}
+.unara-am-daily-logs .adl-audit{font-size:10px;color:var(--adl-muted);margin-top:9px}
+.unara-am-daily-logs .adl-row-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}
+.unara-am-daily-logs .adl-archive-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:9px 11px;border:1px solid #dfc9b0;border-radius:7px;background:#fff9ee;font-size:11px}
+.unara-am-daily-logs .adl-archive-confirm>span{flex:1 1 180px}
+.unara-am-daily-logs .adl-more{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.unara-am-daily-logs .adl-editor{display:grid;gap:15px;min-width:0;padding:18px;border:1px solid var(--adl-line);border-radius:10px;background:#fff;margin:0}
+.unara-am-daily-logs .adl-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.unara-am-daily-logs .adl-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.unara-am-daily-logs .adl-attachments{min-inline-size:0;min-width:0;max-width:100%;margin:0;padding:12px;border:1px solid var(--adl-line);border-radius:8px}
+.unara-am-daily-logs .adl-attachments legend{font-size:12px;font-weight:600;padding:0 5px}
+.unara-am-daily-logs .adl-file-option{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e8eeee;font-size:12px;cursor:pointer;min-width:0}
+.unara-am-daily-logs .adl-file-option>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.unara-am-daily-logs .adl-file-option small{font-size:10px;color:var(--adl-muted)}
+.unara-am-daily-logs .adl-unavailable{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;font-size:11px;color:#8d4136}
+.unara-am-daily-logs .adl-unavailable>span{min-width:0;overflow-wrap:anywhere}
+.unara-am-daily-logs .adl-editor-actions{position:static;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--adl-line);padding-top:14px}
+.unara-am-daily-logs .adl-editor-actions>div{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:800px){.unara-am-daily-logs .adl-header{align-items:flex-start;flex-direction:column;gap:12px}.unara-am-daily-logs .adl-header-actions{flex-wrap:wrap}.unara-am-daily-logs .adl-editor-heading,.unara-am-daily-logs .adl-editor-actions{align-items:flex-start;flex-direction:column}.unara-am-daily-logs .adl-toolbar{align-items:flex-start;flex-direction:column;gap:10px}.unara-am-daily-logs .adl-toolbar>input{max-width:none}}
+@media(max-width:560px){.unara-am-daily-logs .adl-fields{grid-template-columns:minmax(0,1fr);gap:12px}.unara-am-daily-logs .adl-editor{padding:14px}.unara-am-daily-logs button{min-height:42px}.unara-am-daily-logs .adl-more{align-items:flex-start;flex-direction:column}.unara-am-daily-logs .adl-unavailable{align-items:flex-start;flex-direction:column}}
