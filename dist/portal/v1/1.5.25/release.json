@@ -1,0 +1,6 @@
+{
+  "version": "1.5.25",
+  "base": "da888c544d5c1ffdad0dac29a8f844116e3c0bdc",
+  "scope": "Backward compatible acceptance of emailed invite hash links and explicit setup instructions, preserving existing users and invitations.",
+  "noNewEmails": true
+}
