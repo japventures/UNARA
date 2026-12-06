@@ -62,6 +62,16 @@ function decodeList(raw){
  const seen=new Set(),rows=raw.rows.map(value=>{const row=decodeRow(value);if(seen.has(row.email))throw failure('read');seen.add(row.email);return row;});
  return Object.freeze({schema_version:1,rows:Object.freeze(rows),roles:Object.freeze(['overview','admin']),project_assignment_supported:false,server_now:stamp(raw.server_now)});
 }
+function decodeRequestStatus(raw){
+ if(!exact(raw,['schema_version','found','email','action','current'])||raw.schema_version!==1||typeof raw.found!=='boolean')throw failure('read');
+ if(!raw.found){
+  if(raw.email!==null||raw.action!==null||raw.current!==null)throw failure('read');
+  return Object.freeze({schema_version:1,found:false,email:null,action:null,current:null});
+ }
+ const target=email(raw.email),row=decodeRow(raw.current);
+ if(!['intent_set','intent_apply'].includes(raw.action)||row.email!==target)throw failure('read');
+ return Object.freeze({schema_version:1,found:true,email:target,action:raw.action,current:row});
+}
 function serverError(error){
  if(error?.name==='TeamActivationDataError')return error;
  const code=String(error?.code||''),status=Number(error?.status);
@@ -108,6 +118,14 @@ export function createTeamActivationData(client){
   try{await ownUser(owner,limit);const data=decodeList(await rpc('unara_v1_team_activation_list',{},limit));await ownUser(owner,limit);return data;}
   catch(e){throw serverError(e);}finally{limit.close();}
  }
+  async function requestStatus(requestId,ownerId,isCurrent){
+  guard(isCurrent);const owner=id(ownerId,'invalid'),request=id(requestId,'invalid'),limit=budget(isCurrent);
+  try{
+   await ownUser(owner,limit);
+   const result=decodeRequestStatus(await rpc('unara_v1_team_activation_request_status',{p_request_id:request},limit));
+   await ownUser(owner,limit);return result;
+  }catch(e){throw serverError(e);}finally{limit.close();}
+ }
  async function mutate(input,ownerId,isCurrent,apply){
   let limit,attempted=false,rejected=false;
   try{
@@ -130,5 +148,5 @@ export function createTeamActivationData(client){
    return row;
   }catch(e){throw mutateFailure(e,attempted,rejected);}finally{limit?.close();}
  }
- return Object.freeze({list,setIntent:(input,owner,isCurrent)=>mutate(input,owner,isCurrent,false),applyIntent:(input,owner,isCurrent)=>mutate(input,owner,isCurrent,true)});
+ return Object.freeze({list,requestStatus,setIntent:(input,owner,isCurrent)=>mutate(input,owner,isCurrent,false),applyIntent:(input,owner,isCurrent)=>mutate(input,owner,isCurrent,true)});
 }
