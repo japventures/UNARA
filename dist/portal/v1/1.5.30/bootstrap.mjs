@@ -1,0 +1,9 @@
+import {isActivationCallback} from '../1.5.25/activation-route.mjs';
+try{
+ if(isActivationCallback(location.hash)){
+  const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('../1.0.2/activate.css',import.meta.url).href;document.head.append(style);
+  await import('./activation-entry.mjs');
+ }else await import('./app.mjs');
+}catch{
+ const root=document.querySelector('#app'),message=document.createElement('p');message.textContent='No se pudo abrir el portal. Vuelve a intentarlo en unos minutos.';message.setAttribute('role','alert');root.replaceChildren(message);
+}

@@ -1,0 +1,15 @@
+{
+  "version": "1.5.30",
+  "base": "158f094fce5e1d3544394c1eeb0317b63e2846b1",
+  "status": "draft-awaiting-backend-infrastructure-approval",
+  "scope": "Users / Teams / Roles, company-team assignment plans, scoped progress and Contributor task status, authenticated empty shell.",
+  "backendRequiredBeforePublication": [
+    "team-company-rbac",
+    "company-scoped-projection-and-task-status",
+    "legacy-scope-guards",
+    "invite-and-activation-scoped-compatibility"
+  ],
+  "noBackendAppliedByCandidate": true,
+  "noInvitationsSent": true,
+  "noBusinessWrites": true
+}
