@@ -21,7 +21,7 @@ function failure(kind,{attempted=false,confirmedRejection=false}={}){
   uncertain:'No se confirmó el cambio. Actualiza antes de volver a editar.',timeout:'La consulta tardó demasiado. Vuelve a actualizar.'};
  const e=new Error(messages[kind]||messages.read);e.name='ScopedPortalDataError';e.code='scoped_'+kind;
  e.denied=kind==='access';e.stale=kind==='stale';e.uncertain=attempted&&!confirmedRejection;
- e.confirmedRejection=confirmedRejection;e.retryable=false;return e;
+ e.confirmedRejection=confirmedRejection;e.attempted=attempted;e.notAttempted=!attempted;e.retryable=false;return e;
 }
 const guard=current=>{let ok=false;try{ok=current()===true;}catch{}if(!ok)throw failure('stale');};
 function budget(current){
@@ -139,8 +139,9 @@ export function createScopedData(client){
    }finally{limit.close();}
   },
   async setTaskStatus({self,firmKey,task,status,isCurrent}){
-   const limit=budget(isCurrent);let attempted=false,mutationRejected=false;
+   let limit=null,attempted=false,mutationRejected=false;
    try{
+    limit=budget(isCurrent);
     if(self?.mode!=='scoped'||!id(self.owner_id)||!FIRMS.has(firmKey)||!id(task?.id)||
      !id(task?.stage_id)||!Number.isSafeInteger(task?.revision)||task.revision<1||task.revision>=MAX_REVISION||
      !STATUSES.has(status)||status===task.status)throw failure('invalid',{confirmedRejection:true});
@@ -149,6 +150,7 @@ export function createScopedData(client){
     const prior=before.tasks.find(v=>v.id===task.id&&v.stage_id===task.stage_id);
     if(!before.can_edit_tasks||self.memberships.find(v=>v.firm_key===firmKey)?.role_key!=='operator')throw failure('access',{confirmedRejection:true});
     if(!prior||prior.revision!==task.revision||prior.status!==task.status)throw failure('conflict',{confirmedRejection:true});
+    if(status==='not_applicable'&&prior.optional!==true)throw failure('invalid',{confirmedRejection:true});
     attempted=true;let result;
     try{result=await limit.run(signal=>client.rpc('unara_v1_team_task_status_set',{
      p_task_id:task.id,p_status:status,p_expected_revision:task.revision}).abortSignal(signal));}
@@ -163,11 +165,12 @@ export function createScopedData(client){
     return after;
    }catch(e){
     if(e?.name==='ScopedPortalDataError'){
-     if(attempted&&!mutationRejected&&!e.stale){e.uncertain=true;e.confirmedRejection=false;}
+     e.attempted=attempted;e.notAttempted=!attempted;
+     if(attempted&&!mutationRejected){e.uncertain=true;e.confirmedRejection=false;}
      throw e;
     }
     throw queryError(e,{attempted});
-   }finally{limit.close();}
+   }finally{limit?.close();}
   }
  });
 }

@@ -6,17 +6,53 @@ import {FIRMS,STATUSES,progress} from '../1.3.0/model.mjs';
 
 // Separate host for scoped members and the empty authenticated shell. It never
 // invokes a legacy loader, client preview, document reader, or global Admin API.
-export function createScopedPortalController({client,getContext,onChange,onSignOut,onRefreshAccess}={}){
+export function createScopedPortalController({client,storage=null,getContext,onChange,onSignOut,onRefreshAccess}={}){
  if(typeof getContext!=='function'||typeof onChange!=='function'||typeof onSignOut!=='function'||typeof onRefreshAccess!=='function')
   throw new TypeError('Falta el contexto del portal.');
  const api=createScopedData(client),drafts=new Map();
  let disposed=false,entry=null,read=0,status='idle',snapshot=null,message='',busy=false,blocked=false,projectId=null,firmKey=null,uiShell=null;
+ let pending=null,storageFault=false;
+ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const pendingKey=owner=>'unara-scoped-task-v1:'+owner;
+ const pendingMessage='Hay un cambio de tarea pendiente de confirmar. Actualiza el acceso; si sigue pendiente, solicita revisión al administrador.';
+ function validPending(v,owner){
+  return v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===7&&
+   v.version===1&&v.owner_id===owner&&UUID.test(v.task_id)&&UUID.test(v.stage_id)&&Object.hasOwn(FIRMS,v.firm_key)&&
+   Number.isSafeInteger(v.expected_revision)&&v.expected_revision>=1&&v.expected_revision<2147483647&&Object.hasOwn(STATUSES,v.target_status);
+ }
+ function restorePending(owner){
+  pending=null;storageFault=false;
+  if(typeof storage?.getItem!=='function'||typeof storage?.setItem!=='function'||typeof storage?.removeItem!=='function'){storageFault=true;return;}
+  try{
+   const raw=storage.getItem(pendingKey(owner));if(raw===null)return;
+   if(typeof raw!=='string'||raw.length>2048)throw Error();
+   const value=JSON.parse(raw);if(!validPending(value,owner))throw Error();pending=Object.freeze(value);
+  }catch{storageFault=true;}
+ }
+ function savePending(value){
+  if(!validPending(value,entry?.owner)||typeof storage?.setItem!=='function')throw Error('storage');
+  const raw=JSON.stringify(value);storage.setItem(pendingKey(value.owner_id),raw);
+  if(storage.getItem(pendingKey(value.owner_id))!==raw)throw Error('storage');
+  pending=Object.freeze(value);blocked=true;
+ }
+ function retirePending(){
+  if(!pending)return !storageFault;
+  const owner=pending.owner_id;
+  try{storage.removeItem(pendingKey(owner));if(storage.getItem(pendingKey(owner))!==null)throw Error();pending=null;storageFault=false;return true;}
+  catch{storageFault=true;return false;}
+ }
+ function resolvePending(workspaces){
+  if(!pending)return;
+  const canonical=workspaces.flatMap(v=>v.tasks).find(v=>v.id===pending.task_id);
+  // Equal revision or a missing task cannot prove that an earlier CAS stopped.
+  if(canonical&&canonical.revision>pending.expected_revision)retirePending();
+ }
  const context=()=>{try{return getContext()||{};}catch{return {};}};
  const current=(captured=entry)=>{const c=context();return !disposed&&captured!==null&&entry===captured&&c.allowed===true&&c.owner===captured.owner&&c.epoch===captured.epoch;};
  const notify=()=>{if(current())onChange();};
  const clearUI=()=>{uiShell?.dispose();uiShell=null;};
  function reset(){
-  ++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;projectId=null;firmKey=null;drafts.clear();clearUI();
+  ++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;drafts.clear();clearUI();
  }
  function adopt(self){
   const c=context();
@@ -24,7 +60,8 @@ export function createScopedPortalController({client,getContext,onChange,onSignO
    throw new TypeError('Falta un acceso confirmado para este portal.');
   const keep=entry?.owner===c.owner?{projectId,firmKey}:null;
   ++read;entry={owner:c.owner,epoch:c.epoch,self};snapshot=null;status=self.mode==='shell'?'ready':'idle';
-  message='';busy=false;blocked=false;drafts.clear();projectId=keep?.projectId||null;firmKey=keep?.firmKey||null;clearUI();notify();
+  restorePending(c.owner);message=pending?pendingMessage:storageFault?'Las actualizaciones de tareas no están disponibles en esta pestaña.':'';
+  busy=false;blocked=Boolean(pending)||storageFault;drafts.clear();projectId=keep?.projectId||null;firmKey=keep?.firmKey||null;clearUI();notify();
  }
  function workspace(){return snapshot?.workspaces.find(v=>v.firm_key===firmKey)||null;}
  function project(){return snapshot?.projects.find(v=>v.id===projectId)||null;}
@@ -41,40 +78,45 @@ export function createScopedPortalController({client,getContext,onChange,onSignO
   busy=true;status='loading';message='';notify();
   try{
    const next=await api.load(captured.self,isCurrent);if(!isCurrent())return;
-   snapshot=next;status='ready';blocked=false;reconcile();message='';drafts.clear();
+   snapshot=next;status='ready';restorePending(captured.owner);resolvePending(next.workspaces);blocked=Boolean(pending)||storageFault;reconcile();
+   message=pending?pendingMessage:storageFault?'Las actualizaciones de tareas no están disponibles en esta pestaña.':'';drafts.clear();
   }catch(e){if(!isCurrent())return;snapshot=null;status='error';blocked=true;projectId=null;firmKey=null;message=e.message||'No se pudo consultar tu espacio.';}
   finally{if(isCurrent()){busy=false;notify();}}
  }
  function selectProject(id){
-  if(!current()||busy||blocked||!snapshot?.projects.some(v=>v.id===id))return;
+  if(!current()||busy||!snapshot?.projects.some(v=>v.id===id))return;
   projectId=id;firmKey=null;reconcile();notify();
  }
  function showProjects(){
   if(!current()||busy)return;projectId=null;firmKey=null;notify();
  }
  function selectFirm(key){
-  if(!current()||busy||blocked||!firmsForProject().some(v=>v.firm_key===key))return;
+  if(!current()||busy||!firmsForProject().some(v=>v.firm_key===key))return;
   firmKey=key;notify();
  }
  function canEdit(w=workspace()){
-  return current()&&!busy&&!blocked&&status==='ready'&&entry.self.mode==='scoped'&&
+  return current()&&!busy&&!blocked&&!pending&&!storageFault&&status==='ready'&&entry.self.mode==='scoped'&&
    entry.self.capabilities.can_edit_tasks===true&&w?.can_edit_tasks===true&&
    entry.self.memberships.some(v=>v.firm_key===w.firm_key&&v.role_key==='operator')&&project()?.status==='active';
  }
  async function saveTask(task,selected){
   if(!canEdit()||selected===task.status)return;
   const captured=entry,w=workspace(),firm=w.firm_key,chosenProject=projectId,ticket=++read;
+  const intent={version:1,owner_id:captured.owner,task_id:task.id,stage_id:task.stage_id,firm_key:firm,expected_revision:task.revision,target_status:selected};
+  try{savePending(intent);}catch{restorePending(captured.owner);blocked=true;storageFault=true;message='No se pudo preparar el cambio en esta pestaña. Actualiza el acceso antes de editar.';notify();return;}
   const isCurrent=()=>current(captured)&&ticket===read&&projectId===chosenProject&&firmKey===firm;
   let acknowledged=false;busy=true;message='Guardando el estado…';notify();
   try{
    const refreshed=await api.setTaskStatus({self:captured.self,firmKey:firm,task,status:selected,isCurrent});
    if(!isCurrent())return;acknowledged=true;
    snapshot=mergeScopedWorkspaces(snapshot.workspaces.map(v=>v.firm_key===firm?refreshed:v));
-   drafts.delete(task.id);message='Estado actualizado.';reconcile();
+   resolvePending([refreshed]);blocked=Boolean(pending)||storageFault;
+   drafts.delete(task.id);message=blocked?pendingMessage:'Estado actualizado.';reconcile();
   }catch(e){
    if(!isCurrent())return;
-   blocked=acknowledged||e.uncertain===true||e.denied===true||e.code==='scoped_conflict';
-   message=acknowledged?'El cambio se guardó, pero falta actualizar la vista. Actualiza el acceso antes de editar otra vez.':e.message||'No se pudo confirmar el cambio.';
+   if(e.notAttempted===true||e.confirmedRejection===true)retirePending();
+   blocked=Boolean(pending)||storageFault||acknowledged||e.uncertain===true||e.denied===true||e.code==='scoped_conflict';
+   message=pending?pendingMessage:acknowledged?'El cambio se guardó, pero falta actualizar la vista. Actualiza el acceso antes de editar otra vez.':e.message||'No se pudo confirmar el cambio.';
    if(e.denied){snapshot=null;status='error';projectId=null;firmKey=null;}
   }finally{if(isCurrent()){busy=false;notify();}else if(current(captured)&&ticket===read){busy=false;notify();}}
  }
@@ -150,7 +192,7 @@ export function createScopedPortalController({client,getContext,onChange,onSignO
      if(!canEdit(w)){taskBox.append(el('p',{text:STATUSES[task.status]}));card.append(taskBox);continue;}
      const draft=drafts.get(task.id),stale=Boolean(draft&&draft.revision!==task.revision);
      const form=el('form',{class:'row'}),select=el('select',{'aria-label':'Estado de '+task.title,disabled:busy||blocked||stale});
-     for(const[key,label]of Object.entries(STATUSES))select.append(el('option',{value:key,text:label}));
+     for(const[key,label]of Object.entries(STATUSES))if(key!=='not_applicable'||task.optional||task.status==='not_applicable')select.append(el('option',{value:key,text:label}));
      select.value=draft?.status||task.status;
      const save=el('button',{type:'submit',text:'Guardar estado',disabled:busy||blocked||stale||select.value===task.status});
      select.addEventListener('change',()=>{drafts.set(task.id,{status:select.value,revision:task.revision});save.disabled=!canEdit(w)||select.value===task.status;});
@@ -165,6 +207,6 @@ export function createScopedPortalController({client,getContext,onChange,onSignO
   if(blocked)content.append(el('p',{class:'notice',role:'status',text:'Actualiza el acceso para confirmar la información antes de editar otra vez.'}));
   return root;
  }
- return Object.freeze({adopt,load,render,reset,getState:()=>({mode:entry?.self.mode||null,status,busy,blocked,projectId,firmKey}),
+ return Object.freeze({adopt,load,render,reset,getState:()=>({mode:entry?.self.mode||null,status,busy,blocked,hasPending:Boolean(pending)||storageFault,projectId,firmKey}),
   dispose(){if(disposed)return;reset();disposed=true;}});
 }
