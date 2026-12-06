@@ -225,7 +225,7 @@ export function renderTeamWorkspace({
    if(!members.length)membersCard.append(el('p',{class:'sp-empty',text:'No users are assigned to this company team.'}));
    else{
     const body=el('tbody');
-    for(const{user,link}of members)body.append(el('tr',{},el('td',{},el('strong',{text:name(user)}),el('small',{text:user.email})),el('td',{text:roleLabel(link.role_key)}),el('td',{text:setupLabel(user)}),el('td',{},accessBadge(user)),el('td',{},action('Manage','tw-team-member-'+selectedTeam.firm_key+'-'+encodeURIComponent(user.key),()=>remember({selectedUserKey:user.key}),{disabled:busy}))));
+    for(const{user,link}of members)body.append(el('tr',{},el('td',{},el('strong',{text:name(user)}),el('small',{text:user.email})),el('td',{text:roleLabel(link.role_key)}),el('td',{text:setupLabel(user)}),el('td',{},accessBadge(user)),el('td',{},action('Manage','tw-team-member-'+selectedTeam.firm_key+'-'+encodeURIComponent(user.key),()=>remember({selectedUserKey:user.key,activationOpen:false}),{disabled:busy}))));
     const table=el('table',{class:'tw-read-table'},el('thead',{},el('tr',{},['User','Role','Setup','Portal access',''].map(label=>el('th',{scope:'col',text:label})))),body);
     membersCard.append(el('div',{class:'tw-table-wrap',tabIndex:0,role:'region','aria-label':'Assigned company-team users'},table));
    }
