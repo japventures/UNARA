@@ -1,0 +1,14 @@
+{
+  "version": "1.5.29",
+  "base": "a22ae1eb87894880f59d849177a786e4f5fa3c66",
+  "scope": "Northreach Mercury pilot: explicit Admin verification, real masked account list and UNARA-only CAS binding selection.",
+  "entity": "NORTHREACH HOMES LLC",
+  "bankMutations": false,
+  "invoiceIssuance": false,
+  "noProviderRequestOnPageLoad": true,
+  "backendDependencies": [
+    "unara_v1_mercury_nr_context",
+    "unara_v1_mercury_nr_account_set",
+    "unara-mercury-nr status/accounts"
+  ]
+}
