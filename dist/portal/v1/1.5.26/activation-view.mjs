@@ -51,7 +51,7 @@ function render(state){
 async function finish(prior){
  if(disposed||finishing)return;finishing=true;const ticket=++generation;
  render({status:'loading',user:prior.user,message:'Confirmando el alta y los permisos…'});
- try{const completion=await onComplete();if(!disposed&&ticket===generation)render({status:'completed',user:prior.user,completion});}
+ try{const completion=await onComplete(prior.user?.id);if(!disposed&&ticket===generation)render({status:'completed',user:prior.user,completion});}
  catch{if(!disposed&&ticket===generation)render({...prior,message:'No se pudo confirmar el alta. Vuelve a intentarlo o contacta al administrador. No se habilitarán permisos automáticamente.'});}
  finally{finishing=false;}
 }

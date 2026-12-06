@@ -84,6 +84,7 @@ let accountPhotoApi,accountPhotoSession=null,accountPhotoRead=0,accountPhotoDraf
 let teamInvitesApi,teamInviteRead=0,teamInviteState={status:'idle',ready:false,owner:null,requestId:null,request:null,email:null,message:''};
 const teamInviteAttempts=new Map();
 let teamActivationApi,teamActivationRead=0,teamActivationState={status:'idle',owner:null,rows:[],message:''};
+const teamActivationOperations=new Map();
 let settingsApi,settingsWriteOwner=null,settingsRead=0,settingsLookupRead=0,settingsState={status:'idle',key:null},settingsLookup={status:'idle',user:null},settingsMessage='';
 const settingsDrafts=new Map(),settingsPending=new Set();
 const settingsAdminViews=new Set(['company','documents','teams','catalog']);
@@ -218,7 +219,7 @@ async function loadTeamInviteStatus(force=false){
  }finally{if(current()&&data)render();}
 }
 async function inviteTeamAccount(input){
- if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||settingsState.status!=='ready'||settingsPending.has(settingsPanelKey())||teamInviteState.ready!==true||teamInviteState.requestId||teamInviteState.status!=='ready'||input?.role!=='overview'||typeof input.email!=='string')return;
+ if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||settingsState.status!=='ready'||(settingsPending.has(settingsPanelKey())||pendingTeamActivation(state.user.id))||teamInviteState.ready!==true||teamInviteState.requestId||teamInviteState.status!=='ready'||input?.role!=='overview'||typeof input.email!=='string')return;
  const email=input.email.trim().toLowerCase(),owner=state.user.id,ticket=epoch,key=settingsPanelKey(),view=accountView;
  const draft=settingsDrafts.get(key);
  if(settingsLookup.status!=='ready'||settingsLookup.user||settingsLookup.email!==email||draft?.lookupEmail?.trim().toLowerCase()!==email||teamInviteReference(owner))return;
@@ -257,6 +258,28 @@ async function inviteTeamAccount(input){
  }
 }
 
+function pendingTeamActivation(owner){
+ if(teamActivationOperations.has(owner))return teamActivationOperations.get(owner);
+ try{
+  const raw=root.ownerDocument.defaultView.sessionStorage.getItem('unara-team-activation-operation-v1:'+owner);
+  if(!raw||raw.length>2048)return null;const value=JSON.parse(raw),input=value.input;
+  if(value.owner!==owner||!/^[0-9a-f-]{36}$/i.test(value.requestId)||typeof value.apply!=='boolean'||!input||
+    typeof input.email!=='string'||input.email.length>254||!/^\S+@\S+\.\S+$/.test(input.email)||
+    !Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||
+    !value.apply&&(!['admin','overview'].includes(input.role)||typeof input.approved!=='boolean'))return null;
+  teamActivationOperations.set(owner,value);return value;
+ }catch{return null;}
+}
+function rememberTeamActivation(operation){
+ const storage=root.ownerDocument.defaultView.sessionStorage,key='unara-team-activation-operation-v1:'+operation.owner;
+ const value=JSON.stringify(operation);storage.setItem(key,value);
+ if(storage.getItem(key)!==value)throw Error('No se pudo conservar la referencia del cambio.');
+ teamActivationOperations.set(operation.owner,operation);
+}
+function clearTeamActivation(owner){
+ teamActivationOperations.delete(owner);
+ try{root.ownerDocument.defaultView.sessionStorage.removeItem('unara-team-activation-operation-v1:'+owner);}catch{}
+}
 async function loadTeamActivation(force=false){
  if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||teamActivationState.status==='loading'&&!force)return;
  const owner=state.user.id,ticket=epoch,key=settingsPanelKey(),view=accountView,read=++teamActivationRead;
@@ -264,19 +287,37 @@ async function loadTeamActivation(force=false){
  teamActivationState={...teamActivationState,status:'loading',owner,message:''};
  try{
   const result=await teamActivationApi.list(owner,current);if(!current())return;
-  teamActivationState={status:'ready',owner,rows:result.rows,message:''};
+  let rows=result.rows,message='';const pending=pendingTeamActivation(owner);
+  if(pending){
+   const receipt=await teamActivationApi.requestStatus(pending.requestId,owner,current);if(!current())return;
+   if(receipt.found){
+    if(receipt.email!==pending.input.email||receipt.action!==(pending.apply?'intent_apply':'intent_set'))throw Error('La referencia no corresponde al cambio pendiente.');
+    rows=[...rows.filter(row=>row.email!==receipt.email),receipt.current].sort((a,b)=>a.email.localeCompare(b.email));
+    clearTeamActivation(owner);settingsPending.delete(key);
+    const draft=settingsDrafts.get(key)||{},activation=draft.activation||{},draftRows={...(activation.rows||{})};delete draftRows[pending.input.email];
+    settingsDrafts.set(key,{...draft,activation:{...activation,rows:draftRows}});
+    message='El cambio pendiente quedó confirmado. Se muestra el acceso actual.';
+   }else{
+    settingsPending.add(key);message='El servidor aún no confirma el cambio anterior. Puedes confirmar el mismo cambio con su referencia original.';
+   }
+  }
+  teamActivationState={status:'ready',owner,rows,message};
  }catch(error){
   if(!current())return;
   if(error.denied){settingsAccessDenied();return;}
   teamActivationState={...teamActivationState,status:'error',owner,message:error.message||'No se pudo consultar el alta.'};
  }finally{if(current()&&data)render();}
 }
-async function saveTeamActivation(input,apply=false){
- if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||teamActivationState.status!=='ready'||settingsPending.has('teams'))return;
+async function saveTeamActivation(input,apply=false,recovery=null){
+ if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||teamActivationState.status!=='ready'||(settingsPending.has('teams')||pendingTeamActivation(state.user.id))&&!recovery)return;
  const owner=state.user.id,ticket=epoch,key=settingsPanelKey(),view=accountView,email=String(input?.email||'').trim().toLowerCase();
  const row=teamActivationState.rows.find(item=>item.email===email),expected=row?.intent?.revision??0;
- if(input?.expectedRevision!==expected||apply&&!row)return;
- const current=()=>settingsCurrent(owner,ticket,key,view),write={owner,ticket,key},requestId=globalThis.crypto.randomUUID();
+ if(recovery){
+  if(recovery!==pendingTeamActivation(owner)||recovery.owner!==owner||recovery.apply!==apply||JSON.stringify(recovery.input)!==JSON.stringify(input))return;
+ }else if(input?.expectedRevision!==expected||apply&&!row)return;
+ const current=()=>settingsCurrent(owner,ticket,key,view),write={owner,ticket,key},requestId=recovery?.requestId||globalThis.crypto.randomUUID();
+ const operation=recovery||{owner,requestId,apply,input:{email,expectedRevision:input.expectedRevision,...(!apply?{role:input.role,approved:input.approved}:{})}};
+ try{rememberTeamActivation(operation);}catch{teamActivationState={...teamActivationState,message:'No se pudo conservar la referencia. El cambio no se solicitó.'};render();return;}
  ++teamActivationRead;settingsWriteOwner=write;profileSaving=true;settingsPending.add(key);teamActivationState={...teamActivationState,message:apply?'Habilitando y confirmando el acceso…':'Guardando y confirmando el permiso…'};render();
  try{
   const saved=await teamActivationApi[apply?'applyIntent':'setIntent']({...input,email,requestId},owner,current);if(!current())return;
@@ -285,13 +326,13 @@ async function saveTeamActivation(input,apply=false){
   const draft=settingsDrafts.get(key)||{},activation=draft.activation||{},rows={...(activation.rows||{})};delete rows[email];
   const prepared=String(activation.prepareEmail||'').trim().toLowerCase()===email;
   settingsDrafts.set(key,{...draft,...(!apply&&input.approved===true?{lookupEmail:email,inviteEmail:email,addOpen:true}:{}),activation:{...activation,rows,...(prepared?{prepareEmail:'',prepareRole:'overview',prepareOpen:false}:{})}});
-  settingsPending.delete(key);
+  clearTeamActivation(owner);settingsPending.delete(key);
   if(apply){settingsState={status:'idle',key};settingsLookup={status:'idle',user:null};}
  }catch(error){
   if(!current())return;
+  if(error.confirmedRejection){clearTeamActivation(owner);settingsPending.delete(key);}
   if(error.denied){settingsAccessDenied();return;}
-  if(error.confirmedRejection)settingsPending.delete(key);
-  teamActivationState={...teamActivationState,message:settingsPending.has(key)?'El resultado no quedó confirmado. Actualiza las altas antes de guardar otra vez.':error.message||'No se pudo guardar el permiso.'};
+  teamActivationState={...teamActivationState,message:settingsPending.has(key)?'El resultado no quedó confirmado. Actualiza las altas para consultar su referencia antes de continuar.':error.message||'No se pudo guardar el permiso.'};
  }finally{if(settingsWriteOwner===write){settingsWriteOwner=null;profileSaving=false;if(state.status==='ready'&&data)render();}}
 }
 async function lookupTeamAccount(email){
@@ -306,7 +347,7 @@ async function lookupTeamAccount(email){
  finally{if(current()&&data)render();}
 }
 async function saveTeamAccess(input){
- if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||settingsState.status!=='ready')return;
+ if(busy||profileSaving||!canManageCompany()||accountView!=='teams'||settingsState.status!=='ready'||pendingTeamActivation(state.user.id))return;
  const owner=state.user.id,ticket=epoch,key=settingsPanelKey(),view=accountView;
  const row=settingsState.rows?.find(r=>r.user_id===input.user_id)||settingsLookup.user;
  if(!row||row.user_id!==input.user_id||!row.can_change||row.revision!==input.expectedRevision||settingsPending.has(key))return;
@@ -325,14 +366,20 @@ function renderManagedSettings(slot){
  const key=settingsPanelKey();if(settingsState.key!==key){++settingsRead;settingsState={status:'idle',key};}
  if(settingsState.status==='idle')loadSettingsPanel();
  const captured=settingsDrafts.get(key),isTeam=accountView==='teams';
- const props={document:root.ownerDocument,currentUserId:state.user?.id,firmKey:accountCompanyKey,record:settingsState.record||null,draft:isTeam?captured||null:captured?.values||null,draftExpectedRevision:isTeam?null:captured?.expectedRevision??null,status:settingsState.status,busy:busy||profileSaving,saveBlocked:settingsPending.has(key),message:settingsMessage,onDraft:values=>{if(!busy&&!profileSaving){if(isTeam)settingsDrafts.set(key,{...structuredClone(values),activation:settingsDrafts.get(key)?.activation||{}});else if(settingsState.record)settingsDrafts.set(key,{values:structuredClone(values),expectedRevision:settingsDrafts.get(key)?.expectedRevision??settingsState.record.revision});}},onDiscard:()=>{if(busy||profileSaving)return;settingsDrafts.delete(key);settingsMessage='Borrador descartado.';render();},onSave:saveSettingsPanel,onClose:closeAccountSettings,onReload:reloadSettingsPanel};
+ const props={document:root.ownerDocument,currentUserId:state.user?.id,firmKey:accountCompanyKey,record:settingsState.record||null,draft:isTeam?captured||null:captured?.values||null,draftExpectedRevision:isTeam?null:captured?.expectedRevision??null,status:settingsState.status,busy:busy||profileSaving,saveBlocked:settingsPending.has(key)||isTeam&&Boolean(pendingTeamActivation(state.user.id)),message:settingsMessage,onDraft:values=>{if(!busy&&!profileSaving){if(isTeam)settingsDrafts.set(key,{...structuredClone(values),activation:settingsDrafts.get(key)?.activation||{}});else if(settingsState.record)settingsDrafts.set(key,{values:structuredClone(values),expectedRevision:settingsDrafts.get(key)?.expectedRevision??settingsState.record.revision});}},onDiscard:()=>{if(busy||profileSaving)return;settingsDrafts.delete(key);settingsMessage='Borrador descartado.';render();},onSave:saveSettingsPanel,onClose:closeAccountSettings,onReload:reloadSettingsPanel};
  if(accountView==='teams'){
   if(teamInviteState.status==='idle'||teamInviteState.owner!==state.user?.id)void loadTeamInviteStatus();
   if(teamActivationState.status==='idle'||teamActivationState.owner!==state.user?.id)void loadTeamActivation();
   const managed=teamActivationState.rows.filter(row=>row.intent||row.invitation),byUser=new Map(managed.filter(row=>row.user_id).map(row=>[row.user_id,row]));
   const legacyRows=teamActivationState.status==='ready'?(settingsState.rows||[]).filter(row=>!byUser.has(row.user_id)||byUser.get(row.user_id).access.active||byUser.get(row.user_id).intent?.state==='applied'):(settingsState.rows||[]);
   const team=renderTeamSettings({...props,rows:legacyRows,lookupState:settingsLookup,inviteStatus:teamInviteState,onLookup:lookupTeamAccount,onSave:saveTeamAccess,onInvite:inviteTeamAccount,onInviteStatus:()=>loadTeamInviteStatus(true)});
-  const panel=renderTeamActivationPanel({document:root.ownerDocument,status:teamActivationState.status,rows:managed,busy:busy||profileSaving,writeBlocked:settingsPending.has(key),message:teamActivationState.message,currentUserId:state.user?.id,drafts:captured?.activation||{},onDraft:value=>{if(!busy&&!profileSaving)settingsDrafts.set(key,{...(settingsDrafts.get(key)||{}),activation:structuredClone(value)});},onSetIntent:input=>saveTeamActivation(input,false),onApply:input=>saveTeamActivation(input,true),onReload:()=>loadTeamActivation(true)});
+  const panel=renderTeamActivationPanel({document:root.ownerDocument,status:teamActivationState.status,rows:managed,busy:busy||profileSaving,writeBlocked:settingsPending.has(key)||Boolean(pendingTeamActivation(state.user.id)),message:teamActivationState.message,currentUserId:state.user?.id,drafts:captured?.activation||{},onDraft:value=>{if(!busy&&!profileSaving)settingsDrafts.set(key,{...(settingsDrafts.get(key)||{}),activation:structuredClone(value)});},onSetIntent:input=>saveTeamActivation(input,false),onApply:input=>saveTeamActivation(input,true),onReload:()=>loadTeamActivation(true)});
+  const pending=pendingTeamActivation(state.user.id);
+  if(pending){
+   const confirm=el('button',{type:'button',class:'sp-secondary',text:'Confirmar el mismo cambio',disabled:busy||profileSaving||teamActivationState.status!=='ready',onclick:()=>saveTeamActivation(pending.input,pending.apply,pending)});
+   confirm.setAttribute('data-settings-action','activation-confirm-pending');
+   panel.append(el('p',{class:'sp-help',text:'Esta acción retoma la misma decisión y su referencia; no crea otra solicitud ni envía correos.'}),confirm);
+  }
   team.insertBefore(panel,team.querySelector('.st-team-card'));
   slot.replaceChildren(team);restore();return;
  }

@@ -1,8 +1,8 @@
 // Only the current invited identity can record its own completed setup.
 const fail=()=>new Error('No se pudo confirmar el alta.');
-export async function completeActivation(client){
+export async function completeActivation(client,expectedOwner){
  const before=await client.auth.getUser(),owner=before.data?.user;
- if(before.error||!owner?.id||owner.is_anonymous===true)throw fail();
+ if(before.error||!owner?.id||owner.id!==expectedOwner||owner.is_anonymous===true)throw fail();
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
  try{
   const request=client.rpc('unara_v1_team_activation_complete');

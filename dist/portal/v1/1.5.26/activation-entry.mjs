@@ -13,7 +13,7 @@ async function boot(){
   const {createClient}=await import('../1.0.1/vendor/supabase-js-2.119.2.mjs');
   const client=createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   mounted=mountActivation({root,auth:client.auth,invitation,progress:createActivationProgress(sessionStorage),
-    onComplete:()=>completeActivation(client),onReady:()=>location.assign('./index.html')});
+    onComplete:ownerId=>completeActivation(client,ownerId),onReady:()=>location.assign('./index.html')});
   await mounted.ready;
  }catch{
   const heading=document.createElement('h1'),text=document.createElement('p');heading.textContent='Acceso no disponible';text.textContent='No se pudo preparar la cuenta. Vuelve a intentarlo o contacta a UNARA.';

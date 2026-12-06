@@ -24,8 +24,9 @@ export function renderTeamActivationPanel({
   for(const child of children.flat())if(child!==null&&child!==undefined)n.append(typeof child==='string'?document.createTextNode(child):child);
   return n;
  };
- const button=(text,action,{primary=false,disabled=false,link=false}={})=>{
+ const button=(text,action,{primary=false,disabled=false,link=false,actionKey=null}={})=>{
   const n=el('button',{type:'button',class:primary?'sp-primary':link?'ta-link':'sp-secondary',text,disabled});
+  if(actionKey)n.setAttribute('data-settings-action',actionKey);
   if(typeof action==='function')n.addEventListener('click',action);else n.disabled=true;return n;
  };
  const ready=status==='ready',disabled=busy||writeBlocked||!ready;
@@ -38,7 +39,7 @@ export function renderTeamActivationPanel({
  };
  const root=el('section',{class:'sp-card ta-panel','aria-label':'Altas y permisos','aria-busy':String(busy||status==='loading')});
  const heading=el('div',{class:'ta-heading'},el('div',{},el('h2',{text:'Altas y permisos'}),el('p',{class:'sp-help',text:'Prepara el permiso y habilítalo cuando la persona termine su alta.'})));
- heading.append(button(status==='loading'?'Actualizando…':'Actualizar',()=>onReload?.(),{disabled:busy||status==='loading'}));root.append(heading);
+ heading.append(button(status==='loading'?'Actualizando…':'Actualizar',()=>onReload?.(),{disabled:busy||status==='loading',actionKey:'activation-reload'}));root.append(heading);
  if(message)root.append(el('p',{class:'sp-status',role:'status',text:message}));
  if(writeBlocked)root.append(el('p',{class:'sp-status is-error',role:'alert',text:'Actualiza las altas para confirmar el resultado anterior antes de guardar otra vez.'}));
  if(status==='error')root.append(el('p',{class:'sp-status is-error',role:'alert',text:'No se pudo consultar el estado. Actualiza antes de modificar permisos.'}));
@@ -54,6 +55,7 @@ export function renderTeamActivationPanel({
   const blocked=disabled||row.user_id===currentUserId||['blocked','client'].includes(row.account_status)||row.intent?.state==='applied'||row.access?.active===true;
   const selected=prior?.role??row.intent?.role??row.access?.role??'overview';
   const select=roleSelect(selected,'Permiso al terminar de '+row.email,blocked||typeof onSetIntent!=='function');
+  select.setAttribute('data-settings-field','activation-role-'+row.email);
   const account=el('div',{class:'ta-account'},el('strong',{text:row.display_name||row.email}),row.display_name?el('small',{text:row.email}):null);
   const state=el('div',{class:'ta-state'},el('span',{class:'ta-badge ta-'+row.state,text:LABELS[row.state]||'Estado por confirmar'}),el('small',{text:explanation(row)}));
   if(row.invitation?.expiry_verified&&row.invitation.expires_at){
@@ -65,8 +67,10 @@ export function renderTeamActivationPanel({
   const save=button('Guardar permiso',()=>safeCall(onSetIntent,{email:row.email,role:select.value,approved:true,expectedRevision:expected},save),{disabled:true});
   const apply=button('Habilitar acceso',()=>safeCall(onApply,{email:row.email,expectedRevision:expected},apply),{primary:true,disabled:true});
   const cancel=button('Cancelar permiso pendiente',()=>safeCall(onSetIntent,{email:row.email,role:row.intent?.role,approved:false,expectedRevision:expected},cancel),{link:true,disabled:blocked||row.intent?.state!=='approved'||typeof onSetIntent!=='function'});
+  save.setAttribute('data-settings-action','activation-save-'+row.email);apply.setAttribute('data-settings-action','activation-apply-'+row.email);cancel.setAttribute('data-settings-action','activation-cancel-'+row.email);
   const warning=el('small',{class:'ta-stale',hidden:!stale,text:'La revisión cambió. Descarta esta selección.'});
   const discard=button('Descartar selección',()=>{delete rowDrafts[row.email];prior=null;stale=false;select.value=row.intent?.role??row.access?.role??'overview';warning.hidden=true;remember();update();},{link:true,disabled:blocked||!prior});
+  discard.setAttribute('data-settings-action','activation-discard-'+row.email);
   function update(isStale=stale){
    const dirty=select.value!==(row.intent?.role??row.access?.role??'overview');
    save.disabled=blocked||isStale||submitted||typeof onSetIntent!=='function'||!ROLES.some(([key])=>key===select.value)||!dirty&&row.intent?.state==='approved';
@@ -84,11 +88,12 @@ export function renderTeamActivationPanel({
  }else if(ready)root.append(el('p',{class:'sp-empty',text:'Todavía no hay altas preparadas o invitaciones del equipo.'}));
  if(allowPrepare&&typeof onSetIntent==='function'){
   let prepareOpen=stateDraft.prepareOpen===true;
-  const details=el('details',{class:'ta-prepare',open:prepareOpen}),summary=el('summary',{text:'Preparar alta'});
+  const details=el('details',{class:'ta-prepare',open:prepareOpen}),summary=el('summary',{text:'Preparar alta','data-settings-action':'activation-prepare-open'});
   const form=el('form',{class:'ta-prepare-form'});
   const input=el('input',{type:'email',required:'',maxlength:254,autocomplete:'email','aria-label':'Correo de la persona',value:typeof stateDraft.prepareEmail==='string'?stateDraft.prepareEmail:'',placeholder:'nombre@empresa.com',disabled});
   const select=roleSelect(ROLES.some(([r])=>r===stateDraft.prepareRole)?stateDraft.prepareRole:'overview','Permiso al terminar el alta',disabled);
-  const submit=el('button',{type:'submit',class:'sp-primary',text:'Guardar permiso',disabled});
+  input.setAttribute('data-settings-field','activation-prepare-email');select.setAttribute('data-settings-field','activation-prepare-role');
+  const submit=el('button',{type:'submit',class:'sp-primary',text:'Guardar permiso',disabled,'data-settings-action':'activation-prepare-save'});
   const feedback=el('p',{class:'sp-feedback',role:'alert',hidden:true});
   const rememberPrepare=()=>remember({prepareOpen:details.open,prepareEmail:input.value,prepareRole:select.value});
   input.addEventListener('input',rememberPrepare);select.addEventListener('change',rememberPrepare);details.addEventListener('toggle',()=>{if(prepareOpen===details.open)return;prepareOpen=details.open;rememberPrepare();});
