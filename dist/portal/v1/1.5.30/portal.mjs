@@ -1709,8 +1709,8 @@ function render(){
 
  api=createData(client);workspaceApi=createWorkspaceData(client);clientRead=createClientData(client);clientAdmin=createClientAdministration(client);signatureApi=createSignatureData(client);projectCoversApi=createProjectCovers(client);visionApi=createVisionData(client);overviewApi=createOverviewData(client);settingsApi=createSettingsData(client);teamInvitesApi=createTeamInvitesData(client);teamActivationApi=createTeamActivationData(client);accountPhotoApi=createProfilePhotoData(client);
  teamWorkspaceController=createTeamWorkspaceController({client,storage:portalSessionStorage(),
-  getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany()&&accountView==='teams',busy:busy||profileSaving,blocked:settingsPending.has('teams')||Boolean(state.user?.id&&pendingTeamActivation(state.user.id))||teamReissueBlocked()||['sending','uncertain','prepared','needs_review'].includes(teamInviteState.status)}),
-  onChange:()=>{if(state.status==='ready'&&data&&accountView==='teams')render();},beginMutation:beginAuxiliaryMutation,onDenied:settingsAccessDenied,onInvite:inviteTeamAccount
+  getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany()&&accountView==='teams',busy:busy||profileSaving,blocked:teamActivationState.status!=='ready'||teamActivationState.owner!==state.user?.id||settingsPending.has('teams')||Boolean(state.user?.id&&pendingTeamActivation(state.user.id))||teamReissueBlocked()||['sending','uncertain','prepared','needs_review'].includes(teamInviteState.status)}),
+  onChange:()=>{if(state.status==='ready'&&data&&accountView==='teams')render();},beginMutation:beginAuxiliaryMutation,onDenied:settingsAccessDenied,onInvite:inviteTeamAccount,onRefresh:()=>{void loadTeamActivation(true);void loadTeamInviteStatus(true);}
  });
  mercuryNrSetup=createMercuryNorthreachSetup({client,storage:portalSessionStorage(),
   getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany()&&accountView==='company'&&accountCompanyKey==='northreach',busy:busy||profileSaving}),

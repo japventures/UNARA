@@ -4,7 +4,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const id=v=>typeof v==='string'&&UUID.test(v);
 const blank=()=>({owner:null,epoch:null,status:'idle',snapshot:null,message:'',pending:null,scheduled:false});
 const freshView=()=>({tab:'users',query:'',selectedUserKey:null,selectedTeamKey:null,inviteOpen:false,inviteEmail:'',assignmentDrafts:{}});
-export function createTeamWorkspaceController({client,storage,getContext,onChange,beginMutation,onDenied,onInvite}={}){
+export function createTeamWorkspaceController({client,storage,getContext,onChange,beginMutation,onDenied,onInvite,onRefresh}={}){
  if(typeof getContext!=='function'||typeof beginMutation!=='function')throw new TypeError('The Team context is unavailable.');
  const api=createTeamRbacData(client),views=new Map();let state=blank(),generation=0,read=0,disposed=false,selectedAfterLoad=null;
  const context=()=>{const c=getContext();return c?.allowed===true&&id(c.owner)?c:null;};
@@ -80,7 +80,7 @@ export function createTeamWorkspaceController({client,storage,getContext,onChang
  function selected(activationRows=[]){const next=context();if(!next)return null;adopt(next);return presentationUsers(activationRows).find(u=>u.key===view(next).selectedUserKey)||null;}
  function render(document,{activationRows=[],slots={},canInvite=false}={}){
   const c=context();if(!c)return null;adopt(c);const v=view(c),snapshot=state.snapshot?{...state.snapshot,users:presentationUsers(activationRows)}:null;
-  const node=renderTeamWorkspace({document,status:state.status,snapshot,view:v,busy:c.busy,writeBlocked:c.blocked||Boolean(state.pending),message:state.message,onViewChange:setView,onReload:load,onInvite:canInvite?input=>onInvite?.(input):undefined,onSaveAssignment:saveAssignment,slots});
+  const node=renderTeamWorkspace({document,status:state.status,snapshot,view:v,busy:c.busy,writeBlocked:c.blocked||Boolean(state.pending),message:state.message,onViewChange:setView,onReload:()=>{onRefresh?.();void load();},onInvite:canInvite?input=>onInvite?.(input):undefined,onSaveAssignment:saveAssignment,slots});
   if(state.status==='idle'&&!state.scheduled){state.scheduled=true;const g=generation;queueMicrotask(()=>{if(current(c,g)){state.scheduled=false;void load();}});}
   return node;
  }

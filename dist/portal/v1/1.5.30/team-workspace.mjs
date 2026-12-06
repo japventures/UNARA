@@ -82,7 +82,7 @@ export function renderTeamWorkspace({
  if(text(message))globalStatus.append(el('p',{class:'sp-status',role:status==='error'?'alert':'status',text:text(message)}));
  if(status==='loading')globalStatus.append(el('p',{class:'sp-help',role:'status',text:'Loading team access…'}));
  if(status==='error')globalStatus.append(el('p',{class:'sp-feedback',role:'alert',text:'Team access could not be loaded. Refresh before making changes.'}));
- if(writeBlocked)globalStatus.append(el('p',{class:'sp-status',role:'status',text:'A previous change is awaiting confirmation. Refresh its result before saving another change.'}));
+ if(writeBlocked)globalStatus.append(el('p',{class:'sp-status',role:'status',text:'Access details need confirmation. Refresh before saving changes.'}));
  appendSlot(globalStatus,slots.inviteReceipt);appendSlot(globalStatus,slots.pendingOperation);root.append(globalStatus);
  const panel=el('div',{class:'tw-panel',role:'tabpanel',id:prefix+'-panel-'+currentView.tab,'aria-labelledby':prefix+'-tab-'+currentView.tab});root.append(panel);
  if(!ready){panel.append(el('p',{class:'sp-empty',text:status==='loading'?'Loading…':'Team information is not available.'}));return root;}

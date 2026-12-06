@@ -22,3 +22,5 @@ Base: 158f094fce5e1d3544394c1eeb0317b63e2846b1. This branch is review-only. Do n
 Public code only; private SQL, Edge source, credentials and keys are excluded. Syntax-only compilation and static import/resource checks are recorded with this candidate. Compiled functions were not invoked. Independent source reviews approved the modules; final host integration remains subject to root review.
 
 No Auth mutations, invitations, test users, assignment writes, task writes, mock bank data, private functional tests, SQL, deployment or main-branch changes were performed by this child. Live acceptance requires the backend infrastructure approval and deployment first.
+
+Final integration review follow-up: Team writes remain blocked until canonical activation/Admin metadata is successfully loaded for the current owner. Refresh reloads those details as well as the scoped roster, preventing a temporary editable appearance for protected Admin entries. Independent source review found no other priority blocker; no functional calls were made.
