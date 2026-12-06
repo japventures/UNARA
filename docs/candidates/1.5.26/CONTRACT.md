@@ -128,7 +128,9 @@ active/access_active:true without writing a completion or changing grants.
 - pending: no accepted send yet, or setup completed and Admin activation pending.
 - invited: the service accepted the send and setup is not finished.
 - active: an actual active backend role exists AND the account has confirmed
-  email, a nonempty encrypted password and a verified TOTP factor.
+  email, a nonempty encrypted password and a verified TOTP factor. Managed
+  invitations/intents also require a server completion record; historical active
+  users with no managed invitation/intent retain their existing access.
 - error: account blocked/client conflict, or delivery requires review.
 - expired: email is still unconfirmed and a recorded official expiration passed.
 
@@ -194,7 +196,9 @@ from the verified official Email OTP configuration at the moment of send.
 A five-minute send lease, guessed default or frontend clock is not a TTL.
 Root verified the current Supabase Email provider setting as 3600 seconds on
 2026-12-06 at approximately 05:00 UTC. Any historical annotation needs its own
-reviewed reference; this candidate does not backfill anything.
+reviewed reference. The separate reviewed-expiry-annotation.sql candidate
+  prepares metadata only for the two explicitly reviewed existing deliveries;
+  it has not been executed and changes no Auth account or email.
 
 Before showing verified expiry for future sends, the service-side send adapter
 must record this metadata using a configuration snapshot known to match Auth.

@@ -53,6 +53,19 @@ CREATE TABLE unara_v1_internal.team_activation_requests (
  PRIMARY KEY(actor_id,request_id)
 );
 
+
+-- Foreign-key lookups not already covered by the primary-key leading columns.
+CREATE INDEX team_activation_intents_approved_by_idx
+ ON unara_v1_internal.team_activation_intents(approved_by);
+CREATE INDEX team_activation_intents_applied_user_id_idx
+ ON unara_v1_internal.team_activation_intents(applied_user_id);
+CREATE INDEX team_activation_completions_source_request_id_idx
+ ON unara_v1_internal.team_activation_completions(source_request_id);
+CREATE INDEX team_activation_audit_actor_id_idx
+ ON unara_v1_internal.team_activation_audit(actor_id);
+-- completions(user_id), deliveries(request_id) and requests(actor_id,request_id)
+-- already have primary-key indexes covering their respective foreign keys.
+
 ALTER TABLE unara_v1_internal.team_activation_intents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unara_v1_internal.team_activation_completions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unara_v1_internal.team_activation_deliveries ENABLE ROW LEVEL SECURITY;
@@ -113,7 +126,7 @@ BEGIN
  END IF;
  -- Status describes evidence. "confirmed" alone never means active.
  IF coalesce(t->>'account_status','') IN('blocked','client') THEN st:='error';reason:='account_unavailable';
- ELSIF effective AND ready THEN st:='active';reason:=NULL;
+ ELSIF effective AND ready AND (done OR (v.request_id IS NULL AND i.email IS NULL)) THEN st:='active';reason:=NULL;
  ELSIF v.state='needs_review' THEN st:='error';reason:='delivery_needs_review';
  ELSIF u.email_confirmed_at IS NULL AND d.expires_at IS NOT NULL AND d.expires_at<=statement_timestamp()
   THEN st:='expired';reason:='official_invitation_expired';
@@ -325,7 +338,7 @@ END $$;
 -- Managed invitations/intents cannot bypass completion through the old UI/RPC.
 CREATE OR REPLACE FUNCTION unara_v1_internal.team_set(
  p_user_id uuid,p_role text,p_active boolean,p_expected_revision integer
-) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='pg_catalog' AS $$
 DECLARE actor uuid:=unara_v1_internal.settings_actor();
  r unara_v1_internal.team_member_records%ROWTYPE;b jsonb;d jsonb;e text;
 BEGIN
@@ -360,7 +373,7 @@ BEGIN
  d:=unara_v1_internal.team_member_dto(p_user_id);
  INSERT INTO unara_v1_internal.team_access_audit(actor_id,user_id,before_value,after_value) VALUES(actor,p_user_id,b,d);
  RETURN d;
-END $;
+END $$;
 
 CREATE FUNCTION public.unara_v1_team_activation_list() RETURNS jsonb
  LANGUAGE sql STABLE SET search_path='pg_catalog'
