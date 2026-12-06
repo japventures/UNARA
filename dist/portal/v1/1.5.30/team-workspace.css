@@ -1,0 +1,95 @@
+/* Scoped Team workspace. Other Settings sections keep their existing layout. */
+.tw-workspace{max-width:none!important;font-size:13px;--tw-border:var(--sp-border,#d8e3e3);--tw-ink:var(--sp-ink,#193a40);--tw-muted:var(--sp-muted,#61777a);--tw-accent:var(--sp-accent,#255f56)}
+.tw-workspace .tw-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 14px}
+.tw-workspace .tw-heading h1{font-size:25px;line-height:1.2;margin:0 0 4px}
+.tw-workspace .tw-heading p{margin:0}
+.tw-workspace .tw-heading button{flex:none}
+.tw-workspace button{min-height:34px;padding:7px 11px;font-size:12px;line-height:1.25}
+.tw-workspace input:not([type=checkbox]),.tw-workspace select{min-height:36px;padding:7px 9px;font-size:13px;line-height:1.3}
+.tw-workspace .sp-card{margin:0;padding:14px;border-radius:10px;min-width:0}
+.tw-workspace h2{font-size:16px;line-height:1.3;margin:0 0 10px}
+.tw-workspace h3{font-size:14px;line-height:1.35;margin:0 0 8px}
+.tw-workspace .sp-help{font-size:12px;line-height:1.5}
+.tw-workspace .tw-tabs{display:flex;gap:6px;align-items:end;border-bottom:1px solid var(--tw-border);margin-bottom:14px;overflow:auto}
+.tw-workspace .tw-tabs [role=tab]{min-width:100px;border:1px solid var(--tw-border);border-bottom:0;border-radius:10px 10px 0 0;background:#edf3f1;color:var(--tw-muted);padding:11px 20px;font-size:13px;font-weight:700;white-space:nowrap;min-height:43px}
+.tw-workspace .tw-tabs [aria-selected=true]{background:#fff;color:var(--tw-ink);box-shadow:inset 0 3px #bca174}
+.tw-workspace .tw-tabs button:focus-visible,.tw-workspace button:focus-visible,.tw-workspace input:focus-visible,.tw-workspace select:focus-visible,.tw-workspace summary:focus-visible{outline:2px solid #32777c;outline-offset:2px}
+.tw-workspace .tw-global-status{display:grid;gap:10px;margin-bottom:12px}
+.tw-workspace .tw-global-status:empty{display:none}
+.tw-workspace .tw-global-status .sp-status,.tw-workspace .tw-global-status .sp-feedback{margin:0}
+.tw-workspace .tw-panel{display:grid;gap:14px}
+.tw-workspace .tw-toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.tw-workspace .tw-toolbar>input{max-width:360px;flex:1}
+.tw-workspace .tw-toolbar>.sp-primary{flex:none}
+.tw-workspace .tw-invite-form{display:flex;align-items:end;flex-wrap:wrap;gap:10px 14px}
+.tw-workspace .tw-invite-form>.sp-field{min-width:230px;flex:1;max-width:440px;margin:0}
+.tw-workspace .tw-invite-form>.sp-help,.tw-workspace .tw-invite-form>.sp-feedback{flex-basis:100%;margin:0}
+.tw-workspace .tw-invite-form .sp-action-buttons{display:flex;gap:7px}
+.tw-workspace .tw-user-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(290px,.85fr);gap:14px;align-items:start}
+.tw-workspace .tw-roster-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.tw-workspace .tw-roster-heading h2{margin:0}
+.tw-workspace .tw-roster-heading .sp-help{font-variant-numeric:tabular-nums}
+.tw-workspace .tw-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--tw-border);border-radius:7px}
+.tw-workspace .tw-read-table,.tw-workspace .tw-assignment-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.tw-workspace .tw-read-table th,.tw-workspace .tw-read-table td,.tw-workspace .tw-assignment-table th,.tw-workspace .tw-assignment-table td{padding:9px 10px;vertical-align:middle;border-bottom:1px solid var(--tw-border);line-height:1.4}
+.tw-workspace .tw-read-table thead,.tw-workspace .tw-assignment-table thead{background:#f4f7f6;color:var(--tw-muted)}
+.tw-workspace .tw-read-table th,.tw-workspace .tw-assignment-table th{font-size:11px;font-weight:700}
+.tw-workspace .tw-read-table tr:last-child td,.tw-workspace .tw-assignment-table tr:last-child td{border-bottom:0}
+.tw-workspace .tw-read-table td>small{display:block;color:var(--tw-muted);margin-top:2px}
+.tw-workspace .tw-user-table{min-width:530px}
+.tw-workspace .tw-user-table th:last-child,.tw-workspace .tw-user-table td:last-child{width:68px}
+.tw-workspace .tw-user-table th:nth-child(2),.tw-workspace .tw-user-table td:nth-child(2){min-width:105px}
+.tw-workspace .tw-user-table td:nth-child(3){min-width:95px;max-width:170px;color:var(--tw-muted)}
+.tw-workspace .tw-user-table .is-selected{background:#eff7f3}
+.tw-workspace .tw-person-copy{display:grid;gap:2px;min-width:145px}
+.tw-workspace .tw-person-copy strong{font-size:12px;color:var(--tw-ink)}
+.tw-workspace .tw-person-copy small{color:var(--tw-muted);font-size:11px;overflow-wrap:anywhere}
+.tw-workspace .tw-roster-state{font-size:11px;font-weight:700;color:var(--tw-ink)}
+.tw-workspace .tw-empty-detail{padding:20px 8px;min-height:140px;display:grid;align-content:center}
+.tw-workspace .tw-empty-detail p{margin:0}
+.tw-workspace .tw-detail-heading{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.tw-workspace .tw-detail-heading h2{font-size:16px;margin:0 0 2px;overflow-wrap:anywhere}
+.tw-workspace .tw-detail-heading p{margin:0;overflow-wrap:anywhere}
+.tw-workspace .tw-avatar{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#e6efed;color:var(--tw-accent);font-size:13px;font-weight:700}
+.tw-workspace .tw-user-status{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tw-workspace .tw-badge{display:inline-flex;align-items:center;min-height:24px;padding:3px 7px;border:1px solid var(--tw-border);border-radius:999px;background:#f4f7f6;color:var(--tw-muted);font-size:10px;font-weight:700;line-height:1.35;white-space:nowrap}
+.tw-workspace .tw-badge.is-active{background:#eaf5ef;color:#275e4e;border-color:#b8d8c6}
+.tw-workspace .tw-badge.is-protected{background:#f9f2e5;border-color:#e6d6b5;color:#78613b}
+.tw-workspace .tw-activation{margin-top:14px;border-top:1px solid var(--tw-border);padding-top:11px}
+.tw-workspace .tw-activation>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--tw-ink);padding:3px 0}
+.tw-workspace .tw-activation[open]>summary{margin-bottom:10px}
+.tw-workspace .tw-setup-steps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.tw-workspace .tw-step{font-size:11px;color:var(--tw-muted);line-height:1.4}
+.tw-workspace .tw-step.is-done{color:var(--tw-accent)}
+.tw-workspace .tw-activation>.ta-panel,.tw-workspace .tw-activation>.tr-panel{box-shadow:none;border:0;padding:0;margin:0}
+.tw-workspace .tw-team-toolbar .sp-field{display:grid;gap:4px;margin:0;min-width:280px;max-width:520px;flex:1}
+.tw-workspace .tw-team-toolbar .sp-field>span{font-size:11px;font-weight:700;color:var(--tw-muted)}
+.tw-workspace .tw-team-layout{grid-template-columns:minmax(180px,.45fr) minmax(0,1.55fr)}
+.tw-workspace .tw-team-row{display:grid;gap:3px;text-align:left;width:100%;background:transparent;border:1px solid transparent;border-radius:7px;margin-top:4px;padding:9px 10px;min-height:49px;color:var(--tw-ink)}
+.tw-workspace .tw-team-row strong{font-size:12px;line-height:1.35}
+.tw-workspace .tw-team-row small{font-size:11px;color:var(--tw-muted)}
+.tw-workspace .tw-team-row:hover{background:#f4f7f6}
+.tw-workspace .tw-team-row.is-selected{background:#edf6f1;border-color:#bfd7cb}
+.tw-workspace .tw-assignments{margin-top:14px}
+.tw-workspace .tw-assignments>.sp-help{margin:0 0 10px}
+.tw-workspace .tw-assignment-table{min-width:570px}
+.tw-workspace .tw-assignment-table th:first-child{min-width:140px}
+.tw-workspace .tw-assignment-table .tw-member-cell{text-align:center;width:55px}
+.tw-workspace .tw-assignment-table input[type=checkbox]{width:17px;height:17px;min-height:0;margin:0;accent-color:var(--tw-accent)}
+.tw-workspace .tw-assignment-table select{min-width:132px;width:100%;font-size:12px;min-height:34px}
+.tw-workspace .tw-row-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:115px}
+.tw-workspace .tw-row-actions button{font-size:11px;min-height:31px;padding:5px 8px}
+.tw-workspace .tw-row-feedback{flex-basis:100%;font-size:10px;line-height:1.4;color:#8b4e3f;max-width:230px}
+.tw-workspace .tw-team-members{margin-top:20px;padding-top:16px;border-top:1px solid var(--tw-border)}
+.tw-workspace .tw-team-members .tw-read-table{min-width:580px}
+.tw-workspace .tw-role-card>.sp-help{margin:0 0 14px}
+.tw-workspace .tw-role-matrix{max-width:900px;min-width:400px}
+.tw-workspace .tw-role-matrix td{text-align:center}
+.tw-workspace .tw-role-matrix thead th:not(:first-child){text-align:center}
+.tw-workspace .tw-role-matrix tbody th{font-size:12px;color:var(--tw-ink);background:#fff}
+.tw-workspace .tw-permission{font-size:11px;color:var(--tw-muted)}
+.tw-workspace .tw-permission.is-allowed{color:var(--tw-accent);font-weight:700}
+.tw-workspace .sp-empty{font-size:12px;margin:0;padding:14px 0}
+@media(max-width:1180px){.tw-workspace .tw-user-layout:not(.tw-team-layout){grid-template-columns:1fr}.tw-workspace .tw-detail{min-width:0}.tw-workspace .tw-empty-detail{min-height:95px;padding:10px 3px}}
+@media(max-width:800px){.tw-workspace .tw-team-layout{grid-template-columns:1fr}.tw-workspace .tw-team-layout>.tw-roster{display:flex;gap:5px;align-items:stretch;overflow:auto;padding:10px}.tw-workspace .tw-team-layout>.tw-roster>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.tw-workspace .tw-team-row{min-width:150px;width:auto;margin:0;flex:none}.tw-workspace .tw-heading h1{font-size:23px}.tw-workspace .tw-tabs [role=tab]{min-width:90px;padding:10px 15px}}
+@media(max-width:520px){.tw-workspace .tw-heading{gap:8px}.tw-workspace .sp-card{padding:11px}.tw-workspace .tw-invite-form>.sp-field{min-width:0;max-width:none;flex-basis:100%}.tw-workspace .tw-team-toolbar .sp-field{min-width:0}.tw-workspace .tw-toolbar>input{min-width:0}.tw-workspace .tw-setup-steps{grid-template-columns:1fr}}
