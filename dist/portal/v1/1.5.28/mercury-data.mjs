@@ -6,8 +6,8 @@ const FIRM='vision_accounts',LEGAL='Vision Accounts LLC',NICKNAME='Ingresos UNAR
 const CONTROL=/[\u0000-\u001f\u007f]/,TIMEOUT=45_000;
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const id=x=>typeof x==='string'&&UUID.test(x);
-const messages={invalid:'Revisa la selección de la cuenta.',read:'No se pudo confirmar la consulta de Mercury.',denied:'No se pudo confirmar tu acceso financiero.',stale:'La vista o la sesión cambió. Actualiza antes de continuar.',timeout:'La consulta tardó demasiado. Vuelve a actualizar.',unconfirmed:'No se pudo confirmar el guardado. Actualiza la configuración antes de volver a guardar.'};
-function fail(code){const error=new Error(messages[code]||messages.read);error.name='MercuryDataError';error.code='mercury_'+code;error.unconfirmed=code==='unconfirmed';return error;}
+const messages={invalid:'Revisa la selección de la cuenta.',read:'No se pudo confirmar la consulta de Mercury.',denied:'No se pudo confirmar tu acceso financiero.',stale:'La vista o la sesión cambió. Actualiza antes de continuar.',timeout:'La consulta tardó demasiado. Vuelve a actualizar.',pending:'Hay una selección de cuenta pendiente de confirmar. Actualiza antes de guardar otra selección.',unconfirmed:'No se pudo confirmar el guardado. Actualiza la configuración antes de volver a guardar.'};
+function fail(code){const error=new Error(messages[code]||messages.read);error.name='MercuryDataError';error.code='mercury_'+code;error.unconfirmed=code==='unconfirmed'||code==='pending';return error;}
 function exact(x,keys){if(!obj(x)||Object.keys(x).length!==keys.length||keys.some(k=>!Object.hasOwn(x,k)))throw fail('read');}
 function str(x,max){if(typeof x!=='string'||!x.trim()||CONTROL.test(x)||x.length>max)throw fail('read');return x;}
 function revision(x){if(!Number.isSafeInteger(x)||x<0||x>2_147_483_647)throw fail('read');return x;}
@@ -59,7 +59,7 @@ function invoicesDTO(x){
 async function timed(promise){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(fail('timeout')),TIMEOUT);})]);}finally{clearTimeout(timer);}}
 export function createMercuryVaData({client,ownerId,isCurrent}={}){
  if(!id(ownerId)||!client?.auth?.getUser||!client?.rpc||!client?.functions?.invoke||typeof isCurrent!=='function')throw fail('invalid');
- const owner=ownerId.toLowerCase();
+ const owner=ownerId.toLowerCase();let pending=null;
  function guard(){let current=false;try{current=isCurrent()===true;}catch{}if(!current)throw fail('stale');}
  async function actor(){
   guard();const result=await timed(client.auth.getUser());guard();
@@ -72,25 +72,41 @@ export function createMercuryVaData({client,ownerId,isCurrent}={}){
   return action==='status'?statusDTO(result.data):action==='accounts'?accountsDTO(result.data):invoicesDTO(result.data);
  }
  return Object.freeze({
+  pendingSelection:()=>pending?Object.freeze({...pending}):null,
   status:()=>read('status'),
   accounts:({cursor=null}={})=>read('accounts',cursor),
   invoices:({cursor=null}={})=>read('invoices',cursor),
   async configuration(){
    await actor();const result=await timed(client.rpc('unara_v1_mercury_va_context',{}));
-   guard();if(result?.error)throw fail('denied');await actor();guard();return configDTO(result.data,owner);
+   guard();if(result?.error)throw fail('denied');await actor();guard();const current=configDTO(result.data,owner);
+   // A monotonic revision advancement proves a late CAS against the older
+   // revision cannot subsequently commit. The old revision alone proves nothing.
+   if(pending&&current.configuration.revision>pending.expectedRevision)pending=null;
+   return current;
   },
   // This saves only the owner's selected account UUID in UNARA.
   // Mercury ownership and readiness are verified separately by status().
   async setRevenueAccount({accountId,expectedRevision}={}){
    if(!id(accountId)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=2_147_483_647)throw fail('invalid');
-   await actor();let sent=false;
+   if(pending)throw fail('pending');
+   await actor();if(pending)throw fail('pending');let sent=false;
+   const intent={accountId:accountId.toLowerCase(),expectedRevision};
    try{
-    guard();sent=true;
-    const result=await timed(client.rpc('unara_v1_mercury_va_account_set',{p_account_id:accountId.toLowerCase(),p_expected_revision:expectedRevision}));
+    guard();pending=intent;sent=true;
+    const operation=Promise.resolve(client.rpc('unara_v1_mercury_va_account_set',{p_account_id:intent.accountId,p_expected_revision:expectedRevision}));
+    Promise.resolve(operation).then(result=>{
+     if(pending!==intent)return;
+     // Only a successful exact receipt or a definitive SQL transaction rejection
+     // settles an ambiguous request. A network error leaves the intent pending.
+     if(['42501','22023','40001'].includes(result?.error?.code)){pending=null;return;}
+     if(result?.error)return;
+     try{const receipt=configDTO(result.data,owner);if(receipt.can_manage&&receipt.configuration.account_id===intent.accountId&&receipt.configuration.revision===expectedRevision+1&&receipt.configuration.owner_attested)pending=null;}catch{}
+    },()=>{});
+    const result=await timed(operation);
     guard();if(result?.error)throw fail('unconfirmed');await actor();guard();
     const saved=configDTO(result.data,owner);
     if(!saved.can_manage||saved.configuration.account_id!==accountId.toLowerCase()||saved.configuration.revision!==expectedRevision+1||!saved.configuration.owner_attested)throw fail('unconfirmed');
-    return saved;
+    if(pending===intent)pending=null;return saved;
    }catch(error){if(sent)throw fail('unconfirmed');throw error;}
   }
  });
