@@ -185,7 +185,7 @@ export function renderTeamWorkspaceV2({
   if(!plan)return box;
   const key=teamRoleDraftKey(plan),preview=object(editor?.preview)?editor.preview:null;
   const previewMatches=Boolean(preview?.status==='ready'&&(preview.profileId??null)===(plan.profileId??null)&&preview.expectedRevision===plan.expectedRevision&&preview.draftKey===key),matching=previewMatches&&preview.canSave===true;
-  const valid=Boolean(text(plan.label)&&text(plan.level)&&levels.some(level=>level.key===plan.level)&&plan.allowedFirms.length&&plan.allowedFirms.every(firm=>companyMap.has(firm)));
+  const valid=Boolean(text(plan.label)&&text(plan.label).length<=80&&text(plan.description).length<=500&&text(plan.level)&&levels.some(level=>level.key===plan.level)&&plan.allowedFirms.length&&plan.allowedFirms.every(firm=>companyMap.has(firm)));
   if(stale)box.append(el('p',{class:'tw2-warning',text:'This role changed after editing started. Discard this draft and review it again.'}));
   box.append(button('Preview affected assignments','tw2-preview-'+kind,()=>{if(canEdit&&valid&&typeof onPreviewProfile==='function')onPreviewProfile({...plan,draftKey:key});},{disabled:!canEdit||!valid||typeof onPreviewProfile!=='function'}));
   if(preview?.status==='loading')box.append(el('p',{class:'sp-help',role:'status',text:'Loading the preview…'}));
@@ -251,8 +251,8 @@ export function renderTeamWorkspaceV2({
     button('Archive','tw2-archive-open',()=>remember({archiveConfirmId:selected.id}),{disabled:locked||selected.canArchive!==true||typeof onArchiveProfile!=='function'})));
    if(current.roleDraft&&plan){
     const canWrite=!locked&&(plan.profileId?selected?.canEdit===true:actor.canCreateProfile===true);
-    const label=el('input',{type:'text',maxLength:100,'aria-label':'Role name','data-settings-field':'tw2-role-name',disabled:!canWrite});label.value=plan.label||'';
-    const description=el('textarea',{maxLength:1000,rows:3,'aria-label':'Role description','data-settings-field':'tw2-role-description',disabled:!canWrite});description.value=plan.description||'';
+    const label=el('input',{type:'text',maxLength:80,'aria-label':'Role name','data-settings-field':'tw2-role-name',disabled:!canWrite});label.value=plan.label||'';
+    const description=el('textarea',{maxLength:500,rows:3,'aria-label':'Role description','data-settings-field':'tw2-role-description',disabled:!canWrite});description.value=plan.description||'';
     const level=el('select',{'aria-label':'Company role level','data-settings-field':'tw2-role-level',disabled:!canWrite});level.append(el('option',{value:'',text:'Select a level'}),...levels.map(item=>el('option',{value:item.key,text:item.label})));level.value=plan.level||'';
     const update=patch=>remember({roleDraft:{...rolePlan(),...patch}});
     label.addEventListener('input',()=>update({label:label.value}));description.addEventListener('input',()=>update({description:description.value}));level.addEventListener('change',()=>{const plan=rolePlan();const patch={level:level.value};if(level.value==='no_access'){const keys=unique([...permissions(plan.permissions).map(item=>item.key),...rows(snapshot.permissionEditor?.rows).map(item=>item.key)]);patch.permissions=keys.map(key=>({key,allowed:false}));}update(patch);});
