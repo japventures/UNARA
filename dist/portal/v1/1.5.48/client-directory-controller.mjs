@@ -1,3 +1,4 @@
+import {contactDetailsComplete} from '../1.5.47/contact-fields.mjs';
 import {renderClientDirectory} from './client-directory.mjs';
 import {createClientDirectoryData,normalizeDirectoryInput,normalizeDirectoryLink,directoryInputMatches} from './client-directory-data.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,MAX=2147483646;
@@ -104,7 +105,8 @@ export function createClientDirectoryController({client,storage,getContext,onCha
   let values;try{values=normalizeDirectoryLink(input);}catch(error){message=error.message;notify();return;}
   const person=snapshot?.people.find(row=>row.id===values.personId);
   if(!person||person.revision!==values.expectedPersonRevision||values.clientId!==view.selectedClientId||!snapshot.clients.some(row=>row.id===values.clientId)){message='La persona o el cliente cambió. Actualiza antes de vincular.';notify();return;}
-  if(snapshot.contacts.some(row=>row.person_id===values.personId&&row.client_id===values.clientId)){message='Esta persona ya está vinculada al cliente.';notify();return;}
+  if(!contactDetailsComplete(person)){message='Completa el correo y el celular de la persona antes de vincularla.';notify();return;}
+   if(snapshot.contacts.some(row=>row.person_id===values.personId&&row.client_id===values.clientId)){message='Esta persona ya está vinculada al cliente.';notify();return;}
   const intent={version:1,owner:entry.owner,requestId:crypto.randomUUID(),type:'contact_link',id:crypto.randomUUID(),expectedRevision:0,clientId:values.clientId,personId:values.personId,personRevision:values.expectedPersonRevision,input:Object.freeze({person_id:values.personId,client_id:values.clientId,role_label:values.role_label})};
   try{journal(intent);}catch(error){storageFault=true;message=error.message;notify();return;}void perform(intent);
  }

@@ -1,3 +1,4 @@
+import {contactRoleChoices,normalizeContactRole,contactDetailsComplete} from '../1.5.47/contact-fields.mjs';
 import {renderClientPhone,phoneDraftValues} from '../1.5.47/phone-input.mjs';
 import {normalizeDirectoryInput} from './client-directory-data.mjs';
 // Authorized snapshots only. No queries, identities, account grants or signing actions.
@@ -62,7 +63,7 @@ export function renderClientDirectory({document,status='idle',clients=[],contact
   const section=el('form',{class:'ucd-card ucd-link-form'});section.noValidate=true;
   const search=el('input',{id:prefix+'-link-search',type:'search',placeholder:'Name, email or phone',disabled:!enabled,autocomplete:'off'});
   const choice=el('select',{id:prefix+'-link-person',disabled:!enabled||!available.length});
-  const role=el('input',{id:prefix+'-link-role',type:'text',value:text(draft.role_label),maxLength:120,disabled:!enabled});
+  const role=el('select',{id:prefix+'-link-role',disabled:!enabled},contactRoleChoices().map(([value,label])=>el('option',{value,text:label})));role.value=text(draft.role_label);
   const details=el('div',{class:'ucd-link-summary','aria-live':'polite'}),count=el('p',{class:'ucd-muted','aria-live':'polite'}),feedback=el('p',{class:'ucd-message',role:'alert',hidden:true});
   const save=el('button',{type:'submit',class:'ucd-primary',text:'Link contact',disabled:true});save.setAttribute('data-client-directory-action','save-link');
   const chosen=()=>available.find(p=>p.id===chosenId)||null;
@@ -71,7 +72,8 @@ export function renderClientDirectory({document,status='idle',clients=[],contact
    const person=chosen();
    if(person){details.replaceChildren(el('strong',{text:label(person)}),el('span',{text:value(person.email)}),el('span',{text:value(person.phone)}),el('small',{class:'ucd-muted',text:linkedClientNames(person.id).length?'Linked clients: '+linkedClientNames(person.id).join(' · '):'No clients linked yet'}));}
    else details.replaceChildren(el('span',{class:'ucd-muted',text:'Select the person to link.'}));
-   save.disabled=!enabled||!person||submitted;
+   if(person&&!contactDetailsComplete(person))details.append(el('p',{class:'ucd-message',role:'note',text:'Completa el correo y el celular de esta persona antes de vincularla.'}));
+   save.disabled=!enabled||!person||!contactDetailsComplete(person)||submitted;
   }
   function filter(){
    const terms=fold(search.value).split(/\s+/).filter(Boolean),matches=available.filter(p=>terms.every(t=>fold([label(p),p.email,p.phone].join(' ')).includes(t)));
@@ -81,12 +83,12 @@ export function renderClientDirectory({document,status='idle',clients=[],contact
   }
   search.addEventListener('input',filter);
   choice.addEventListener('change',()=>{if(!enabled)return;chosenId=available.some(p=>p.id===choice.value)?choice.value:null;remember();update();});
-  role.addEventListener('input',remember);
+  role.addEventListener('change',remember);
   for(const node of [search,choice,role])node.addEventListener('keydown',event=>{if(event.key==='Enter')event.preventDefault();});
   section.append(el('h2',{text:'Link existing contact'}),el('p',{class:'ucd-muted',text:'Vincula una persona ya registrada a '+label(selected)+'. El nombre, email y celular pertenecen a la persona; el cargo o relación corresponde a este cliente.'}),el('div',{class:'ucd-fields'},el('label',{htmlFor:search.id},el('span',{text:'Search contact persons'}),search),el('label',{htmlFor:choice.id},el('span',{text:'Existing contact person'}),choice)),count,details,el('label',{class:'ucd-link-role',htmlFor:role.id},el('span',{text:'Role / relationship for this client · optional'}),role),feedback,el('p',{class:'ucd-muted',text:'Este vínculo no concede acceso al portal, no asigna proyectos y no designa firmantes.'}),el('div',{class:'ucd-actions'},button('Cancel',cancelLink,{key:'cancel-link'}),save));
   section.addEventListener('submit',async event=>{
    event.preventDefault();const person=chosen();if(save.disabled||submitted||!enabled||!person)return;
-   const roleLabel=role.value.trim();if(roleLabel.length>120||/[\u0000-\u001f\u007f]/.test(role.value)){feedback.textContent='Revisa el cargo o relación.';feedback.hidden=false;role.focus();return;}
+   let roleLabel;try{roleLabel=normalizeContactRole(role.value);if(!contactDetailsComplete(person))throw Error('Completa el correo y el celular antes de vincular.');}catch(error){feedback.textContent=error.message;feedback.hidden=false;return;}
    submitted=true;save.disabled=true;try{await onLinkContact({personId:person.id,clientId:selected.id,expectedPersonRevision:person.revision,role_label:roleLabel});}catch(error){feedback.textContent=error.message||'No se pudo confirmar el vínculo.';feedback.hidden=false;submitted=false;if(root.isConnected)update();}
   });
   if(!available.length)section.append(empty('No hay personas disponibles que no estén ya vinculadas a este cliente.'));
@@ -99,13 +101,13 @@ export function renderClientDirectory({document,status='idle',clients=[],contact
   const form=el('form',{class:'ucd-card ucd-form'});form.noValidate=true;
   const feedback=el('p',{role:'alert',class:'ucd-message',hidden:true}),fields=el('div',{class:'ucd-fields'});
   function remember(){feedback.hidden=true;onDraft?.({...working});}
-  function field(key,title,{type='text',max=240,required=false,choices}={}){const uid=prefix+'-'+key,n=choices?el('select',{id:uid,disabled:locked||stale},choices.map(([v,l])=>el('option',{value:v,text:l}))):el('input',{id:uid,type,maxLength:max,required,disabled:locked||stale});n.value=working[key];n.setAttribute('data-client-directory-field',key);for(const event of ['input','change'])n.addEventListener(event,()=>{if(locked||stale)return;working[key]=n.value;remember();});return el('label',{htmlFor:uid},el('span',{text:title}),n);}
+  function field(key,title,{type='text',max=240,required=false,choices}={}){const uid=prefix+'-'+key,n=choices?el('select',{id:uid,disabled:locked||stale},choices.map(([v,l,disabled])=>el('option',{value:v,text:l,disabled:disabled===true}))):el('input',{id:uid,type,maxLength:max,required,disabled:locked||stale});n.required=required;n.setAttribute('aria-required',required?'true':'false');n.value=working[key];n.setAttribute('data-client-directory-field',key);for(const event of ['input','change'])n.addEventListener(event,()=>{if(locked||stale)return;working[key]=n.value;remember();});return el('label',{htmlFor:uid},el('span',{text:title}),n);}
   form.append(el('h2',{text:isClient?'Edit client details':'Edit contact person'}),el('p',{class:'ucd-muted',text:isClient?'Actualiza los datos de la persona o entidad contratante.':'Edita el vínculo de esta persona con '+label(selected)+'. El cliente vinculado no cambia.'}));
   if(!isClient){const n=sharedCount(editingRow.person_id);form.append(el('p',{class:'ucd-shared-notice',role:'note',text:(n?'Nombre, email y celular se actualizan para '+String(n)+' cliente(s) vinculados a esta persona.':'Nombre, email y celular son datos compartidos de la persona.')+' Role / relationship sólo se actualiza para este cliente.'}));}
   if(stale)form.append(el('p',{class:'ucd-message',role:'alert',text:'La revisión cambió. Descarta el borrador y recupera el registro vigente antes de guardar.'}));
   if(isClient)fields.append(field('kind','Client type',{choices:Object.entries(types),required:true}));
-  fields.append(field('display_name',isClient?'Full name / Entity name *':'Full name *',{required:true}),field('email',isClient?'Email *':'Email · optional',{type:'email',max:254,required:isClient}),renderClientPhone({document,prefix:prefix+'-phone',target:working,required:isClient,disabled:locked||stale,onDraft:remember}));
-  fields.append(isClient?field('address','Address · optional',{max:500}):field('role_label','Role / relationship · optional',{max:120}));
+  fields.append(field('display_name',isClient?'Full name / Entity name *':'Full name *',{required:true}),field('email','Email *',{type:'email',max:254,required:true}),renderClientPhone({document,prefix:prefix+'-phone',target:working,required:true,disabled:locked||stale,onDraft:remember}));
+  fields.append(isClient?field('address','Address · optional',{max:500}):field('role_label','Role / relationship · optional',{choices:contactRoleChoices(editingRow.role_label)}));
   const save=el('button',{type:'submit',class:'ucd-primary',text:'Save changes',disabled:!canSave});save.setAttribute('data-client-directory-action','save-edit');
   form.addEventListener('submit',async event=>{event.preventDefault();if(!canSave||save.disabled)return;try{saveValues(edit.type,working,editingRow);save.disabled=true;await onSave({type:edit.type,id:edit.id,expectedRevision:edit.expectedRevision,values:{...working}});}catch(error){feedback.textContent=error.message||'Revisa los datos.';feedback.hidden=false;if(root.isConnected&&canSave)save.disabled=false;}});
   form.append(fields,feedback,el('div',{class:'ucd-actions'},button('Cancel',onCancel,{key:'cancel-edit'}),save));root.append(form);return root;

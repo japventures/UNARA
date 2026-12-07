@@ -1,4 +1,5 @@
 import {phoneDraftValues,normalizeClientPhone} from '../1.5.47/phone-input.mjs';
+import {normalizeContactFields,normalizeContactRole} from '../1.5.47/contact-fields.mjs';
 // Ordinary authenticated transport. Only the server grants directory access.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,MAX=2147483646;
 const id=v=>typeof v==='string'&&UUID.test(v),object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v),exact=(v,keys)=>object(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -10,15 +11,15 @@ function ensure(ok){if(!ok)throw error('read','La respuesta del directorio no pu
 function clean(v,max,label,required=false){const value=typeof v==='string'?v.trim():'';if(!string(v,max,required))throw error('invalid','Revisa '+label+'.',{confirmed:true});return value;}
 export function normalizeDirectoryInput(type,input,initial=null){
  if(!['client','contact'].includes(type)||!object(input))throw error('invalid','Selecciona un registro válido.',{confirmed:true});
- const client=type==='client',sameEmail=Boolean(initial&&input.email===initial.email);let email=clean(input.email,sameEmail?320:254,'el correo',client);if(sameEmail)email=initial.email;
+ const checkedName=clean(input.display_name,240,'el nombre',true),display_name=initial&&input.display_name===initial.display_name?initial.display_name:checkedName;
+ if(type==='contact')return {display_name,...normalizeContactFields(input,{initial})};
+ const sameEmail=Boolean(initial&&input.email===initial.email);let email=clean(input.email,sameEmail?320:254,'el correo',true);if(sameEmail)email=initial.email;
  if(email&&!sameEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw error('invalid','Escribe un correo válido.',{confirmed:true});
- const currentPhone=phoneDraftValues(input),previous=initial?phoneDraftValues(initial):null;
- const unchanged=previous&&Object.keys(previous).every(k=>previous[k]===currentPhone[k]);
- let phone=unchanged?initial.phone:normalizeClientPhone(input,{required:client});
- const checkedPhone=clean(phone,unchanged?80:40,'el celular',client);phone=unchanged?initial.phone:checkedPhone;
- const checkedName=clean(input.display_name,240,'el nombre',true),common={display_name:initial&&input.display_name===initial.display_name?initial.display_name:checkedName,email,phone};
- if(client){if(!['individual','business'].includes(input.kind))throw error('invalid','Selecciona Individual o Business entity.',{confirmed:true});return {...common,kind:input.kind,address:initial&&input.address===initial.address?(clean(input.address,2000,'la dirección'),initial.address):clean(input.address,500,'la dirección')};}
- return {...common,role_label:initial&&input.role_label===initial.role_label?(clean(input.role_label,240,'el cargo o relación'),initial.role_label):clean(input.role_label,120,'el cargo o relación')};
+ const currentPhone=phoneDraftValues(input),previous=initial?phoneDraftValues(initial):null,unchanged=previous&&Object.keys(previous).every(k=>previous[k]===currentPhone[k]);
+ let phone=unchanged?initial.phone:normalizeClientPhone(input,{required:true});
+ const checkedPhone=clean(phone,unchanged?80:40,'el celular',true);phone=unchanged?initial.phone:checkedPhone;
+ if(!['individual','business'].includes(input.kind))throw error('invalid','Selecciona Individual o Business entity.',{confirmed:true});
+ return {display_name,email,phone,kind:input.kind,address:initial&&input.address===initial.address?(clean(input.address,2000,'la dirección'),initial.address):clean(input.address,500,'la dirección')};
 }
 export function directoryInputMatches(type,row,input){return Object.hasOwn(fields,type)&&row&&fields[type].every(key=>(row[key]??'')===input[key]);}
 function row(type,v){
@@ -32,7 +33,7 @@ function rows(type,raw){ensure(Array.isArray(raw)&&raw.length<=20000);const seen
 function person(v){ensure(exact(v,['id','display_name','email','phone','revision'])&&id(v.id)&&revision(v.revision)&&string(v.display_name,240,true)&&string(v.email,320)&&string(v.phone,80));return Object.freeze({...v});}
 export function normalizeDirectoryLink(value){
  if(!object(value)||!id(value.personId)||!id(value.clientId)||!revision(value.expectedPersonRevision)||value.expectedPersonRevision>=MAX)throw error('invalid','Selecciona una persona vigente y un cliente.',{confirmed:true});
- return Object.freeze({personId:value.personId,clientId:value.clientId,expectedPersonRevision:value.expectedPersonRevision,role_label:clean(value.role_label,120,'el cargo o relación')});
+ return Object.freeze({personId:value.personId,clientId:value.clientId,expectedPersonRevision:value.expectedPersonRevision,role_label:normalizeContactRole(value.role_label??'')});
 }
 export function decodeDirectory(raw){
  ensure(exact(raw,['schema_version','clients','contacts','people','server_now'])&&raw.schema_version===1&&typeof raw.server_now==='string'&&Number.isFinite(Date.parse(raw.server_now)));

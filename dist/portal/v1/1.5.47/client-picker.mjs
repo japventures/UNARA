@@ -1,4 +1,5 @@
 import {renderClientPhone,normalizeClientPhone} from './phone-input.mjs';
+import {contactRoleChoices,normalizeContactRole} from './contact-fields.mjs';
 /** Authorized snapshot picker. Explicit callbacks only; no database, Auth,
  * invitation, or nested form. Mount safely inside the project form. */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -93,9 +94,9 @@ export function renderClientPicker({document,clients=[],contacts=[],value={},bus
   if(blocked())return;let payload;
   try{
    const fields=kind==='client'?clientDraft:contactDraft;
-   payload={display_name:clean(fields.display_name,'el nombre',240,{required:true}),email:clean(fields.email,'el correo',254,{email:true,required:kind==='client'}),phone:normalizeClientPhone(fields,{required:kind==='client'})};
+   payload={display_name:clean(fields.display_name,'el nombre',240,{required:true}),email:clean(fields.email,'el correo',254,{email:true,required:true}),phone:normalizeClientPhone(fields,{required:true})};
    if(kind==='client'){if(!['individual','business'].includes(fields.kind))throw Error('Selecciona el tipo de cliente.');payload.kind=fields.kind;payload.address=clean(fields.address,'la dirección',500);}
-   else{if(!knownClients.has(selected.client_id)||!active(knownClients.get(selected.client_id)))throw Error('Selecciona un cliente activo antes de crear su contacto.');payload.role_label=clean(fields.role_label,'el cargo o relación',120);}
+   else{if(!knownClients.has(selected.client_id)||!active(knownClients.get(selected.client_id)))throw Error('Selecciona un cliente activo antes de crear su contacto.');payload.role_label=normalizeContactRole(fields.role_label);}
   }catch(error){report(error.message);return;}
   if(kind==='client'&&typeof onCreateClient!=='function'||kind==='contact'&&typeof onCreateContact!=='function')return;
   remember();saving=true;root.setAttribute('aria-busy','true');clearFeedback();renderBody();
@@ -110,8 +111,9 @@ export function renderClientPicker({document,clients=[],contacts=[],value={},bus
   const grid=el('div',{class:'cp-fields'});
   if(isClient)grid.append(field(target,'kind','Client type',{options:[['individual','Individual'],['business','Business entity']]}));
   grid.append(field(target,'display_name',isClient?'Full name / Entity name *':'Full name *',{required:true}));
-  grid.append(field(target,'email',isClient?'Email *':'Email · optional',{type:'email',max:254,required:isClient}),renderClientPhone({document,prefix:prefix+'-'+kind+'-phone',target,required:isClient,disabled:blocked(),onDraft:()=>{clearFeedback();remember();}}));
-  if(isClient)grid.append(field(target,'address','Address · optional',{max:500}));else grid.append(field(target,'role_label','Role / relationship · optional',{max:120}));
+  grid.append(field(target,'email','Email *',{type:'email',max:254,required:true}),renderClientPhone({document,prefix:prefix+'-'+kind+'-phone',target,required:true,disabled:blocked(),onDraft:()=>{clearFeedback();remember();}}));
+  if(isClient)grid.append(field(target,'address','Address · optional',{max:500}));else grid.append(field(target,'role_label','Role / relationship · optional',{options:contactRoleChoices()}));
+  if(!isClient)section.append(el('p',{class:'cp-muted',text:'El rol describe la relación con el cliente. Los permisos del portal se asignan por separado en Team.'}));
   section.append(grid,el('div',{class:'cp-actions'},button('Cancelar',()=>{if(creationOnly&&typeof onCancelCreate==='function')onCancelCreate();else setMode('select');}),button(isClient?'Guardar cliente':'Guardar contacto',()=>{void create(kind);},{className:'cp-primary'})));return section;
  }
  function renderBody(){
