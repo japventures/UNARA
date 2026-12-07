@@ -1,0 +1,7 @@
+{
+  "version": "1.5.52",
+  "base": "99002e2c41aed64fcaced83803c44e1185ba3b38",
+  "scope": "Add project-first company navigation and a read-only Overview to the existing scoped team portal, temporarily hiding Casa Norte consistently from presentation.",
+  "preserved": "All underlying effective memberships, permissions and workspace readers are unchanged; the temporary company presentation filter does not change grants or data. Task UUID/CAS journal and Super Admin boundary remain unchanged.",
+  "validation": "Module-body syntax and independent static scope review. No real-user sessions, database, provider or production actions."
+}
