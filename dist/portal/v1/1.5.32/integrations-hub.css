@@ -1,0 +1,35 @@
+/* Integration navigation only. Connection controls in the Mercury slot retain their own styles. */
+.ih-hub{max-width:1160px;font-size:13px}
+.ih-hub .ih-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:20px}
+.ih-hub .ih-heading h1{font-size:25px;line-height:1.2;margin:0 0 5px}
+.ih-hub .ih-heading p{margin:0}
+.ih-hub .ih-heading>button{flex:none}
+.ih-hub button{min-height:35px;padding:7px 12px;font-size:12px;line-height:1.3}
+.ih-hub .sp-help{font-size:12px;line-height:1.55}
+.ih-hub .ih-section{margin:0 0 24px}
+.ih-hub .ih-section-heading{margin-bottom:10px}
+.ih-hub .ih-section-heading h2{font-size:15px;margin:0 0 3px}
+.ih-hub .ih-section-heading p{margin:0;color:var(--sp-muted,#60787c)}
+.ih-hub .ih-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ih-hub .sp-card.ih-provider-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:0;padding:16px;border-radius:10px;min-width:0}
+.ih-hub .ih-provider-heading{display:flex;align-items:center;gap:10px}
+.ih-hub .ih-provider-heading h2,.ih-hub .ih-provider-heading h3{font-size:16px;line-height:1.3;margin:0}
+.ih-hub .ih-provider-mark{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:9px;background:#eaf0ee;color:var(--sp-accent,#286153);font-weight:700;font-size:14px;letter-spacing:.02em}
+.ih-hub .ih-provider-card>.sp-help{margin:0;flex:1}
+.ih-hub .ih-provider-card>button{margin-top:2px}
+.ih-hub .ih-detail-toolbar{margin:0 0 12px}
+.ih-hub .sp-card.ih-detail{margin:0;padding:18px;border-radius:10px;min-width:0}
+.ih-hub .ih-detail>.ih-provider-heading{margin-bottom:16px}
+.ih-hub .ih-detail>.sp-status{font-size:12px;margin:0 0 14px}
+.ih-hub .ih-detail>.sp-help{margin:0 0 12px;max-width:800px}
+.ih-hub .ih-detail-copy{font-size:14px;line-height:1.65;max-width:800px;margin:0 0 12px;color:var(--sp-ink,#193b40)}
+.ih-hub .ih-doc-links{display:flex;gap:10px 20px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--sp-border,#d8e4e4)}
+.ih-hub .ih-doc-links a{font-size:12px;line-height:1.5;color:var(--sp-accent,#286153);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.ih-hub .ih-company-field{display:grid;gap:5px;max-width:440px;margin:14px 0}
+.ih-hub .ih-company-field>span{font-size:12px;font-weight:700}
+.ih-hub .ih-company-field select{min-height:38px;padding:8px 10px;font-size:13px;width:100%}
+.ih-hub .ih-selection-empty{font-size:13px;line-height:1.6;color:var(--sp-muted,#60787c);padding:18px 0 4px;margin:0}
+.ih-hub .ih-mercury-slot{margin-top:18px}
+.ih-hub .ih-mercury-slot>.sp-card{margin:0}
+.ih-hub button:focus-visible,.ih-hub select:focus-visible,.ih-hub a:focus-visible{outline:2px solid #32777c;outline-offset:3px}
+@media(max-width:680px){.ih-hub .ih-provider-grid{grid-template-columns:1fr}.ih-hub .ih-heading{gap:10px}.ih-hub .ih-heading h1{font-size:23px}.ih-hub .ih-heading>button{max-width:145px}.ih-hub .sp-card.ih-detail{padding:14px}.ih-hub .ih-doc-links{flex-direction:column;gap:10px}}
