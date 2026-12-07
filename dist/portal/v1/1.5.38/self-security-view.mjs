@@ -33,7 +33,7 @@ function safeQrSource(value,document){
 }
 export function renderSelfSecurity({
  document,snapshot=null,status='idle',busy=false,blocked=false,message='',error=false,
- enrollment=null,passwordState={},onRefresh,onClose,onChangePassword,onRequestNonce,onBeginEnrollment,onVerifyEnrollment,onCancelEnrollment
+ enrollment=null,passwordState={},pendingResolution=null,onRefresh,onClose,onChangePassword,onRequestNonce,onBeginEnrollment,onVerifyEnrollment,onCancelEnrollment,onResolvePending
 }={}){
  if(!document?.createElement)throw new TypeError('Falta el documento de Seguridad.');
  const el=(tag,props={},...children)=>{
@@ -56,7 +56,7 @@ export function renderSelfSecurity({
  const pendingEnrollment=Boolean(factorId)&&!alreadyVerified;
  const locked=busy||blocked||!ready;
  const password=object(passwordState)?passwordState:{},requiresNonce=password.requiresNonce===true,requiresCurrentPassword=password.requiresCurrentPassword===true;
- let newWriteStarted=false,verifyStarted=false,nonceStarted=false,cancelStarted=false;
+ let newWriteStarted=false,verifyStarted=false,nonceStarted=false,cancelStarted=false,resolutionStarted=false;
  const root=el('section',{class:'unara-settings-panel ss-security','aria-label':'Seguridad personal','aria-busy':String(busy||status==='loading')});
  const button=(label,key,callback,disabled=false,primary=false)=>{
   const node=el('button',{type:'button',class:primary?'sp-primary':'sp-secondary',text:label,disabled:disabled||typeof callback!=='function','data-settings-action':key});
@@ -72,6 +72,34 @@ export function renderSelfSecurity({
  root.append(summary);
  if(text(message))root.append(el('p',{class:'sp-status'+(error?' is-error':''),role:error?'alert':'status',text:text(message)}));
  if(blocked)root.append(el('p',{class:'sp-status',role:'status',text:'Hay una operación pendiente de confirmar. Actualiza para consultar su estado antes de iniciar otro cambio.'}));
+ const resolution=object(pendingResolution)&&['nonce','password'].includes(pendingResolution.kind)?pendingResolution:null;
+ if(resolution){
+  const kind=resolution.kind,canResolve=ready&&!busy&&resolution.canResolve===true&&typeof onResolvePending==='function';
+  const panel=el('section',{class:'sp-card ss-card ss-resolution','aria-label':'Revisar referencia pendiente'});
+  panel.append(el('h2',{text:kind==='nonce'?'Código de correo pendiente':'Cambio de contraseña sin confirmar'}));
+  if(kind==='nonce')panel.append(el('p',{class:'sp-help',text:'Si ya recibiste el código, puedes continuar con él. Esta acción no reenvía ningún correo.'}));
+  else panel.append(el('p',{class:'sp-help',text:canResolve
+   ?'Puedes descartar la referencia después de revisar tu acceso. Esto no confirma el cambio anterior de contraseña ni repite aquella solicitud.'
+   :'Cierra sesión e inicia nuevamente con tu contraseña y un autenticador para revisar tu acceso antes de descartar esta referencia.'}));
+  const confirmation=el('div',{class:'ss-nonce',role:'group','aria-label':'Confirmar resolución de la referencia pendiente',hidden:true}),resolutionFeedback=el('p',{class:'ss-feedback',role:'alert',hidden:true});
+  confirmation.append(el('strong',{text:kind==='nonce'?'¿Continuar con el código que ya recibiste?':'¿Descartar la referencia pendiente?'}),
+   el('p',{class:'sp-help',text:kind==='nonce'
+    ?'Continuar permite ingresar el código que ya recibiste. No se enviará otro correo.'
+    :'Esta acción sólo descarta la referencia pendiente. No confirma el cambio anterior de contraseña ni repite aquella solicitud.'}));
+  const confirmResolution=button(kind==='nonce'?'Confirmar, continuar sin reenviar':'Confirmar, descartar referencia','self-security-resolve-confirm-'+kind,()=>{
+   if(!canResolve||resolutionStarted)return;
+   resolutionStarted=true;
+   for(const node of panel.querySelectorAll('[data-self-security-resolution]'))node.disabled=true;
+   try{const result=onResolvePending({kind});if(result&&typeof result.catch==='function')result.catch(()=>{resolutionFeedback.textContent='No se pudo actualizar la referencia. Actualiza la configuración antes de continuar.';resolutionFeedback.hidden=false;});}
+   catch{resolutionFeedback.textContent='No se pudo actualizar la referencia. Actualiza la configuración antes de continuar.';resolutionFeedback.hidden=false;}
+  },!canResolve);
+  confirmResolution.setAttribute('data-self-security-resolution','true');
+  const keep=button('Volver','self-security-resolve-keep-'+kind,()=>{if(!resolutionStarted)confirmation.hidden=true;},busy);keep.setAttribute('data-self-security-resolution','true');
+  confirmation.append(el('div',{class:'ss-fields'},confirmResolution,keep));
+  const open=button(kind==='nonce'?'Ya recibí el código, continuar':'He revisado mi acceso, descartar referencia','self-security-resolve-open-'+kind,()=>{if(canResolve&&!resolutionStarted)confirmation.hidden=false;},!canResolve);
+  open.setAttribute('data-self-security-resolution','true');
+  panel.append(open,confirmation,resolutionFeedback);root.append(panel);
+ }
  const name=(factor,index)=>text(factor.friendlyName)||'Autenticador '+(index+1);
  const codeField=(label,key)=>{
   const input=el('input',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'6',pattern:'[0-9]{6}','aria-label':label,'data-settings-field':key});
