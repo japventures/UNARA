@@ -1,0 +1,6 @@
+{
+  "version": "1.5.44",
+  "base": "94c399cd42a6931b1824c4afe1c944cf583e185f",
+  "scope": "Remove an empty dependency hint from independent catalog tasks.",
+  "preserved": "Task dependency behavior, existing services, permissions and account security."
+}
