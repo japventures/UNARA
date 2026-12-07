@@ -1480,7 +1480,8 @@ async function registrationWrite(flow,operation){
  let acknowledged=false;
  try{
   await operation();acknowledged=true;if(!current())return;
-  if(await reload(write.ticket)!==true||!current())return;
+  const loaded=await reload(write.ticket);if(!current())return;
+  if(loaded!==true){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='El servidor recibió la operación, pero falta confirmar el resultado. Actualiza la consulta antes de continuar.';return;}
   reconcileClientRegistration(flow);
   if(flow.request||flow.contactRequest||flow.assignment){flow.uncertain=true;flow.message='El guardado fue recibido, pero falta confirmar sus datos. Actualiza la consulta antes de continuar.';}
  }catch(error){
@@ -1519,7 +1520,9 @@ async function refreshClientRegistration(flow){
  if(authChecking||busy||profileSaving||!registrationCurrent(flow))return;
  const write={flow,owner:flow.owner,ticket:epoch};clientRegistrationWriteOwner=write;busy=true;flow.message='Actualizando la consulta…';render();
  try{
-  if(await reload(write.ticket)!==true||clientRegistrationWriteOwner!==write||write.ticket!==epoch||!registrationCurrent(flow))return;
+  const loaded=await reload(write.ticket);
+  if(clientRegistrationWriteOwner!==write||write.ticket!==epoch||!registrationCurrent(flow))return;
+  if(loaded!==true){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='No se pudo actualizar la consulta. Los datos del guardado pendiente se conservaron.';return;}
   reconcileClientRegistration(flow);
   if(flow.request||flow.contactRequest||flow.assignment){flow.uncertain=true;flow.message='El guardado sigue sin confirmarse. Puedes reintentar explícitamente la misma operación.';}
   else if(flow.phase!=='assigned')flow.message='Consulta actualizada.';
