@@ -1,0 +1,20 @@
+{
+  "version": "1.5.36",
+  "base": "e91390e58080bec9dd7de482c90194a5a1ed6b0d",
+  "status": "draft-awaiting-backend-configuration-and-release-review",
+  "scope": "Users, Teams, Roles, Access and permissions; custom company role profiles; authoritative company access and No access shell.",
+  "backendRequired": [
+    "team-v2-core",
+    "team-v2-scope-guards",
+    "team-v2-invite-activation-compatibility",
+    "team-security"
+  ],
+  "credentials": "No browser provider credentials or Admin password entry.",
+  "focusContinuity": "Approved1.5.31 same-session continuity with canonicalv2 access fingerprint.",
+  "integrations": "Preserves1.5.33 Mercury selector and1.5.32 integrations hub.",
+  "legacyTeam67": "Not installed, not used, not merged.",
+  "sideEffectsByCandidate": "No invitations, security resets, user modifications or business writes executed.",
+  "frozenTeamCandidate": "0c7a582a44a6288d211c75d1559417505de5d53e",
+  "catalogWeeks": "Preserves production1.5.35 catalog/project-service imports and their shared duration-weeks utility.",
+  "entrypoints": "Portal bootstrap, activation and isolated recovery pages point to1.5.36; merge/publication remain with the release owner."
+}
