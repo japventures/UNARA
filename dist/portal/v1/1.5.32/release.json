@@ -1,0 +1,11 @@
+{
+  "version": "1.5.32",
+  "base": "ed9af3a5f641486b06078d18f22cf3d557a9d0ac",
+  "scope": "Enabled Integraciones hub with personal Google setup guidance and Admin company Mercury/OpenAI configuration.",
+  "googleTransport": false,
+  "openaiTransport": false,
+  "mercuryTransport": "Existing VA/NR only; explicit verified reads and existing NR UNARA CAS binding.",
+  "noBackendChanges": true,
+  "focusContinuity": "Pinned approved1.5.31 Auth, scope proof, barriers and CSS.",
+  "teamPr67": "Unchanged draft; no dependency."
+}
