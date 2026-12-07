@@ -1,0 +1,50 @@
+/* Own-account security only. Enrollment data stays in the current view. */
+.ss-security{max-width:1160px;font-size:13px}
+.ss-security .ss-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.ss-security .ss-heading h1{font-size:25px;line-height:1.2;margin:0 0 5px}
+.ss-security .ss-heading p{margin:0}
+.ss-security .ss-heading>button{flex:none}
+.ss-security button{min-height:35px;padding:8px 12px;font-size:12px;line-height:1.35}
+.ss-security input,.ss-security select{width:100%;min-height:38px;padding:8px 10px;font-size:13px;line-height:1.4}
+.ss-security .sp-help{font-size:12px;line-height:1.55;color:var(--sp-muted,#61787b)}
+.ss-security .ss-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ss-security .ss-summary p{margin:0}
+.ss-security .ss-summary button{margin-left:auto;flex:none}
+.ss-security>.sp-status{margin:0 0 12px;font-size:12px}
+.ss-security .ss-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ss-security .sp-card.ss-card{margin:0;padding:18px;border-radius:11px;min-width:0}
+.ss-security h2{font-size:18px;line-height:1.35;margin:0 0 8px}
+.ss-security h3{font-size:14px;line-height:1.4;margin:0}
+.ss-security .ss-card>.sp-help{margin:0 0 14px}
+.ss-security .ss-form{display:grid;gap:13px;margin-top:14px}
+.ss-security .ss-fields{display:grid;grid-template-columns:1fr;gap:12px}
+.ss-security .sp-field{display:grid;gap:5px;margin:0;min-width:0}
+.ss-security .sp-field>span{font-size:12px;font-weight:700;color:var(--sp-ink,#193b40)}
+.ss-security .ss-proof{display:grid;gap:11px;padding:12px;border:1px solid var(--sp-border,#d8e3e3);border-radius:8px;background:#f6f9f7}
+.ss-security .ss-form>button{justify-self:start}
+.ss-security .ss-feedback{font-size:12px;line-height:1.5;color:#8f4d3e;margin:0}
+.ss-security .ss-nonce{display:grid;gap:10px;padding:12px;border:1px solid #d7c8aa;border-radius:8px;background:#fcf9f1}
+.ss-security .ss-nonce p{margin:0}
+.ss-security .ss-nonce>button{justify-self:start}
+.ss-security .ss-factor-list{list-style:none;padding:0;margin:10px 0 14px;border:1px solid var(--sp-border,#d8e3e3);border-radius:8px;overflow:hidden}
+.ss-security .ss-factor-list li{padding:10px 12px;border-bottom:1px solid var(--sp-border,#d8e3e3)}
+.ss-security .ss-factor-list li:last-child{border-bottom:0}
+.ss-security .ss-factor-list li>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.ss-security .ss-factor-list strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere;flex:1}
+.ss-security .ss-factor-list small{flex-basis:100%;font-size:11px;color:var(--sp-muted,#61787b)}
+.ss-security .ss-factor-status{display:inline-flex;align-items:center;border-radius:999px;padding:3px 7px;background:#f5f0e5;border:1px solid #e1d5bc;color:#806942;font-size:10px;font-weight:700;line-height:1.3}
+.ss-security .ss-factor-status.is-verified{background:#eaf4ee;border-color:#c4d9ce;color:#2c6250}
+.ss-security .ss-session-note{padding:10px 0;border-bottom:1px solid var(--sp-border,#d8e3e3)}
+.ss-security .ss-add-form{padding-top:2px}
+.ss-security .ss-enrollment{display:grid;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--sp-border,#d8e3e3)}
+.ss-security .ss-enrollment>.sp-help{margin:0}
+.ss-security .ss-qr{display:block;width:220px;height:220px;max-width:100%;object-fit:contain;background:#fff;border:1px solid var(--sp-border,#d8e3e3);border-radius:8px;padding:8px}
+.ss-security .ss-manual-secret{border:1px solid var(--sp-border,#d8e3e3);border-radius:7px;padding:10px 12px}
+.ss-security .ss-manual-secret summary{cursor:pointer;font-size:12px;font-weight:700}
+.ss-security .ss-manual-secret code{display:block;overflow-wrap:anywhere;word-break:break-all;white-space:normal;margin-top:10px;font-size:13px;line-height:1.7}
+.ss-security .ss-enrollment .ss-form{margin-top:0}
+.ss-security button:focus-visible,.ss-security input:focus-visible,.ss-security select:focus-visible,.ss-security summary:focus-visible{outline:2px solid #32777c;outline-offset:3px}
+@media(max-width:1000px){.ss-security .ss-cards{grid-template-columns:1fr}.ss-security .sp-card.ss-card{padding:16px}}
+@media(max-width:520px){.ss-security .ss-heading{gap:8px}.ss-security .ss-heading h1{font-size:23px}.ss-security .ss-heading>button{max-width:140px}.ss-security .ss-summary{align-items:flex-start;gap:8px}.ss-security .ss-summary p{max-width:65%}.ss-security .sp-card.ss-card{padding:13px}}
+
+.ss-security [hidden]{display:none!important}

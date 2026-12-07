@@ -1,0 +1,7 @@
+{
+  "version": "1.5.38",
+  "base": "976aa2ab8c67b1155d6f85c172f59ea343e2dc5a",
+  "scope": "Personal Security: own password change, an additional TOTP authenticator, and multi-authenticator password recovery.",
+  "noBackendChanges": true,
+  "preserved": "Team v2 1.5.37, focus continuity 1.5.31, catalog weeks 1.5.35, held recovery same-SID protocol."
+}
