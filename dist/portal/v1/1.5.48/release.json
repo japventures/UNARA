@@ -1,0 +1,7 @@
+{
+  "version": "1.5.48",
+  "base": "669a842b1332932878034f0457e2a705c51a6da7",
+  "scope": "Add a dedicated client directory, editable contracting-party and contact profiles, and linked projects.",
+  "requires": "Install and verify the private client-directory RPC package before publishing. No database changes are included in public assets.",
+  "preserved": "Roles, scoped staff privacy, client/contact ownership, signing requests and existing contracts. PR83 remains a prerequisite and is not merged by this change."
+}
