@@ -1,0 +1,9 @@
+{
+  "version": "1.5.35",
+  "base": "3c85e3dd0e0612a6c314d25f8a8b59fe2e29b5fa",
+  "scope": "Choose service duration in weeks and show exact week/day duration in the project preview.",
+  "conversion": "Selected whole weeks map to exact calendar days. Null and existing partial-week durations are preserved.",
+  "noBackendChanges": true,
+  "pendingTeamPR": 71,
+  "continuity": "Unchanged 1.5.31 authentication and focus continuity; unchanged 1.5.33 Integrations."
+}
