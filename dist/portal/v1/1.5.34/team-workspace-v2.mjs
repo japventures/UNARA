@@ -35,7 +35,7 @@ export function renderTeamWorkspaceV2({
  const users=ready?rows(snapshot.users).filter(item=>object(item)&&text(item.key)):[];
  const profileMap=new Map(profiles.map(item=>[item.id,item])),companyMap=new Map(companies.map(item=>[item.key,item]));
  const initial=object(view)?view:{};
- let current={...initial,tab:tabs.some(([key])=>key===initial.tab)?initial.tab:'users',query:typeof initial.query==='string'?initial.query:'',selectedUserKey:text(initial.selectedUserKey)||null,selectedCompanyKey:text(initial.selectedCompanyKey)||null,selectedProfileId:text(initial.selectedProfileId)||null,inviteOpen:initial.inviteOpen===true,inviteMode:initial.inviteMode==='create'?'create':'invite',inviteEmail:typeof initial.inviteEmail==='string'?initial.inviteEmail:'',assignmentDrafts:object(initial.assignmentDrafts)?structuredClone(initial.assignmentDrafts):{},roleDraft:object(initial.roleDraft)?structuredClone(initial.roleDraft):null};
+ let current={...initial,tab:tabs.some(([key])=>key===initial.tab)?initial.tab:'users',query:typeof initial.query==='string'?initial.query:'',selectedUserKey:text(initial.selectedUserKey)||null,selectedCompanyKey:text(initial.selectedCompanyKey)||null,selectedProfileId:text(initial.selectedProfileId)||null,inviteOpen:initial.inviteOpen===true,inviteEmail:typeof initial.inviteEmail==='string'?initial.inviteEmail:'',assignmentDrafts:object(initial.assignmentDrafts)?structuredClone(initial.assignmentDrafts):{},roleDraft:object(initial.roleDraft)?structuredClone(initial.roleDraft):null};
  const page=object(directory)?directory:object(snapshot?.directory)?snapshot.directory:{},id='tw2-'+(++sequence);
  let submitted=false;
  const locked=busy||writeBlocked||!ready;
@@ -149,13 +149,13 @@ export function renderTeamWorkspaceV2({
   card.append(assignmentTable(user),securityActions(user));return card;
  }
  function inviteForm(){
-  const mode=current.inviteMode==='create'?'create':'invite',callback=mode==='create'?onCreateUser:onInvite,eligible=mode==='create'?actor.canCreateUser===true:actor.canInvite===true;
+  const callback=onInvite,eligible=actor.canInvite===true;
   const form=el('form',{class:'sp-card tw2-invite'});form.noValidate=true;
   const email=el('input',{type:'email',name:'email',autocomplete:'email',maxLength:254,placeholder:'name@company.com','aria-label':'User email','data-settings-field':'tw2-invite-email',disabled:locked});email.value=current.inviteEmail;
   email.addEventListener('input',()=>remember({inviteEmail:email.value}));
-  const send=el('button',{type:'submit',class:'sp-primary',text:mode==='create'?'Create user':'Send invitation',disabled:locked||!eligible||typeof callback!=='function','data-write-control':'true','data-settings-action':'tw2-invite-submit'});
+  const send=el('button',{type:'submit',class:'sp-primary',text:'Create and invite',disabled:locked||!eligible||typeof callback!=='function','data-write-control':'true','data-settings-action':'tw2-invite-submit'});
   const feedback=el('p',{class:'tw2-warning',role:'alert',hidden:true});
-  form.append(el('label',{class:'sp-field'},el('span',{text:'Email'}),email),el('div',{class:'tw2-row-actions'},send,button('Cancel','tw2-invite-close',()=>remember({inviteOpen:false}),{disabled:busy})),el('p',{class:'sp-help',text:text(actor.defaultAccessLabel)||'This form does not assign company access.'}),feedback);
+  form.append(el('label',{class:'sp-field'},el('span',{text:'Email'}),email),el('div',{class:'tw2-row-actions'},send,button('Cancel','tw2-invite-close',()=>remember({inviteOpen:false}),{disabled:busy})),el('p',{class:'sp-help',text:'Sends an individual activation email. New users start with No access and choose their own password and 2FA.'}),feedback);
   form.addEventListener('submit',event=>{
    event.preventDefault();if(send.disabled||submitted)return;const value=email.value.trim().toLowerCase();
    if(!value||value.length>254||/[\u0000-\u001f\u007f]/.test(value)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){feedback.textContent='Enter a valid email address.';feedback.hidden=false;email.focus();return;}write(callback,{email:value});
@@ -208,8 +208,7 @@ export function renderTeamWorkspaceV2({
   const lookup=button('Find by email','tw2-user-email-lookup',()=>{if(!validLookup()||typeof onLookupUser!=='function')return;lookup.disabled=true;try{const result=onLookupUser({email:lookupEmail()});if(result&&typeof result.catch==='function')result.catch(()=>{});}catch{}},{disabled:busy||typeof onLookupUser!=='function'||!validLookup()});
   search.addEventListener('input',()=>{lookup.disabled=busy||typeof onLookupUser!=='function'||!validLookup();remember({query:search.value});});
   panel.append(el('div',{class:'tw2-toolbar'},search,el('div',{class:'tw2-row-actions'},lookup,
-   button('Invite','tw2-invite-open',()=>remember({inviteOpen:true,inviteMode:'invite'}),{primary:true,disabled:locked||actor.canInvite!==true||typeof onInvite!=='function'}),
-   button('Create user','tw2-create-open',()=>remember({inviteOpen:true,inviteMode:'create'}),{disabled:locked||actor.canCreateUser!==true||typeof onCreateUser!=='function'}))));
+   button('Create / invite user','tw2-invite-open',()=>remember({inviteOpen:true}),{primary:true,disabled:locked||actor.canInvite!==true||typeof onInvite!=='function'}))));
   if(current.inviteOpen)panel.append(inviteForm());
   const body=el('tbody'),query=current.query.trim().toLowerCase(),visible=users.filter(user=>(userName(user)+' '+text(user.email)).toLowerCase().includes(query));
   for(const user of visible){
