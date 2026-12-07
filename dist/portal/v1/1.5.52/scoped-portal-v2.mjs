@@ -179,10 +179,10 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   }
   if(!selectedProject){
    const firms=visibleFirms(),availableProjects=requestedFirm?visibleProjects().filter(p=>firmsForProject(p.id).some(w=>w.firm_key===requestedFirm)):visibleProjects();
-   content.append(el('h2',{text:'Proyectos'}),el('p',{class:'muted',text:firms.length?'Tienes acceso operativo a '+firms.length+' empresa(s). Selecciona un proyecto para trabajar.':'Tu cuenta no tiene empresas con acceso operativo habilitado.'}));
+   content.append(el('h2',{text:'Proyectos'}),el('p',{class:'muted',text:firms.length?'Hay '+firms.length+' empresa(s) disponibles en esta vista. Selecciona un proyecto para trabajar.':'No hay empresas disponibles en esta vista.'}));
    const chooser=renderSettingsCompanyFolders({document,companies:firms.map(key=>({key,label:FIRMS[key]})),selectedKey:null,busy:busy||context().busy,onSelect:selectFirm});chooser.setAttribute('aria-label','Empresas autorizadas · selecciona primero un proyecto');content.append(chooser);
    if(requestedFirm)content.append(el('p',{class:'notice',role:'status',text:'Selecciona un proyecto con servicios activos de '+FIRMS[requestedFirm]+'.'}),button('Ver todos los proyectos',showProjects));
-   if(!availableProjects.length)content.append(el('section',{class:'card'},el('h3',{text:requestedFirm?'No hay proyectos con servicios activos de esta empresa':'No hay proyectos con servicios activos disponibles'}),el('p',{text:'Tu membresía está habilitada. Esta vista incluye proyectos con servicios activos; los servicios por definir o contratados sin activar todavía no aparecen.'})));
+   if(!availableProjects.length)content.append(el('section',{class:'card'},el('h3',{text:requestedFirm?'No hay proyectos con servicios activos de esta empresa':'No hay proyectos con servicios activos disponibles'}),el('p',{text:'Tu membresía está habilitada. Aquí se muestran proyectos con servicios activos de las empresas disponibles; los servicios por definir o contratados sin activar todavía no aparecen.'})));
    for(const p of availableProjects){
     const companies=firmsForProject(p.id).map(w=>FIRMS[w.firm_key]);
     content.append(el('section',{class:'card'},el('h3',{text:p.title}),el('p',{class:'muted',text:companies.join(' · ')}),button('Abrir proyecto',()=>selectProject(p.id))));
