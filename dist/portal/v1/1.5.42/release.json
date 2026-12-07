@@ -1,0 +1,6 @@
+{
+  "version": "1.5.42",
+  "base": "f53d3c0c4762172b57c03710e992aa4a77e80293",
+  "scope": "Show the authoritative seven-day invitation window in each selected user detail, independently of tab-local email receipts.",
+  "preserved": "Invitation continuation41, Save All40, personal Security39 and scoped company roles."
+}
