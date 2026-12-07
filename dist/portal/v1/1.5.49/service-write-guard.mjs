@@ -18,8 +18,8 @@ function inspect(p,data){
  if(service.revision<baseline)return 'unknown';
  if(!payload)return 'unknown';
  if(p.state==='active'){
-  if(instance.materialized!==true||!Array.isArray(instance.snapshot?.stages))return 'unknown';
-  for(const stage of instance.snapshot.stages){const matches=(data.stages||[]).filter(s=>s.service_id===p.id&&s.template_key===stage.key);if(matches.length!==1||!Array.isArray(stage.tasks))return 'unknown';for(const task of stage.tasks)if((data.tasks||[]).filter(t=>t.stage_id===matches[0].id&&t.template_key===task.key).length!==1)return 'unknown';}
+  if(instance.materialized!==true||!Array.isArray(instance.snapshot?.stages)||instance.snapshot.stages.length===0)return 'unknown';
+  for(const stage of instance.snapshot.stages){const matches=(data.stages||[]).filter(s=>s.service_id===p.id&&s.template_key===stage.key);if(matches.length!==1||!Array.isArray(stage.tasks)||stage.tasks.length===0)return 'unknown';for(const task of stage.tasks)if((data.tasks||[]).filter(t=>t.stage_id===matches[0].id&&t.template_key===task.key).length!==1)return 'unknown';}
  }
  return 'confirmed';
 }

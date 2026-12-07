@@ -1414,7 +1414,7 @@ let serviceBusyOwner=null,servicePending=null;
 const serviceGuard=createServiceWriteGuard({
  storage:{getItem:key=>outerRoot.ownerDocument.defaultView.sessionStorage.getItem(key),setItem:(key,value)=>outerRoot.ownerDocument.defaultView.sessionStorage.setItem(key,value),removeItem:key=>outerRoot.ownerDocument.defaultView.sessionStorage.removeItem(key)},
  getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany(),busy:authChecking||busy||profileSaving}),
- write:(p,signal)=>workspaceApi.setService(p.id,p.projectId,{id:p.templateId,revision:p.templateRevision},{state:p.state,start_on:p.startOn},p.expectedRevision,{signal}),
+ write:async(p,signal,live)=>{const ticket=epoch;if(!await waitForAuthContinuity(ticket,p.owner)||!live())throw Error('No se confirmó la sesión antes del envío.');const result=await client.auth.getUser();if(result?.error||result?.data?.user?.id!==p.owner||!live())throw Error('No se confirmó la cuenta antes del envío.');return workspaceApi.setService(p.id,p.projectId,{id:p.templateId,revision:p.templateRevision},{state:p.state,start_on:p.startOn},p.expectedRevision,{signal});},
  refresh:({gate})=>reload(epoch,gate),
  getSnapshot:()=>({services:sourceData?.services||[],instances:workspaceInfo().instances,stages:sourceData?.stages||[],tasks:sourceData?.tasks||[]}),
  onBusy:(value,token)=>{if(value){serviceBusyOwner=token;busy=true;}else if(serviceBusyOwner===token){serviceBusyOwner=null;busy=false;}},
