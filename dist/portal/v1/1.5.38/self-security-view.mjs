@@ -10,7 +10,7 @@ function safeQrSource(value,document){
   let raw=value;
   if(/^data:image\/svg\+xml/i.test(raw)){
    const comma=raw.indexOf(','),type=raw.slice(0,comma).toLowerCase();
-   if(comma<0||!['data:image/svg+xml','data:image/svg+xml;utf8','data:image/svg+xml;charset=utf-8'].includes(type))return null;
+   if(comma<0||!['data:image/svg+xml','data:image/svg+xml;utf8','data:image/svg+xml;utf-8','data:image/svg+xml;charset=utf-8'].includes(type))return null;
    raw=decodeURIComponent(raw.slice(comma+1));
   }
   if(!/^\s*<svg[\s>]/i.test(raw)||raw.length>180000)return null;
@@ -33,7 +33,7 @@ function safeQrSource(value,document){
 }
 export function renderSelfSecurity({
  document,snapshot=null,status='idle',busy=false,blocked=false,message='',error=false,
- enrollment=null,passwordState={},onRefresh,onClose,onChangePassword,onRequestNonce,onBeginEnrollment,onVerifyEnrollment
+ enrollment=null,passwordState={},onRefresh,onClose,onChangePassword,onRequestNonce,onBeginEnrollment,onVerifyEnrollment,onCancelEnrollment
 }={}){
  if(!document?.createElement)throw new TypeError('Falta el documento de Seguridad.');
  const el=(tag,props={},...children)=>{
@@ -56,7 +56,7 @@ export function renderSelfSecurity({
  const pendingEnrollment=Boolean(factorId)&&!alreadyVerified;
  const locked=busy||blocked||!ready;
  const password=object(passwordState)?passwordState:{},requiresNonce=password.requiresNonce===true,requiresCurrentPassword=password.requiresCurrentPassword===true;
- let newWriteStarted=false,verifyStarted=false,nonceStarted=false;
+ let newWriteStarted=false,verifyStarted=false,nonceStarted=false,cancelStarted=false;
  const root=el('section',{class:'unara-settings-panel ss-security','aria-label':'Seguridad personal','aria-busy':String(busy||status==='loading')});
  const button=(label,key,callback,disabled=false,primary=false)=>{
   const node=el('button',{type:'button',class:primary?'sp-primary':'sp-secondary',text:label,disabled:disabled||typeof callback!=='function','data-settings-action':key});
@@ -169,7 +169,31 @@ export function renderSelfSecurity({
    if(!canVerify||verifyStarted||verify.disabled)return;
    if(!/^\d{6}$/.test(value)){report(verifyFeedback,'Introduce el código de seis dígitos del nuevo autenticador.');return;}
    invoke(onVerifyEnrollment,{factorId,code:value},'verify',verifyFeedback);
-  });panel.append(verifyForm);authenticators.append(panel);
+  });panel.append(verifyForm);
+  const canCancel=!busy&&ready&&own.canCancel===true&&newFactor?.status==='unverified'&&typeof onCancelEnrollment==='function';
+  if(typeof onCancelEnrollment==='function'){
+   const cancelFeedback=feedback(),confirmation=el('div',{class:'ss-nonce ss-cancel-confirm',role:'group','aria-label':'Confirmar cancelación del nuevo autenticador',hidden:true});
+   confirmation.append(el('strong',{text:'¿Cancelar '+(text(own.friendlyName)||'este nuevo autenticador')+'?'}),
+    el('p',{class:'sp-help',text:'Se cancelará este nuevo autenticador y se borrarán el código QR y la clave de esta configuración pendiente. Se conservan los autenticadores que ya tenías antes de esta configuración.'}));
+   const confirmCancel=button('Confirmar cancelación','self-totp-cancel-confirm',()=>{
+    if(!canCancel||cancelStarted)return;
+    cancelStarted=true;verifyStarted=true;newWriteStarted=true;
+    for(const node of root.querySelectorAll('[data-self-security-cancel],[data-self-security-verify],[data-self-security-write]'))node.disabled=true;
+    code.input.value='';
+    for(const image of panel.querySelectorAll('img.ss-qr')){image.removeAttribute('src');image.remove();}
+    for(const secretNode of panel.querySelectorAll('.ss-manual-secret')){secretNode.textContent='';secretNode.remove();}
+    try{const result=onCancelEnrollment({factorId});if(result&&typeof result.catch==='function')result.catch(()=>report(cancelFeedback,'No se pudo confirmar la cancelación. Actualiza para consultar el estado antes de volver a intentarlo.'));}
+    catch{report(cancelFeedback,'No se pudo confirmar la cancelación. Actualiza para consultar el estado antes de volver a intentarlo.');}
+   },!canCancel);
+   confirmCancel.setAttribute('data-self-security-cancel','true');
+   const keep=button('Conservar configuración','self-totp-cancel-keep',()=>{if(!cancelStarted)confirmation.hidden=true;},busy);
+   keep.setAttribute('data-self-security-cancel','true');
+   confirmation.append(el('div',{class:'ss-fields'},confirmCancel,keep));
+   const openCancel=button('Cancelar este nuevo autenticador','self-totp-cancel-open',()=>{if(canCancel&&!cancelStarted)confirmation.hidden=false;},!canCancel);
+   openCancel.setAttribute('data-self-security-cancel','true');
+   panel.append(openCancel,confirmation,cancelFeedback);
+  }
+  authenticators.append(panel);
  }else{
   const add=el('form',{class:'ss-form ss-add-form'});add.noValidate=true;
   add.append(el('h3',{text:'Agregar otro autenticador'}));
