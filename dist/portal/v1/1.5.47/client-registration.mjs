@@ -30,7 +30,7 @@ export function renderClientRegistration({document,phase='form',client=null,cont
  root.append(el('section',{class:'ucr-client'},el('p',{class:'ucr-kicker',text:'Cliente registrado'}),el('strong',{text:client.display_name}),el('span',{class:'ucr-badge',text:client.kind==='business'?'Business entity':'Individual'})));
  if(phase==='projects'){
   const contact=(Array.isArray(contacts)?contacts:[]).find(row=>row.id===contactId&&row.client_id===client.id&&row.active!==false&&row.status!=='archived');
-  root.append(el('p',{class:'ucr-muted ucr-contact-help',text:contact?'Contact person para el proyecto: '+contact.display_name:client.kind==='individual'?'Contact person: el cliente.':'Sin Contact person seleccionado.'}));
+  root.append(el('p',{class:'ucr-muted ucr-contact-help',text:contact?'Contact person para el proyecto: '+contact.display_name:client.kind==='individual'?'Contact person: el cliente, salvo que el proyecto ya tenga otro contacto asignado.':'Sin Contact person seleccionado; se conservará el que ya tenga el proyecto.'}));
  }
  if(phase==='saved'){
   const contactEditorOpen=contactDraft?.mode==='new_contact';
@@ -55,7 +55,7 @@ export function renderClientRegistration({document,phase='form',client=null,cont
    const available=eligible(row),radio=el('input',{type:'radio',name:prefix+'-project',value:row.id,checked:selection===row.id&&available,disabled:locked||!available||typeof onProjectSelect!=='function','aria-label':'Elegir '+(text(row.title)||'Proyecto sin nombre')});radio.setAttribute('data-registration-field','project-'+row.id);
    radio.addEventListener('change',()=>{if(locked||radio.disabled||!radio.checked||!eligible(row))return;selection=row.id;updateSelection();onProjectSelect(row.id);});
    const title=el('td',{},el('strong',{text:text(row.title)||'Proyecto sin nombre'}),row.id===originProjectId?el('span',{class:'ucr-badge',text:'Proyecto actual'}):null);
-   const caption=same(row)?'Ya vinculado a este cliente':row.client_id===null?'Disponible':row.client_id===undefined?'Asignación no confirmada':'Ya tiene cliente';
+   const caption=same(row)?(row.contact_id?'Ya vinculado · Se conserva su contacto actual':'Ya vinculado a este cliente'):row.client_id===null?'Disponible':row.client_id===undefined?'Asignación no confirmada':'Ya tiene cliente';
    return el('tr',{class:available?'':'ucr-ineligible'},el('td',{},radio),title,el('td',{},el('span',{class:available?'ucr-status is-available':'ucr-status',text:caption})));
   }));
   count.textContent=matches.length===1?'1 proyecto encontrado':matches.length+' proyectos encontrados';

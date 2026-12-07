@@ -1501,7 +1501,7 @@ async function registrationWrite(flow,operation){
 async function saveRegisteredClient(input){
  const flow=clientRegistrationFlow;if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.phase!=='form'||flow.uncertain||flow.request)return;
  const values={display_name:String(input.display_name||'').trim(),kind:input.kind,email:String(input.email||'').trim(),phone:String(input.phone||'').trim(),address:String(input.address||'').trim()};
- flow.draft={...values};flow.request={id:crypto.randomUUID(),input:Object.freeze({...values})};
+ flow.draft={...flow.draft,...values};flow.request={id:crypto.randomUUID(),input:Object.freeze({...values})};
  const request=flow.request;await registrationWrite(flow,()=>workspaceApi.createClient(request.id,request.input));
 }
 async function saveRegisteredContact(flow,input){
