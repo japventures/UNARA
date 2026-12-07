@@ -1,7 +1,7 @@
 {
   "version": "1.5.48",
   "base": "669a842b1332932878034f0457e2a705c51a6da7",
-  "scope": "Add a dedicated client directory, editable contracting-party and contact profiles, and linked projects.",
-  "requires": "Install and verify the private client-directory RPC package before publishing. No database changes are included in public assets.",
-  "preserved": "Roles, scoped staff privacy, client/contact ownership, signing requests and existing contracts. PR83 remains a prerequisite and is not merged by this change."
+  "scope": "Add a dedicated client directory with editable contracting-party profiles and people shared across multiple clients, per-client relationships, and linked projects.",
+  "requires": "Install and verify the private shared-contact directory package and legacy intake compatibility before publication.",
+  "preserved": "Existing client/contact/project identifiers, company roles, scoped staff privacy and signature/contract snapshots. Contacts are explicitly linked; no identity merging by name or email. PR83 remains unmerged pending approval."
 }

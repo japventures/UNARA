@@ -33,3 +33,11 @@
 .unara-client-directory .ucd-fields input,.unara-client-directory .ucd-fields select,.unara-client-directory .cp-phone input,.unara-client-directory .cp-phone select{width:100%;min-width:0}
 .unara-client-directory [hidden]{display:none!important}
 @media(max-width:680px){.unara-client-directory .cp-phone-controls{display:grid;grid-template-columns:1fr}}
+
+/* Shared contact person selection and per-client relationship. */
+.unara-client-directory .ucd-card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.unara-client-directory .ucd-shared-notice,.unara-client-directory .ucd-link-summary{border:1px solid var(--ucd-border);border-radius:7px;padding:10px 12px;background:#f4f7f5;margin:10px 0}
+.unara-client-directory .ucd-link-summary{display:grid;gap:4px;overflow-wrap:anywhere}
+.unara-client-directory .ucd-link-role{display:grid;gap:4px;width:min(100%,480px);margin:10px 0}
+.unara-client-directory .ucd-link-form select{width:100%;min-width:0}
+@media(max-width:680px){.unara-client-directory .ucd-card-actions{width:100%}}

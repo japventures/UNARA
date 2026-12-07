@@ -2018,7 +2018,7 @@ function render(){
   getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany()&&globalSection==='clients'&&!accountView&&!createSelection,busy:authChecking||busy||profileSaving,projects:sourceData?.projects||[]}),
   waitForAuthorization:(owner,current)=>waitForAuthContinuity(epoch,owner).then(ok=>ok&&current()),
   onChange:()=>{if(state.status==='ready'&&globalSection==='clients'&&canManageCompany())render();},
-  onSnapshot:snapshot=>{if(canManageCompany()&&globalSection==='clients'&&sourceData?.workspace){sourceData={...sourceData,workspace:{...sourceData.workspace,clients:snapshot.clients,contacts:snapshot.contacts}};data=projectWorkspaceSnapshot(sourceData,companyKey);}},
+  onSnapshot:snapshot=>{if(canManageCompany()&&globalSection==='clients'&&sourceData?.workspace){sourceData={...sourceData,workspace:{...sourceData.workspace,clients:snapshot.clients,contacts:snapshot.contacts,contact_people:snapshot.people}};data=projectWorkspaceSnapshot(sourceData,companyKey);}},
   onDenied:()=>{clientDirectory?.reset();settingsAccessDenied();},onCreateClient:()=>openClientRegistration(),onCreateContact:openDirectoryContact,onOpenProject:openAdminProject});
  authMask=createContinuityMask(outerRoot);
  auth=createAuth(client,onPortalAuthState=next=>{
