@@ -1,0 +1,6 @@
+{
+  "version": "1.5.45",
+  "base": "a318228faf96237deea4fe098855f95f47431594",
+  "scope": "Choose task assignees from active company users or the project client.",
+  "preserved": "Existing assignments, task dependencies, service snapshots, roles and account security."
+}
