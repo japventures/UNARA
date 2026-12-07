@@ -1,0 +1,6 @@
+{
+  "version": "1.5.43",
+  "base": "66af4ea1544a2d9a9f8f71ccc0016880bbbdd607",
+  "scope": "Configurable predecessor task dependencies with server-enforced sequencing and dates anchored to actual completion.",
+  "preserved": "Existing independent task schedules, catalogue revisions, company permissions, activation windows and account security."
+}

@@ -1,0 +1,2 @@
+.unara-catalog-settings .cs-dependency-fields{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+@media(max-width:900px){.unara-catalog-settings .cs-dependency-fields{grid-template-columns:minmax(0,1fr)}}
