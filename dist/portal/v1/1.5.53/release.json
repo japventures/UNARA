@@ -1,0 +1,7 @@
+{
+  "version": "1.5.53",
+  "base": "867b6fdfd704d78de4b41fff86c5a2f2f2e06458",
+  "scope": "Rebase the reviewed Clients and Contacts directory onto 1.5.52 while preserving catalog visibility, scoped company navigation, and required contact rules.",
+  "requires": "Private shared-contact prerequisite migration and ordinary-session validation are NOT installed or completed. Keep PR84 draft; do not publish.",
+  "preserved": "Original identifiers, explicit contact links and signers, contact email/mobile requirements, scoped privacy, session continuity, and immutable request reconciliation."
+}

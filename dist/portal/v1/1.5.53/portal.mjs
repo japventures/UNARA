@@ -1,10 +1,11 @@
+import {visibleCatalogCompanies} from '../1.5.51/catalog-visibility.mjs';
 import {createClientDirectoryController} from './client-directory-controller.mjs';
 import {createInvitationWeekPanel} from '../1.5.42/invitation-week-panel.mjs';
 import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from '../1.5.43/team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from '../1.5.43/scoped-portal-v2.mjs';
+import {createTeamV2PortalController} from '../1.5.52/scoped-portal-v2.mjs';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
@@ -56,7 +57,7 @@ import {mountSignatureWizard} from '../1.5.2/signature-wizard.mjs';
 import {createSignatureData} from '../1.5.2/signature-data.mjs';
 import {renderProjectEditor} from '../1.5.47/project-editor.mjs';
 import {createWorkspaceData} from '../1.5.47/workspace-data.mjs';
-import {renderCatalogSettings} from '../1.5.46/catalog-settings.mjs';
+import {renderCatalogSettings} from '../1.5.51/catalog-settings.mjs';
 import {renderProjectHome} from '../1.5.43/project-home.mjs';
 import {renderProjectServices} from '../1.5.35/project-services.mjs';
 import {renderProjectGallery} from '../1.5.8/project-gallery.mjs';
@@ -1608,14 +1609,15 @@ function pickerOptions(key){return {
  onCreateClient:input=>{if(busy)return;openClientRegistration({originKey:key,initialDraft:input});return saveRegisteredClient(input);},
  onCreateContact:(clientId,input)=>{if(busy)return;let id;const requestKey=key+':new-contact:'+clientId;try{id=requestId(requestKey,input);}catch(error){message=error.message;render();return;}void writeWorkspace(()=>workspaceApi.createContact(id,clientId,input),row=>workspaceInfo().contacts.some(x=>x.id===row.id&&x.client_id===clientId&&x.display_name===row.display_name&&x.email===row.email&&x.phone===row.phone),row=>{const base=drafts.get(key)||{};drafts.set(key,{...base,values:{...base.values,client_id:clientId,contact_id:row.id}});drafts.set(key+':picker',{query:'',mode:'select'});workspaceRequests.delete(requestKey);},requestKey);}
  };}
+const catalogCompanies=()=>visibleCatalogCompanies(accountCompanies());
 function catalogTemplates(){return workspaceInfo().templates.filter(t=>t.firm_key===catalogFirmKey);}
 function setCatalogFirm(key){
- if(authChecking||busy||profileSaving||!canManageCompany()||!accountCompanies().some(c=>c.key===key))return;
+ if(authChecking||busy||profileSaving||!canManageCompany()||!catalogCompanies().some(c=>c.key===key))return;
  catalogSelections.set(catalogFirmKey,catalogSelectedId);catalogFirmKey=key;catalogSelectedId=null;catalogMode='browse';message='';render();root.querySelector('[data-settings-company="'+key+'"]')?.focus();
 }
 function openCatalog(id=null,returnTo='company'){
  if(authChecking||busy||profileSaving||!canManageCompany())return;
- const template=id?workspaceInfo().templates.find(t=>t.id===id):null,companies=accountCompanies();
+ const template=id?workspaceInfo().templates.find(t=>t.id===id):null,companies=catalogCompanies();
  const preferred=template?.firm_key||(returnTo==='project'&&companyKey!=='portfolio'?companyKey:accountCompanyKey)||catalogFirmKey;
  catalogFirmKey=companies.some(c=>c.key===preferred)?preferred:companies[0]?.key||null;
  catalogSelectedId=template?.firm_key===catalogFirmKey?template.id:null;
@@ -1623,7 +1625,7 @@ function openCatalog(id=null,returnTo='company'){
  catalogReturn=returnTo;accountView='catalog';message='';render();focusHeading();
 }
 function renderCatalog(slot){
- const companies=accountCompanies();
+ const companies=catalogCompanies();
  if(!companies.some(c=>c.key===catalogFirmKey)){catalogFirmKey=companies[0]?.key||null;catalogSelectedId=null;catalogMode='browse';}
  const templates=catalogTemplates();
  if(catalogMode==='edit'&&!templates.some(t=>t.id===catalogSelectedId)||catalogMode==='new'&&!catalogDrafts.has('new:'+catalogFirmKey)){catalogSelectedId=null;catalogMode='browse';}
