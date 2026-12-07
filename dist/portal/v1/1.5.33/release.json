@@ -1,0 +1,9 @@
+{
+  "version": "1.5.33",
+  "base": "2d6c0b61da308bb4a54adfadd636b15820f86103",
+  "scope": "Fix Mercury company options by appending each option node separately.",
+  "noBackendChanges": true,
+  "styles": "Reuse unchanged1.5.32 integrations and1.5.31 continuity CSS.",
+  "focusContinuity": "Unchanged1.5.31 Auth, scope proof and barriers.",
+  "teamPr67": "Unchanged draft; no dependency."
+}
