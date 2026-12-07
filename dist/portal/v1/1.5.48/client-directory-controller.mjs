@@ -59,7 +59,7 @@ export function createClientDirectoryController({client,storage,getContext,onCha
  }
  function open(options={}){
   if(!adopt())return;
-  if(Object.hasOwn(options,'selectedClientId')&&!view.editing&&!pending)view={...view,selectedClientId:options.selectedClientId,tab:options.tab||'details'};
+  if(Object.hasOwn(options,'selectedClientId')&&!view.editing&&!pending){const changed=options.selectedClientId!==view.selectedClientId;view={...view,selectedClientId:options.selectedClientId,tab:options.tab||'details',...(changed?{linking:false,linkDraft:{personId:null,role_label:''}}:{})};}
   void load();
  }
  function openClient(id){
