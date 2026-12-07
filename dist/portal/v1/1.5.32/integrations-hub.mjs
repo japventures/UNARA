@@ -47,7 +47,7 @@ export function renderIntegrationsHub({
  if(typeof onClose==='function')header.append(button('Volver al portal','integrations-close',onClose));root.append(header);
  function providerCard(key){
   const item=PROVIDERS[key],card=el('article',{class:'sp-card ih-provider-card','aria-label':item.label});
-  card.append(el('div',{class:'ih-provider-heading'},el('span',{class:'ih-provider-mark','aria-hidden':'true',text:item.mark}),el('h3',{text:item.label})),el('p',{class:'sp-help',text:item.description}));
+  card.append(el('div',{class:'ih-provider-heading'},el('span',{class:'ih-provider-mark','aria-hidden':'true',text:item.mark}),el('h3',{text:item.label})),el('span',{class:'sp-badge',text:key==='mercury'?'Configuración por empresa':'Configuración pendiente'}),el('p',{class:'sp-help',text:item.description}));
   card.append(button('Ver configuración','integrations-select-provider-'+key,typeof onSelectProvider==='function'?()=>onSelectProvider(key):null));return card;
  }
  if(!provider){
