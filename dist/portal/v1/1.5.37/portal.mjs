@@ -1637,7 +1637,7 @@ function renderAuth(){
  if(state.message)card.append(notice(state.message,state.status==='error'));
  if(state.status==='needs_mfa'){
    card.append(el('p',{text:'Confirma el segundo factor de tu cuenta.'}));
-   if(!state.factors.length)card.append(el('a',{href:'./mfa-setup.html',text:'Configurar mi autenticador'}));
+   if(!state.factors.length){card.append(el('p',{class:'muted',text:'Si recibiste tu primera invitación, completa tu alta. Si Admin restableció tu 2FA, recupera tu autenticador.'}),button('Completar mi alta',()=>{if(state.status==='needs_mfa'&&!state.factors.length)root.ownerDocument.defaultView.location.assign('./activate.html');}),button('Recuperar mi autenticador',()=>{if(state.status==='needs_mfa'&&!state.factors.length)root.ownerDocument.defaultView.location.assign('./mfa-setup.html');},true));}
    if(state.factors.length){const f=el('form',{},field('Autenticador','factor','text',state.factors.map(x=>[x.id,x.friendly_name])),field('Código de seis dígitos','code'),el('button',{text:'Verificar',type:'submit'}));f.elements.code.inputMode='numeric';f.elements.code.autocomplete='one-time-code';f.onsubmit=e=>{e.preventDefault();void auth.verify(f.elements.factor.value,f.elements.code.value);f.elements.code.value='';};card.append(f);}
    card.append(button('Cerrar sesión',()=>auth.signOut(),true));return;
  }

@@ -1,6 +1,6 @@
 import {isActivationCallback} from '../1.5.25/activation-route.mjs';
 try{
- if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery')await import('../1.5.36/security-entry.mjs');
+ if(new URLSearchParams(location.hash.slice(1)).get('type')==='recovery')await import('./security-entry.mjs');
  else if(isActivationCallback(location.hash)){
   const style=document.createElement('link');style.rel='stylesheet';style.href=new URL('../1.0.2/activate.css',import.meta.url).href;document.head.append(style);
   await import('../1.5.36/activation-entry.mjs');
