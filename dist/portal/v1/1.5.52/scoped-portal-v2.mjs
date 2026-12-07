@@ -66,14 +66,17 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   busy=false;blocked=Boolean(pending)||storageFault;drafts.clear();projectId=keep?.projectId||null;firmKey=keep?.firmKey||null;section=keep?.section||'overview';requestedFirm=keep?.requestedFirm||null;clearUI();notify();
  }
  const authorizedFirms=()=>entry?.self.kind==='scoped'?entry.self.memberships.filter(m=>m.capabilities.includes('operations.read')).map(m=>m.firm_key):[];
+ // Temporary presentation policy only; underlying memberships and readers are unchanged.
+ const visibleFirms=()=>authorizedFirms().filter(key=>key!=='casa_norte');
  function workspace(){return snapshot?.workspaces.find(v=>v.firm_key===firmKey)||null;}
- function project(){return snapshot?.projects.find(v=>v.id===projectId)||null;}
+ const visibleProjects=()=>snapshot?.projects.filter(p=>firmsForProject(p.id).length>0)||[];
+ function project(){return visibleProjects().find(v=>v.id===projectId)||null;}
  function firmsForProject(id=projectId){
-  return (snapshot?.workspaces||[]).filter(w=>w.projects.some(v=>v.id===id)&&w.services.some(v=>v.project_id===id));
+  return (snapshot?.workspaces||[]).filter(w=>visibleFirms().includes(w.firm_key)&&w.projects.some(v=>v.id===id)&&w.services.some(v=>v.project_id===id));
  }
  function reconcile(){
-  const firms=authorizedFirms();if(!firms.includes(requestedFirm))requestedFirm=null;
-  if(!snapshot?.projects.some(v=>v.id===projectId)){projectId=null;firmKey=null;return;}
+  const firms=visibleFirms();if(!firms.includes(requestedFirm))requestedFirm=null;
+  if(!visibleProjects().some(v=>v.id===projectId)){projectId=null;firmKey=null;return;}
   if(section==='overview'){firmKey=null;return;}
   if(!firms.includes(firmKey))firmKey=firmsForProject()[0]?.firm_key||firms[0]||null;
  }
@@ -89,19 +92,19 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   finally{if(isCurrent()){busy=false;notify();}}
  }
  function selectProject(id){
-  if(!current()||context().busy||busy||!snapshot?.projects.some(v=>v.id===id))return;
-  projectId=id;firmKey=authorizedFirms().includes(requestedFirm)?requestedFirm:null;section=firmKey?'tasks':'overview';requestedFirm=null;reconcile();notify();
+  if(!current()||context().busy||busy||!visibleProjects().some(v=>v.id===id))return;
+  projectId=id;firmKey=visibleFirms().includes(requestedFirm)?requestedFirm:null;section=firmKey?'tasks':'overview';requestedFirm=null;reconcile();notify();
  }
  function showProjects(){
   if(!current()||context().busy||busy)return;projectId=null;firmKey=null;requestedFirm=null;section='overview';notify();
  }
  function selectFirm(key){
-  if(!current()||context().busy||busy||!authorizedFirms().includes(key))return;
+  if(!current()||context().busy||busy||!visibleFirms().includes(key))return;
   if(!project()){requestedFirm=key;projectId=null;firmKey=null;section='tasks';notify();return;}
   firmKey=key;requestedFirm=null;section='tasks';notify();
  }
  function showOverview(){if(!current()||context().busy||busy)return;section='overview';firmKey=null;requestedFirm=null;notify();}
- function showTasks(){if(!current()||context().busy||busy||!project())return;section='tasks';firmKey=authorizedFirms().includes(firmKey)?firmKey:firmsForProject()[0]?.firm_key||authorizedFirms()[0]||null;notify();}
+ function showTasks(){if(!current()||context().busy||busy||!project())return;section='tasks';firmKey=visibleFirms().includes(firmKey)?firmKey:firmsForProject()[0]?.firm_key||visibleFirms()[0]||null;notify();}
  function railSection(key){if(key==='overview'){showOverview();return;}if(key==='home'||key==='projects')showProjects();}
  function canEdit(w=workspace()){
   return current()&&!context().busy&&!busy&&!blocked&&!pending&&!storageFault&&status==='ready'&&entry.self.kind==='scoped'&&
@@ -150,9 +153,9 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    title:selectedProject?.title||'UNARA',contextCompany:selectedProject&&section==='tasks'?firmKey:null,canManageCompany:false,canNavigateCompanies:self.kind==='scoped',clientPreviewAvailable:false});
   uiShell.setCompanyNavigation(self.kind==='scoped',busy||context().busy,false);uiShell.setContextNavigation(false,false);
   if(self.kind==='scoped'){
-   const handlers={};for(const key of ['portfolio',...authorizedFirms()])handlers[key]={home:showProjects,projects:showProjects,overview:showOverview};
-   companyNavigation=createCompanyNavigation({companyKeys:authorizedFirms(),showPortfolio:true,handlers});
-   if(selectedProject&&section==='tasks'&&authorizedFirms().includes(firmKey))companyNavigation.selectCompany(firmKey);
+   const handlers={};for(const key of ['portfolio',...visibleFirms()])handlers[key]={home:showProjects,projects:showProjects,overview:showOverview};
+   companyNavigation=createCompanyNavigation({companyKeys:visibleFirms(),showPortfolio:true,handlers});
+   if(selectedProject&&section==='tasks'&&visibleFirms().includes(firmKey))companyNavigation.selectCompany(firmKey);
    companyNavigation.markSection(selectedProject&&section==='overview'?'overview':'projects');
    const presentation={getState:companyNavigation.getState,getMenu:companyNavigation.getMenu,getRailMenu:()=>companyNavigation.getRailMenu().filter(item=>['home','projects','overview'].includes(item.key)),subscribe:companyNavigation.subscribe};
    companyMenu=mountCompanyMenu({root:uiShell.companySlot,navigation:presentation,onCompanySelect:selectFirm,onSectionSelect:railSection});
@@ -166,7 +169,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    content.append(el('section',{class:'card'},el('h2',{text:'Bienvenido a UNARA'}),el('p',{text:'Tu cuenta todavía no tiene un espacio de trabajo habilitado. El equipo de administración puede revisar tu asignación de equipo y rol.'})));
    return root;
   }
-  if(snapshot)for(const w of snapshot.workspaces){if(!self.memberships.find(m=>m.firm_key===w.firm_key)?.capabilities.includes('clients.read'))continue;if(w.clients.length){const clientsCard=el('section',{class:'card'},el('h2',{text:FIRMS[w.firm_key]+' · Clients'}));for(const client of w.clients)clientsCard.append(el('p',{text:client.display_name}));content.append(clientsCard);}}
+  if(snapshot)for(const w of snapshot.workspaces){if(!visibleFirms().includes(w.firm_key))continue;if(!self.memberships.find(m=>m.firm_key===w.firm_key)?.capabilities.includes('clients.read'))continue;if(w.clients.length){const clientsCard=el('section',{class:'card'},el('h2',{text:FIRMS[w.firm_key]+' · Clients'}));for(const client of w.clients)clientsCard.append(el('p',{text:client.display_name}));content.append(clientsCard);}}
   if(message)content.append(el('p',{class:blocked?'notice error':'notice',role:blocked?'alert':'status',text:message}));
   if(status==='idle'||status==='loading'){
    content.append(el('section',{class:'card',role:'status'},el('h2',{text:'Cargando tu espacio'}),el('p',{text:'Consultando tus proyectos y servicios…'})));return root;
@@ -175,7 +178,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    content.append(el('section',{class:'card'},el('h2',{text:'Actualiza tu acceso'}),el('p',{text:'Vuelve a actualizar para consultar tu espacio.'})));return root;
   }
   if(!selectedProject){
-   const firms=authorizedFirms(),availableProjects=requestedFirm?snapshot.projects.filter(p=>firmsForProject(p.id).some(w=>w.firm_key===requestedFirm)):snapshot.projects;
+   const firms=visibleFirms(),availableProjects=requestedFirm?visibleProjects().filter(p=>firmsForProject(p.id).some(w=>w.firm_key===requestedFirm)):visibleProjects();
    content.append(el('h2',{text:'Proyectos'}),el('p',{class:'muted',text:firms.length?'Tienes acceso operativo a '+firms.length+' empresa(s). Selecciona un proyecto para trabajar.':'Tu cuenta no tiene empresas con acceso operativo habilitado.'}));
    const chooser=renderSettingsCompanyFolders({document,companies:firms.map(key=>({key,label:FIRMS[key]})),selectedKey:null,busy:busy||context().busy,onSelect:selectFirm});chooser.setAttribute('aria-label','Empresas autorizadas · selecciona primero un proyecto');content.append(chooser);
    if(requestedFirm)content.append(el('p',{class:'notice',role:'status',text:'Selecciona un proyecto con servicios activos de '+FIRMS[requestedFirm]+'.'}),button('Ver todos los proyectos',showProjects));
@@ -190,7 +193,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   for(const [key,label,action]of [['overview','Overview',showOverview],['tasks','Servicios y tareas',showTasks]]){const tab=button(label,action);tab.setAttribute('aria-current',section===key?'page':'false');projectTabs.append(tab);}
   content.append(button('Cambiar proyecto',showProjects),projectTabs);
   if(section==='overview'){
-   const scoped=snapshot.workspaces.filter(w=>authorizedFirms().includes(w.firm_key)),services=scoped.flatMap(w=>w.services.filter(service=>service.project_id===selectedProject.id).map(service=>({w,service})));
+   const scoped=snapshot.workspaces.filter(w=>visibleFirms().includes(w.firm_key)),services=scoped.flatMap(w=>w.services.filter(service=>service.project_id===selectedProject.id).map(service=>({w,service})));
    const allTasks=services.flatMap(({w,service})=>{const ids=new Set(w.stages.filter(stage=>stage.service_id===service.id).map(stage=>stage.id));return w.tasks.filter(task=>ids.has(task.stage_id));}),total=progress(allTasks);
    content.append(el('h2',{text:'Overview'}),el('p',{class:'muted',text:'Resumen de solo lectura de los servicios activos en tus empresas autorizadas.'}),el('section',{class:'card'},el('h3',{text:services.length+' servicios activos'}),el('p',{text:total.total?total.completed+'/'+total.total+' tareas completadas · '+total.percent+'%':'Todavía no hay tareas aplicables.'})));
    for(const {w,service}of services){
@@ -202,7 +205,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    if(!services.length)content.append(el('p',{role:'status',text:'Este proyecto no tiene servicios activos disponibles en tus empresas autorizadas.'}));
    return root;
   }
-  const available=authorizedFirms();
+  const available=visibleFirms();
   const folders=renderSettingsCompanyFolders({document,companies:available.map(key=>({key,label:FIRMS[key]})),selectedKey:firmKey,busy:busy||context().busy,onSelect:selectFirm});folders.setAttribute('aria-label','Empresas autorizadas del espacio de trabajo');content.append(folders);
   const w=workspace();
   if(!w||!w.services.some(service=>service.project_id===selectedProject.id)){const brand=createHeaderCompanyLogo(document,firmKey);if(brand)content.append(brand);content.append(el('section',{class:'card'},el('h2',{text:'No hay servicios activos de esta empresa en el proyecto'}),el('p',{text:'Tu acceso a esta empresa está habilitado. Los servicios por definir o contratados sin activar todavía no aparecen en esta vista.'})));return root;}
