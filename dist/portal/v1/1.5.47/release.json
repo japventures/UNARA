@@ -1,0 +1,6 @@
+{
+  "version": "1.5.47",
+  "base": "e031ad91ceb4ac47d5ca293bb6163a77688e9a96",
+  "scope": "Add explicit international mobile country selection and a separate confirmed client/contact intake step.",
+  "preserved": "No schema changes, account access, invitations, role changes, or implicit project assignments. Frozen UUID retries and project revision checks are retained."
+}
