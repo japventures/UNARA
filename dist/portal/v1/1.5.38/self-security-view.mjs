@@ -111,8 +111,8 @@ export function renderSelfSecurity({
  if(requiresNonce){
   nonce=el('input',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'128','aria-label':'Código de confirmación del correo','data-settings-field':'self-password-nonce',disabled:locked,'data-self-security-write':'true'});
   const request=button('Enviar código a mi correo','self-password-request-nonce',()=>{
-   if(locked||nonceStarted||snapshot?.canRequestNonce!==true||typeof onRequestNonce!=='function')return;
-   nonceStarted=true;request.disabled=true;
+   if(locked||nonceStarted||newWriteStarted||snapshot?.canRequestNonce!==true||typeof onRequestNonce!=='function')return;
+   nonceStarted=true;newWriteStarted=true;for(const node of root.querySelectorAll('[data-self-security-write]'))node.disabled=true;
    try{const result=onRequestNonce();if(result&&typeof result.catch==='function')result.catch(()=>report(passwordFeedback,'No se pudo confirmar el envío del código. Actualiza antes de solicitar otro.'));}catch{report(passwordFeedback,'No se pudo confirmar el envío del código. Actualiza antes de solicitar otro.');}
   },locked||snapshot?.canRequestNonce!==true||typeof onRequestNonce!=='function');
   request.setAttribute('data-self-security-write','true');
