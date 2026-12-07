@@ -13,7 +13,7 @@ export function teamRoleDraftKey(plan={}){
 let sequence=0;
 export function renderTeamWorkspaceV2({
  document,snapshot=null,status='idle',view={},directory=null,busy=false,writeBlocked=false,message='',
- securityState={},slots={},onViewChange,onReload,onPageChange,onInvite,onCreateUser,
+ securityState={},slots={},onViewChange,onReload,onPageChange,onLookupUser,onInvite,onCreateUser,
  onSaveAssignments,onSecurityAction,onSaveProfile,onArchiveProfile,onPreviewProfile,onSavePermissions
 }={}){
  if(!document?.createElement)throw new TypeError('Team document is required.');
@@ -94,7 +94,7 @@ export function renderTeamWorkspaceV2({
    const selected=stored?stored.profileId:oldProfile;
    if(selected&&!options.includes(selected))select.append(el('option',{value:selected,text:profileMap.get(selected)?.label||'Current role',disabled:true}));
    select.value=selected||'';
-   const feedback=el('small',{class:'tw2-warning',hidden:!stale,text:'Assignment revision changed. Discard this draft and review the current role.'});
+   const feedback=el('small',{class:'tw2-warning',hidden:!stale,text:'This assignment changed. Discard this draft and review the current role.'});
    const actions=el('div',{class:'tw2-row-actions'});let local=stored?{...stored}:null;
    const persist=()=>{const all=structuredClone(current.assignmentDrafts),mine=object(all[user.key])?all[user.key]:{};if(local)mine[company.key]={...local};else delete mine[company.key];if(Object.keys(mine).length)all[user.key]=mine;else delete all[user.key];remember({assignmentDrafts:all});};
    const save=writeButton('Save','tw2-save-assignment-'+encodeURIComponent(user.key)+'-'+company.key,onSaveAssignments,()=>({userKey:user.key,companyKey:company.key,profileId:select.value||null,expectedRevision:local.expectedRevision,expectedRoleRevision:local.expectedRoleRevision}),false);
@@ -107,7 +107,7 @@ export function renderTeamWorkspaceV2({
    update();actions.append(save,discard,feedback);
    body.append(el('tr',{},el('td',{},el('strong',{text:company.label}),saved?.reason?el('small',{text:text(saved.reason)}):null),el('td',{},select),el('td',{},actions)));
   }
-  return el('section',{class:'tw2-subsection'},el('h3',{text:'Company roles'}),el('p',{class:'sp-help',text:'Assignments and effective access are evaluated separately by the server.'}),el('div',{class:'tw2-scroll',tabIndex:0},table));
+  return el('section',{class:'tw2-subsection'},el('h3',{text:'Company roles'}),el('p',{class:'sp-help',text:'Assignments and effective access are evaluated separately.'}),el('div',{class:'tw2-scroll',tabIndex:0},table));
  }
  function securityActions(user){
   const security=object(user.security)?user.security:{},isSuper=actor.isSuperAdmin===true,revision=security.expectedRevision??security.revision;
@@ -184,13 +184,13 @@ export function renderTeamWorkspaceV2({
   const{plan,profile,editor,canEdit,stale}=roleEditorState(),box=el('div',{class:'tw2-role-save'});
   if(!plan)return box;
   const key=teamRoleDraftKey(plan),preview=object(editor?.preview)?editor.preview:null;
-  const matching=Boolean(preview?.status==='ready'&&(preview.profileId??null)===(plan.profileId??null)&&preview.expectedRevision===plan.expectedRevision&&preview.draftKey===key&&preview.canSave===true);
+  const previewMatches=Boolean(preview?.status==='ready'&&(preview.profileId??null)===(plan.profileId??null)&&preview.expectedRevision===plan.expectedRevision&&preview.draftKey===key),matching=previewMatches&&preview.canSave===true;
   const valid=Boolean(text(plan.label)&&text(plan.level)&&levels.some(level=>level.key===plan.level)&&plan.allowedFirms.length&&plan.allowedFirms.every(firm=>companyMap.has(firm)));
-  if(stale)box.append(el('p',{class:'tw2-warning',text:'The role revision changed. Discard this draft and review the current role.'}));
+  if(stale)box.append(el('p',{class:'tw2-warning',text:'This role changed after editing started. Discard this draft and review it again.'}));
   box.append(button('Preview affected assignments','tw2-preview-'+kind,()=>{if(canEdit&&valid&&typeof onPreviewProfile==='function')onPreviewProfile({...plan,draftKey:key});},{disabled:!canEdit||!valid||typeof onPreviewProfile!=='function'}));
-  if(preview?.status==='loading')box.append(el('p',{class:'sp-help',role:'status',text:'Loading the server preview…'}));
+  if(preview?.status==='loading')box.append(el('p',{class:'sp-help',role:'status',text:'Loading the preview…'}));
   else if(preview?.status==='ready'){
-   box.append(el('div',{class:'tw2-preview'},el('strong',{text:matching?'Server preview matches this draft':'Preview is out of date'}),Number.isSafeInteger(preview.affectedCount)?el('p',{class:'sp-help',text:preview.affectedCount+' affected '+(preview.affectedCount===1?'assignment':'assignments')}):null));
+   box.append(el('div',{class:'tw2-preview'},el('strong',{text:matching?'Preview matches this draft':previewMatches?'This draft has restrictions to resolve':'Preview is out of date'}),Number.isSafeInteger(preview.affectedCount)?el('p',{class:'sp-help',text:preview.affectedCount+' affected '+(preview.affectedCount===1?'assignment':'assignments')}):null));
    if(Array.isArray(preview.assignments)&&preview.assignments.length)box.lastElementChild.append(el('ul',{},...preview.assignments.map(row=>el('li',{text:typeof row==='string'?row:[text(row.userLabel),text(row.companyLabel),text(row.effect)].filter(Boolean).join(' · ')}))));
   }
   const save=writeButton(plan.profileId?'Save role':'Create role','tw2-save-'+kind,callback,()=>({...plan,draftKey:key,previewId:preview?.previewId??null}),canEdit&&valid&&matching);
@@ -203,9 +203,11 @@ export function renderTeamWorkspaceV2({
   select.addEventListener('change',()=>{if(!busy)remember({selectedProfileId:select.value||null,roleDraft:null,archiveConfirmId:null});});return select;
  }
  if(current.tab==='users'){
-  const search=el('input',{type:'search',placeholder:'Search all users','aria-label':'Search users',maxLength:254,'data-settings-field':'tw2-user-search',disabled:busy});search.value=current.query;
-  search.addEventListener('input',()=>remember({query:search.value}));
-  panel.append(el('div',{class:'tw2-toolbar'},search,el('div',{class:'tw2-row-actions'},
+  const search=el('input',{type:'search',placeholder:'Filter this page','aria-label':'Filter users on this page',maxLength:254,'data-settings-field':'tw2-user-search',disabled:busy});search.value=current.query;
+  const lookupEmail=()=>search.value.trim().toLowerCase(),validLookup=()=>{const value=lookupEmail();return value.length<=254&&!/[\u0000-\u001f\u007f]/.test(value)&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);};
+  const lookup=button('Find by email','tw2-user-email-lookup',()=>{if(!validLookup()||typeof onLookupUser!=='function')return;lookup.disabled=true;try{const result=onLookupUser({email:lookupEmail()});if(result&&typeof result.catch==='function')result.catch(()=>{});}catch{}},{disabled:busy||typeof onLookupUser!=='function'||!validLookup()});
+  search.addEventListener('input',()=>{lookup.disabled=busy||typeof onLookupUser!=='function'||!validLookup();remember({query:search.value});});
+  panel.append(el('div',{class:'tw2-toolbar'},search,el('div',{class:'tw2-row-actions'},lookup,
    button('Invite','tw2-invite-open',()=>remember({inviteOpen:true,inviteMode:'invite'}),{primary:true,disabled:locked||actor.canInvite!==true||typeof onInvite!=='function'}),
    button('Create user','tw2-create-open',()=>remember({inviteOpen:true,inviteMode:'create'}),{disabled:locked||actor.canCreateUser!==true||typeof onCreateUser!=='function'}))));
   if(current.inviteOpen)panel.append(inviteForm());
@@ -216,7 +218,7 @@ export function renderTeamWorkspaceV2({
   }
   const roster=el('section',{class:'sp-card tw2-roster','aria-label':'All platform users'},el('h2',{text:'Users'}));
   if(visible.length)roster.append(el('div',{class:'tw2-scroll tw2-roster-scroll',tabIndex:0},el('table',{class:'tw2-table'},el('thead',{},el('tr',{},...['Name / email','Status','Teams','Actions'].map(label=>el('th',{scope:'col',text:label})))),body)));
-  else roster.append(el('p',{class:'sp-empty',text:users.length?'No matching users on this page.':'No users were returned.'}));
+  else roster.append(el('p',{class:'sp-empty',text:users.length?'No matching users on this page.':'No users are listed on this page.'}));
   const paging=el('div',{class:'tw2-paging'});
   if(Number.isSafeInteger(page.totalCount))paging.append(el('span',{class:'sp-help',text:page.totalCount+' users'}));
   paging.append(button('Previous','tw2-page-previous',()=>onPageChange?.({cursor:page.previousCursor,direction:'previous'}),{disabled:busy||!page.previousCursor||typeof onPageChange!=='function'}),button('Next','tw2-page-next',()=>onPageChange?.({cursor:page.nextCursor,direction:'next'}),{disabled:busy||!page.nextCursor||typeof onPageChange!=='function'}));roster.append(paging);
@@ -226,11 +228,11 @@ export function renderTeamWorkspaceV2({
   picker.append(el('option',{value:'',text:'Select a company'}),...companies.map(company=>el('option',{value:company.key,text:company.label})));picker.value=current.selectedCompanyKey||'';
   picker.addEventListener('change',()=>remember({selectedCompanyKey:picker.value||null}));panel.append(el('div',{class:'tw2-toolbar'},picker));
   const company=companyMap.get(current.selectedCompanyKey),card=el('section',{class:'sp-card'});
-  if(!company)card.append(el('h2',{text:'Company membership'}),el('p',{class:'sp-help',text:'Select a company to review its server-provided membership.'}));
+  if(!company)card.append(el('h2',{text:'Company membership'}),el('p',{class:'sp-help',text:'Select a company to review its current membership.'}));
   else{
    card.append(el('h2',{text:company.label}));
    const membership=rows(snapshot.teamMemberships).filter(row=>row.companyKey===company.key);
-   if(!membership.length)card.append(el('p',{class:'sp-empty',text:'No membership rows were returned for this company.'}));
+   if(!membership.length)card.append(el('p',{class:'sp-empty',text:'No memberships are available for this company.'}));
    else card.append(el('div',{class:'tw2-scroll',tabIndex:0},el('table',{class:'tw2-table'},el('thead',{},el('tr',{},...['User','Role','Effective access',''].map(label=>el('th',{scope:'col',text:label})))),el('tbody',{},...membership.map(row=>el('tr',{},el('td',{},el('strong',{text:text(row.userLabel)||text(row.email)}),el('small',{text:text(row.email)})),el('td',{text:text(row.roleLabel)||'Not provided'}),el('td',{text:text(row.accessLabel)||'Not provided'}),el('td',{},button('View user','tw2-team-user-'+encodeURIComponent(row.userKey),()=>chooseUser(row.userKey),{disabled:busy||!text(row.userKey)}))))))));
   }panel.append(card);
  }else if(current.tab==='roles'){
@@ -241,7 +243,7 @@ export function renderTeamWorkspaceV2({
    row.append(button('View','tw2-view-profile-'+profile.id,()=>remember({selectedProfileId:profile.id,roleDraft:null,archiveConfirmId:null}),{disabled:busy}));list.append(row);
   }
   const detail=el('section',{class:'sp-card tw2-role-detail'}),selected=profileMap.get(current.selectedProfileId),state=roleEditorState(),plan=state.plan;
-  if(!selected&&!current.roleDraft)detail.append(el('h2',{text:'Select a role'}),el('p',{class:'sp-help',text:'Built-in and custom profiles are defined by the server.'}));
+  if(!selected&&!current.roleDraft)detail.append(el('h2',{text:'Select a role'}),el('p',{class:'sp-help',text:'Role profiles define access per company.'}));
   else{
    detail.append(el('h2',{text:plan?.profileId?plan.label:'New custom role'}));
    if(!current.roleDraft&&selected)detail.append(el('p',{class:'sp-help',text:text(selected.description)}),el('div',{class:'tw2-row-actions'},
@@ -254,13 +256,13 @@ export function renderTeamWorkspaceV2({
     const description=el('textarea',{maxLength:1000,rows:3,'aria-label':'Role description','data-settings-field':'tw2-role-description',disabled:!canWrite});description.value=plan.description||'';
     const level=el('select',{'aria-label':'Company role level','data-settings-field':'tw2-role-level',disabled:!canWrite});level.append(el('option',{value:'',text:'Select a level'}),...levels.map(item=>el('option',{value:item.key,text:item.label})));level.value=plan.level||'';
     const update=patch=>remember({roleDraft:{...rolePlan(),...patch}});
-    label.addEventListener('input',()=>update({label:label.value}));description.addEventListener('input',()=>update({description:description.value}));level.addEventListener('change',()=>update({level:level.value}));
+    label.addEventListener('input',()=>update({label:label.value}));description.addEventListener('input',()=>update({description:description.value}));level.addEventListener('change',()=>{const plan=rolePlan();const patch={level:level.value};if(level.value==='no_access'){const keys=unique([...permissions(plan.permissions).map(item=>item.key),...rows(snapshot.permissionEditor?.rows).map(item=>item.key)]);patch.permissions=keys.map(key=>({key,allowed:false}));}update(patch);});
     const firms=el('fieldset',{class:'tw2-firm-checks'},el('legend',{text:'Allowed companies'}));
     for(const company of companies){const checkbox=el('input',{type:'checkbox',checked:plan.allowedFirms.includes(company.key),disabled:!canWrite,'data-settings-field':'tw2-role-firm-'+company.key});checkbox.addEventListener('change',()=>{const next=new Set(rolePlan().allowedFirms);if(checkbox.checked)next.add(company.key);else next.delete(company.key);update({allowedFirms:[...next].sort()});});firms.append(el('label',{},checkbox,el('span',{text:company.label})));}
     detail.append(el('div',{class:'tw2-fields'},el('label',{class:'sp-field'},el('span',{text:'Name'}),label),el('label',{class:'sp-field'},el('span',{text:'Level'}),level),el('label',{class:'sp-field tw2-wide'},el('span',{text:'Description'}),description)),firms,button('Edit permissions','tw2-edit-permissions',()=>remember({tab:'access'}),{disabled:busy}),savePlanBlock(onSaveProfile,'profile'));
    }
    if(selected&&current.archiveConfirmId===selected.id){
-    const confirm=el('div',{class:'tw2-confirm',role:'group','aria-label':'Confirm role archive'},el('strong',{text:'Archive '+selected.label+'?'}),text(selected.archiveEffect)?el('p',{class:'sp-help',text:selected.archiveEffect}):el('p',{class:'sp-help',text:'The server must confirm whether this role can be archived.'}));
+    const confirm=el('div',{class:'tw2-confirm',role:'group','aria-label':'Confirm role archive'},el('strong',{text:'Archive '+selected.label+'?'}),text(selected.archiveEffect)?el('p',{class:'sp-help',text:selected.archiveEffect}):el('p',{class:'sp-help',text:'Review whether this role can be archived.'}));
     confirm.append(el('div',{class:'tw2-row-actions'},writeButton('Confirm archive','tw2-archive-confirm',onArchiveProfile,{profileId:selected.id,expectedRevision:selected.revision},selected.canArchive===true&&rev(selected.revision)),button('Cancel','tw2-archive-cancel',()=>remember({archiveConfirmId:null}),{disabled:busy})));detail.append(confirm);
    }
   }
@@ -268,23 +270,23 @@ export function renderTeamWorkspaceV2({
  }else{
   panel.append(el('div',{class:'tw2-toolbar'},profileSelector()));
   const card=el('section',{class:'sp-card'}),state=roleEditorState(),plan=state.plan;
-  if(!plan){card.append(el('h2',{text:'Access and permissions'}),el('p',{class:'sp-help',text:'Select a server-defined role to review its supported permissions and ceilings.'}));panel.append(card);return root;}
-  card.append(el('h2',{text:plan.label||'New custom role'}),el('p',{class:'sp-help',text:'Only supported capabilities within the server ceiling can be edited. A matching server preview is required before saving.'}));
+  if(!plan){card.append(el('h2',{text:'Access and permissions'}),el('p',{class:'sp-help',text:'Select a role profile to review its current permissions and limits.'}));panel.append(card);return root;}
+  card.append(el('h2',{text:plan.label||'New custom role'}),el('p',{class:'sp-help',text:'Edit available permissions within this role level. Preview affected assignments before saving.'}));
   const capabilityRows=rows(state.editor?.rows),configured=new Map(permissions(plan.permissions).map(item=>[item.key,item.allowed]));
   const body=el('tbody');
   for(const row of capabilityRows){
    if(!object(row)||!text(row.key))continue;
    const allowed=configured.has(row.key)?configured.get(row.key):row.allowed===true,supported=row.supported===true,ceiling=row.ceiling===true;
-   const checkbox=el('input',{type:'checkbox',checked:allowed,disabled:!state.canEdit||!supported||row.editable!==true||!ceiling&&!allowed,'aria-label':text(row.label)||row.key,'data-settings-field':'tw2-capability-'+row.key,'data-write-control':'true'});
+   const checkbox=el('input',{type:'checkbox',checked:allowed,disabled:!state.canEdit||plan.level==='no_access'||!supported||row.editable!==true||!ceiling&&!allowed,'aria-label':text(row.label)||row.key,'data-settings-field':'tw2-capability-'+row.key,'data-write-control':'true'});
    checkbox.addEventListener('change',()=>{
-    if(!state.canEdit||!supported||row.editable!==true)return;if(checkbox.checked&&!ceiling){checkbox.checked=false;return;}
+    if(!state.canEdit||plan.level==='no_access'||!supported||row.editable!==true)return;if(checkbox.checked&&!ceiling){checkbox.checked=false;return;}
     const currentPlan=rolePlan(),map=new Map(permissions(currentPlan.permissions).map(item=>[item.key,item.allowed]));map.set(row.key,checkbox.checked===true);
     remember({roleDraft:{...currentPlan,permissions:[...map].map(([key,allowed])=>({key,allowed})).sort((a,b)=>a.key.localeCompare(b.key))}});
    });
-   body.append(el('tr',{},el('td',{},el('strong',{text:text(row.label)||row.key}),text(row.group)?el('small',{text:row.group}):null),el('td',{},checkbox),el('td',{text:supported?'Supported':'Not supported'}),el('td',{text:!supported?'Not effective':typeof row.effective==='boolean'?(row.effective?'Effective':'Not effective'):'Not provided'}),el('td',{text:supported?(ceiling?'Within ceiling':'Restricted by ceiling'):'Unavailable'}),el('td',{text:text(row.reason)||''})));
+   body.append(el('tr',{},el('td',{},el('strong',{text:text(row.label)||row.key}),text(row.group)?el('small',{text:row.group}):null),el('td',{},checkbox),el('td',{text:supported?'Available':'Not available'}),el('td',{text:!supported?'Not enabled':typeof row.effective==='boolean'?(row.effective?'Enabled':'Not enabled'):'Unavailable'}),el('td',{text:supported?(ceiling?'Allowed for this level':'Restricted for this level'):'Unavailable'}),el('td',{text:text(row.reason)||''})));
   }
-  if(capabilityRows.length)card.append(el('div',{class:'tw2-scroll',tabIndex:0},el('table',{class:'tw2-table tw2-permission-table'},el('thead',{},el('tr',{},...['Capability','Configured','Implementation','Effective','Ceiling','Details'].map(label=>el('th',{scope:'col',text:label})))),body)));
-  else card.append(el('p',{class:'sp-empty',text:'The current permission catalog has not been returned by the server.'}));
+  if(capabilityRows.length)card.append(el('div',{class:'tw2-scroll',tabIndex:0},el('table',{class:'tw2-table tw2-permission-table'},el('thead',{},el('tr',{},...['Permission','Selected','Availability','Effective access','Role limit','Details'].map(label=>el('th',{scope:'col',text:label})))),body)));
+  else card.append(el('p',{class:'sp-empty',text:'Current permissions are unavailable.'}));
   card.append(savePlanBlock(onSavePermissions,'permissions'));panel.append(card);
  }
  return root;
