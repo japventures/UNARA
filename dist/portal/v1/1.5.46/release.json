@@ -1,0 +1,6 @@
+{
+  "version": "1.5.46",
+  "base": "b3bcc98c2c82cba6327056a5ab0953aa33ce5408",
+  "scope": "Show cumulative planned service days for chained catalog tasks, retaining manual anchors for independent tasks.",
+  "preserved": "Task dependency semantics, exact stored offsets, existing services and assignments, permissions and security."
+}
