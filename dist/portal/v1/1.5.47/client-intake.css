@@ -1,0 +1,7 @@
+.unara-client-picker .cp-phone { min-width:0;display:grid;gap:5px;grid-column:1/-1; }
+.unara-client-picker .cp-phone-label { font-size:13px;font-weight:700; }
+.unara-client-picker .cp-phone-controls { display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px; }
+.unara-client-picker .cp-phone-controls>label { flex:1 1 200px; }
+.unara-client-picker .cp-phone-help { font-weight:400; }
+.unara-client-registration .ucr-contact-help { margin:10px 0 15px; }
+@media(max-width:620px){.unara-client-picker .cp-phone-controls{display:grid;grid-template-columns:1fr;}}
