@@ -1,0 +1,5 @@
+{
+  "version": "1.5.39",
+  "base": "1c08f8390e25a5fc9298184296584c837549cda9",
+  "scope": "Correct authenticator list index/item presentation. Security behavior, request binding, recipient protocol and styling remain 1.5.38."
+}
