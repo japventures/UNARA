@@ -1,0 +1,7 @@
+{
+  "version": "1.5.52",
+  "base": "99002e2c41aed64fcaced83803c44e1185ba3b38",
+  "scope": "Add company navigation, a project-first picker and a read-only Overview to the existing scoped team portal.",
+  "preserved": "Effective operations.read and tasks.status.write remain authoritative. Existing active-service-only DTOs, membership grants, task UUID/CAS journal, Super Admin boundary and unsupported capability restrictions are unchanged.",
+  "validation": "Module-body syntax and static scope review. Independent candidate review and normal functional deployment checks required before publication."
+}
