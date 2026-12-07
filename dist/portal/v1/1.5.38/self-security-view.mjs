@@ -55,7 +55,7 @@ export function renderSelfSecurity({
  const factorId=text(own?.factorId),newFactor=factorId?byId.get(factorId):null,alreadyVerified=newFactor?.status==='verified';
  const pendingEnrollment=Boolean(factorId)&&!alreadyVerified;
  const locked=busy||blocked||!ready;
- const password=object(passwordState)?passwordState:{},requiresNonce=password.requiresNonce===true;
+ const password=object(passwordState)?passwordState:{},requiresNonce=password.requiresNonce===true,requiresCurrentPassword=password.requiresCurrentPassword===true;
  let newWriteStarted=false,verifyStarted=false,nonceStarted=false;
  const root=el('section',{class:'unara-settings-panel ss-security','aria-label':'Seguridad personal','aria-busy':String(busy||status==='loading')});
  const button=(label,key,callback,disabled=false,primary=false)=>{
@@ -107,6 +107,11 @@ export function renderSelfSecurity({
  const confirm=el('input',{type:'password',autocomplete:'new-password',maxlength:'1024','aria-label':'Confirmar nueva contraseña','data-settings-field':'self-password-confirm',disabled:locked,'data-self-security-write':'true'});
  const passwordProof=proofFields('self-password',locked||verified.length===0),passwordFeedback=feedback();
  passwordForm.append(el('div',{class:'ss-fields'},el('label',{class:'sp-field'},el('span',{text:'Nueva contraseña'}),next),el('label',{class:'sp-field'},el('span',{text:'Confirmar nueva contraseña'}),confirm)),passwordProof.node);
+ let currentPasswordInput=null;
+ if(requiresCurrentPassword){
+  currentPasswordInput=el('input',{type:'password',autocomplete:'current-password',maxlength:'1024','aria-label':'Contraseña actual','data-settings-field':'self-password-current',disabled:locked,'data-self-security-write':'true'});
+  passwordForm.prepend(el('label',{class:'sp-field'},el('span',{text:'Contraseña actual'}),currentPasswordInput));
+ }
  let nonce=null;
  if(requiresNonce){
   nonce=el('input',{type:'text',inputmode:'numeric',autocomplete:'one-time-code',maxlength:'128','aria-label':'Código de confirmación del correo','data-settings-field':'self-password-nonce',disabled:locked,'data-self-security-write':'true'});
@@ -122,10 +127,11 @@ export function renderSelfSecurity({
  passwordForm.append(change,passwordFeedback);
  passwordForm.addEventListener('submit',event=>{
   event.preventDefault();
-  const values={password:next.value,confirmation:confirm.value,proofFactorId:passwordProof.select.value,proofCode:passwordProof.code.value.trim(),...(requiresNonce?{nonceCode:nonce?.value.trim()||''}:{})};
-  next.value='';confirm.value='';passwordProof.code.value='';if(nonce)nonce.value='';
+  const values={password:next.value,confirmation:confirm.value,proofFactorId:passwordProof.select.value,proofCode:passwordProof.code.value.trim(),...(requiresCurrentPassword?{currentPassword:currentPasswordInput?.value||''}:{}),...(requiresNonce?{nonceCode:nonce?.value.trim()||''}:{})};
+  next.value='';confirm.value='';passwordProof.code.value='';if(currentPasswordInput)currentPasswordInput.value='';if(nonce)nonce.value='';
   if(locked||newWriteStarted||change.disabled||typeof onChangePassword!=='function')return;
   if(!values.password||values.password.length>1024||values.password!==values.confirmation){report(passwordFeedback,'Escribe y confirma la misma nueva contraseña.');return;}
+  if(requiresCurrentPassword&&(!values.currentPassword||values.currentPassword.length>1024)){report(passwordFeedback,'Introduce tu contraseña actual para continuar.');return;}
   if(!proofIds.has(values.proofFactorId)||!/^\d{6}$/.test(values.proofCode)){report(passwordFeedback,'Selecciona un autenticador existente e introduce su código de seis dígitos.');return;}
   if(requiresNonce&&!values.nonceCode){report(passwordFeedback,'Introduce el código de confirmación de tu correo.');return;}
   invoke(onChangePassword,values,'write',passwordFeedback);
@@ -143,6 +149,7 @@ export function renderSelfSecurity({
  }
  authenticators.append(factors.length?list:el('p',{class:'sp-help',text:ready?'No se encontraron autenticadores en esta consulta.':'Actualiza para consultar tus autenticadores.'}));
  authenticators.append(el('p',{class:'sp-help ss-session-note',text:'Al confirmar el nuevo autenticador se cierran otras sesiones. Esta sesión conserva su plazo actual.'}));
+ if(verified.length>1)authenticators.append(el('p',{class:'sp-help',text:'El restablecimiento por Admin de una cuenta con varios autenticadores requiere revisión.'}));
  if(alreadyVerified){
   authenticators.append(el('p',{class:'sp-status',role:'status',text:'El nuevo autenticador está verificado.'}));
  }else if(pendingEnrollment){
