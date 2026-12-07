@@ -1,6 +1,7 @@
 {
   "version": "1.5.51",
   "base": "7150314c6f49af6ae10787be782d391819267bf8",
-  "scope": "Temporarily hide Casa Norte from catalog company folders and selectors.",
-  "preserved": "Company data, permissions, project plans, schedules and six other catalog companies are unchanged. Existing catalog renderer remains pinned pending coordinated display-copy update."
+  "scope": "Hide Casa Norte from catalog selectors temporarily and clarify editable base timing versus automatically calculated cumulative dates.",
+  "preserved": "Company data, permissions, project plans, schedules and six other catalog companies are unchanged. Existing catalog renderer remains pinned pending coordinated display-copy update.",
+  "validation": "Static source and module-body syntax review; public deployment verification required. No scheduling logic, database, records or permissions changed."
 }
