@@ -1,0 +1,6 @@
+{
+  "version": "1.5.40",
+  "base": "341bef67ab5e1cf6d2834e40991389eff59db1c7",
+  "scope": "Save All and Discard All for selected-user company role drafts, preserving confirmed per-company results and unsaved drafts.",
+  "preserved": "Personal Security39, Auth request binding38, Team scoped API36, catalog weeks35 and focus continuity31."
+}
