@@ -1,0 +1,10 @@
+{
+  "version": "1.5.37",
+  "base": "7f0df392fc3b1bd1dceff1b4d6ab7de389f1f87c",
+  "scope": "Team presentation: global Super Admin summary, distinct Unassigned placeholder and friendly deduplicated security messages. Route initial activation separately from Admin authenticator recovery, with no session transfer.",
+  "noBackendChanges": true,
+  "permissionsAndSecurityTransport": "Unchanged1.5.36 modules and eligibility/CAS/dispatch behavior.",
+  "catalogWeeks": "Pinned1.5.35 unchanged.",
+  "sessionContinuity": "Pinned1.5.31 unchanged.",
+  "recoveryRoutes": "Stable recover/MFA paths load37 entry and recipient copy; protocol and held same-SID proof remain unchanged36."
+}
