@@ -54,7 +54,7 @@ import {signatureDocuments} from '../1.4.6/signature-entry.mjs';
 import {mountSignatureWizard} from '../1.5.2/signature-wizard.mjs';
 import {createSignatureData} from '../1.5.2/signature-data.mjs';
 import {renderProjectEditor} from './project-editor.mjs';
-import {createWorkspaceData} from '../1.5.45/workspace-data.mjs';
+import {createWorkspaceData} from './workspace-data.mjs';
 import {renderCatalogSettings} from '../1.5.46/catalog-settings.mjs';
 import {renderProjectHome} from '../1.5.43/project-home.mjs';
 import {renderProjectServices} from '../1.5.35/project-services.mjs';
