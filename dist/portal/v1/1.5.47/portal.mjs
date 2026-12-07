@@ -1479,7 +1479,9 @@ async function registrationWrite(flow,operation){
  const current=()=>clientRegistrationWriteOwner===write&&write.ticket===epoch&&registrationCurrent(flow);
  let acknowledged=false;
  try{
-  await operation();acknowledged=true;if(!current())return;
+  await operation();acknowledged=true;
+  if(clientRegistrationFlow===flow){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='Guardado recibido. Confirmando los datos…';}
+  if(!current())return;
   const loaded=await reload(write.ticket);if(!current())return;
   if(loaded!==true){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='El servidor recibió la operación, pero falta confirmar el resultado. Actualiza la consulta antes de continuar.';return;}
   reconcileClientRegistration(flow);
@@ -1518,7 +1520,7 @@ function selectRegisteredContact(flow,id){
 }
 async function refreshClientRegistration(flow){
  if(authChecking||busy||profileSaving||!registrationCurrent(flow))return;
- const write={flow,owner:flow.owner,ticket:epoch};clientRegistrationWriteOwner=write;busy=true;flow.message='Actualizando la consulta…';render();
+ const write={flow,owner:flow.owner,ticket:epoch};clientRegistrationWriteOwner=write;busy=true;flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment)||flow.uncertain;flow.message='Actualizando la consulta…';render();
  try{
   const loaded=await reload(write.ticket);
   if(clientRegistrationWriteOwner!==write||write.ticket!==epoch||!registrationCurrent(flow))return;
