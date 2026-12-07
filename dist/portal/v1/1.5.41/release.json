@@ -1,0 +1,6 @@
+{
+  "version": "1.5.41",
+  "base": "e28412d83bbbf2ee78f86fb6ef660acb3d598a1b",
+  "scope": "Invite-specific 168-hour onboarding window, explicit existing-user email continuation and truthful onboarding deadline.",
+  "preserved": "Native proof expiry, 12-hour session cap, signup disabled, company roles and Save All40."
+}
