@@ -28,7 +28,7 @@ export function createClientDirectoryController({client,storage,getContext,onCha
  }
  function reset(){
   ++generation;entry=null;status='idle';snapshot=null;busy=false;message='';pending=null;storageFault=false;
-  view={query:'',kind:'all',selectedClientId:null,tab:'details',editing:null,draft:null};
+  view={query:'',kind:'all',selectedClientId:null,tab:'details',editing:null,draft:null,linking:false,linkDraft:{personId:null,role_label:''}};
  }
  function adopt(){
   const c=context();if(disposed||c.allowed!==true||!UUID.test(c.owner)||!Number.isSafeInteger(c.epoch))return false;
@@ -44,7 +44,7 @@ export function createClientDirectoryController({client,storage,getContext,onCha
    let receipt=pending?await api.status(pending,captured.owner,live):null;if(!live())return false;
    const data=await api.read(captured.owner,live);if(!live())return false;
    snapshot=data;status='ready';
-   if(pending&&!receipt?.found){const latest=rowFor(pending.type,pending.id);if(latest&&latest.revision>pending.expectedRevision){receipt=await api.status(pending,captured.owner,live);if(!live())return false;if(!receipt.found){retire();message='Este guardado no se aplicó: la ficha cambió. Revisa los datos vigentes antes de editar.';onSnapshot?.(data);return true;}}}
+   if(pending&&!receipt?.found){const latest=rowFor(pending.type,pending.id),isLink=pending.type==='contact_link',personChanged=isLink&&snapshot.people.some(p=>p.id===pending.personId&&p.revision>pending.personRevision),alreadyLinked=isLink&&snapshot.contacts.some(c=>c.person_id===pending.personId&&c.client_id===pending.clientId&&c.id!==pending.id);if(latest&&latest.revision>pending.expectedRevision||personChanged||alreadyLinked){receipt=await api.status(pending,captured.owner,live);if(!live())return false;if(!receipt.found){retire();if(isLink)view={...view,linking:false,linkDraft:{personId:null,role_label:''}};message=storageFault?'No se pudo retirar la confirmación de esta pestaña. Actualiza antes de editar.':isLink?'El vínculo no se guardó: la persona o la relación cambió. Revisa los datos actuales antes de vincular.':'Este guardado no se aplicó: la ficha cambió. Revisa los datos vigentes antes de editar.';onSnapshot?.(data);return true;}}}
    if(pending&&receipt?.found){
     const canonical=rowFor(pending.type,pending.id);
     if(!canonical||canonical.revision<receipt.result.record.revision||canonical.revision===receipt.result.record.revision&&!directoryInputMatches(pending.type,canonical,pending.input)||pending.type!=='client'&&(canonical.client_id!==pending.clientId||canonical.person_id!==pending.personId))throw Error('El guardado está confirmado, pero falta recuperar la ficha vigente.');

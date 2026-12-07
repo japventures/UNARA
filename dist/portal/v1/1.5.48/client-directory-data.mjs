@@ -62,7 +62,7 @@ export function createClientDirectoryData(client,{waitForAuthorization}={}){
    if(r?.error){const code=r.error.code,confirmed=['42501','40001','22023','23514','23503','23505','40P01','PGRST202'].includes(code);throw error(code,code==='40001'?'Este registro cambió. Actualiza y revisa la ficha antes de editar.':code==='42501'?'Tu sesión o permisos cambiaron. Vuelve a comprobar el acceso.':code==='PGRST202'?'El directorio todavía no está habilitado.':'No se pudo confirmar la operación. Actualiza antes de reintentar.',{attempted,confirmed});}
    await own();guard();
    if(name==='unara_v1_client_directory_read')return decodeDirectory(r.data);
-   if(name==='unara_v1_client_directory_save'||name==='unara_v1_client_directory_link')return ack(r.data,pending);
+   if(name==='unara_v1_client_directory_save'||name==='unara_v1_client_directory_link'){try{return ack(r.data,pending);}catch{throw error('read','El servidor pudo guardar el cambio, pero la confirmación recibida no es válida. Actualiza antes de continuar.',{attempted:true});}}
    const v=r.data;ensure(exact(v,['schema_version','request_id','found','result'])&&v.schema_version===1&&v.request_id===args.p_request_id&&typeof v.found==='boolean');
    ensure(v.found||v.result===null);return Object.freeze({...v,result:v.found?ack(v.result,pending):null});
   }finally{clearTimeout(timer);}
