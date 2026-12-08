@@ -1,0 +1,7 @@
+{
+  "version": "1.5.55",
+  "base": "9b4fc661ca56ad371ddc3529c85373f229cf1462",
+  "scope": "Home Menú 2 with Panorama General, Tareas del Equipo and Gantt UNARA; Clients/Contacts folders; consolidated project Overview.",
+  "preserved": "Existing server authorization, company scope, account activation, required contacts and 1.5.54 service-save reconciliation. No providers or real record merges.",
+  "validation": "Candidate undergoing ordinary renderer, model, syntax and import checks. Authenticated production acceptance not yet observed."
+}
