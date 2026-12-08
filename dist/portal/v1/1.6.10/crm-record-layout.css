@@ -1,0 +1,69 @@
+/* Scoped CRM presentation only; selected records retain their original write proofs. */
+.crm-record-layout .crm-record-icon-button{display:inline-grid;place-items:center;flex:0 0 36px;width:36px;min-width:36px;min-height:36px;height:36px;padding:8px;border:1px solid #dfe7e4;border-radius:6px;background:#fff;color:#38635d;box-shadow:none;cursor:pointer}
+.crm-record-layout .crm-record-icon-button svg{display:block;width:18px;height:18px;pointer-events:none}
+.crm-record-layout .crm-record-icon-button:hover:not(:disabled){background:#eef5f1;border-color:#b5cbc1}
+.crm-record-layout .crm-record-icon-button:disabled{opacity:.38;cursor:not-allowed}
+.crm-record-layout .crm-record-list-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.crm-record-layout .crm-record-selection-notice{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font-size:12px;color:#59736d;overflow-wrap:anywhere}
+.crm-record-layout .crm-record-selection-notice:empty{display:none}
+.crm-record-layout .crm-record-selection-notice>button{min-height:28px;padding:3px 5px;border:0;background:transparent;font-size:11px;color:#38635d;text-decoration:underline;white-space:nowrap}
+.crm-record-layout .crm-record-related-links{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.crm-record-layout .crm-record-related-links a{font-size:13px;font-weight:400;color:#386f68;overflow-wrap:anywhere;text-decoration:none}
+.crm-record-layout a[aria-disabled=true]{color:#8c9a96;cursor:not-allowed}
+.crm-record-layout .crm-record-related-links a:hover,.crm-record-layout a.ucd161-record-name:hover{text-decoration:underline;text-underline-offset:3px}
+.crm-record-layout .crm-record-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:0;min-width:0}
+.crm-record-layout .crm-record-section{min-width:0;margin:0;padding:20px 22px;border:0;border-top:1px solid #e6ece8;border-radius:0;background:transparent;box-shadow:none}
+.crm-record-layout .crm-record-section h2{margin:0 0 14px;font-size:16px;line-height:1.35;color:#23483f}
+.crm-record-layout .crm-record-section .ucd-facts{margin:0;display:grid;grid-template-columns:minmax(110px,160px) minmax(0,1fr);gap:8px 18px;font-size:13px}
+.crm-record-layout .crm-record-section .ucd-facts dt{font-weight:500;color:#708179;overflow-wrap:anywhere}
+.crm-record-layout .crm-record-section .ucd-facts dd{margin:0;color:#294e45;overflow-wrap:anywhere;min-width:0}
+.crm-record-layout .crm-record-section .ucd-table-wrap{margin:0;border:0;border-radius:0;max-width:100%;overflow:auto}
+.crm-record-layout .crm-record-section .ucd-table{font-size:13px;min-width:0;width:100%;table-layout:auto}
+.crm-record-layout .crm-record-section .ucd-table :is(th,td){padding:9px 10px;overflow-wrap:anywhere;white-space:normal}
+.crm-record-layout .crm-record-section .ucd-table th{font-size:11px;font-weight:600;background:#f9fbf9;color:#6e8178}
+.crm-record-layout .crm-record-section .ucd-empty{margin:0;padding:4px 0 12px;text-align:left;font-size:13px;color:#7d8c85}
+.crm-record-layout .crm-record-section .ucd-muted{margin:12px 0 0;font-size:12px;color:#7d8c85}
+.crm-record-layout .crm-record-section :is(summary,.ucd610-source){overflow-wrap:anywhere;font-size:12px;min-width:0}
+.crm-record-layout .crm-record-section summary{cursor:pointer;padding:8px 0;color:#5d786c}
+.ucd610>.ucd-heading .ucd-record-actions{margin:0;display:flex;gap:5px;flex-wrap:nowrap}
+.ucd610>.ucd-heading{align-items:center;padding-top:16px;padding-bottom:14px}
+.ucd610>[data-client-directory-action=all-records]{margin:0 22px 14px;padding:3px 0;min-height:28px;font-size:12px;color:#6c8378;border:0;background:transparent}
+.ucd610 .ucd161-toolbar{gap:10px}
+.ucd610 .ucd161-count{margin-right:4px;white-space:nowrap}
+.ucd610 .ucd161-search{margin-left:auto;flex-basis:300px}
+.ucd610 .ucd161-list .ucd-table :is(th,td):first-child{width:40px;min-width:40px;padding:9px 10px 9px 18px}
+.ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(2){min-width:170px}
+.ucd610 .ucd161-list input[type=checkbox]{display:block;appearance:auto;width:16px;height:16px;min-height:16px;margin:0;accent-color:#356d59;cursor:pointer}
+.ucd610 .ucd161-list tr:has(input:checked){background:#f0f6f1}
+.ucd610 .ucd161-list .ucd161-record-name{display:inline-block;min-height:0;padding:5px 0;line-height:1.4;text-decoration:none}
+.ucd610 .ucd610-relationship-roles{display:grid;gap:4px}
+.ucd610 .ucd610-relationship-role{display:flex;align-items:center;gap:8px}
+.ucd610 .ucd610-relationship-role .crm-record-icon-button{width:28px;min-width:28px;min-height:28px;height:28px;padding:5px;border-color:transparent}
+.ucd610 .ucd610-section-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ucd610 .ucd610-section-actions>button{min-height:30px;padding:4px 0;border:0;background:transparent;font-size:12px;color:#41785f}
+.ucd610 .ucd610-source{border-top:1px solid #edf1ed}
+@media(max-width:760px){
+ .crm-record-layout .crm-record-section{padding:17px 16px}
+ .crm-record-layout .crm-record-section .ucd-facts{grid-template-columns:minmax(75px,90px) minmax(0,1fr);gap:8px 12px;font-size:12px}
+ .crm-record-layout .crm-record-section .ucd-table{font-size:12px}
+ .crm-record-layout .crm-record-section .ucd-table :is(th,td){padding:8px 5px}
+ .crm-record-layout .crm-record-selection-notice{flex-basis:100%;order:3}
+ .ucd610 .ucd161-search{flex-basis:100%;order:4}
+ .ucd610 .ucd161-list .ucd-table{min-width:0;table-layout:fixed}
+ .ucd610 .ucd161-list .ucd-table :is(th,td):first-child{display:table-cell;width:32px;min-width:32px;padding-left:12px;padding-right:4px}
+ .ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(2){display:table-cell;width:auto;min-width:0;padding:9px 6px}
+ .ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(3){display:table-cell;width:34%;padding:9px 8px}
+ .ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(4),.ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(5),.ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(6),.ucd610 .ucd161-list .ucd-table :is(th,td):nth-child(7){display:none}
+ .ucd610 .ucd161-list .ucd161-record-name{font-size:12px;min-height:0}
+ .ucd610 .ucd161-list .crm-record-related-links a{font-size:11px}
+ .ucd610>.ucd-heading{gap:10px;padding:14px 16px}
+ .ucd610>.ucd-heading h1{font-size:19px}
+ .ucd610>.ucd-heading .ucd-actions{gap:5px}
+ .ucd610>[data-client-directory-action=all-records]{margin-left:16px;margin-right:16px}
+}
+@media(max-width:760px){
+ .ucd610 [data-crm-section=links] .ucd-table{min-width:310px}
+ .ucd610 [data-crm-section=projects] .ucd-table{min-width:520px}
+ .ucd610 .ucd610-relationship-role>span{white-space:nowrap;overflow-wrap:normal}
+ .ucd610 .crm-record-section .ucd-table th{white-space:nowrap;overflow-wrap:normal}
+}

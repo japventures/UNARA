@@ -1,0 +1,10 @@
+{
+  "version": "1.6.10",
+  "baseline": "1.6.9",
+  "scope": "Compact client/contact directory and server-enforced open-work archive guard",
+  "migrations_required": [
+    "crm_person_open_work_guard_v1"
+  ],
+  "existing_roles_unchanged": true,
+  "external_integrations_added": false
+}
