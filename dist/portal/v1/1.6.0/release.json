@@ -1,0 +1,28 @@
+{
+  "version": "1.6.0",
+  "baseline_version": "1.5.57",
+  "baseline_commit": "311eeae6fa4c58fdc6e18c2169c31fc4098896da",
+  "scope": [
+    "Client project workspace redesign integrated from PR91; responsive summary, shared actions, services and searchable documents",
+    "Clients/Contacts edit, merge, archive/restore UI and independent contacts",
+    "Overview compact Gantt plus detailed service/date/assignee filters",
+    "Virtual Client/Project/Company file explorer; search, ordering, breadcrumbs and session recents",
+    "Unified editable avatar, preserved hidden extension and brand header",
+    "Visible pencil service edit action",
+    "Prepared company-scoped Admin gateways for Catalog, Services/NEF, Projects/Tasks, CRM and document metadata; existing manual Vision billing read-only"
+  ],
+  "preserved": "No account promotion, membership change, provider connection, money operation, physical file move or real archive/merge. Existing NEF pending defaults and dependency protections retained.",
+  "validation": "121 fictional local checks passed: 61 PostgreSQL17 integration cases, 16 management/features JSDOM cases, 19 client DOM and25 Chromium cases. Synthetic Auth/session and prior helper doubles are documented; this does not assert real-account acceptance.",
+  "readiness": {
+    "published": true,
+    "admin_archive_installed": true,
+    "runtime_admin_cases": 61,
+    "general_publication_authorized": true,
+    "new_client_local_tests_authorized": true,
+    "integrated_admin_archive_tests_authorized": true,
+    "public_transfer_authorized": true,
+    "reviewed_migrations_authorized": true,
+    "company_admin_readiness_active": true,
+    "private_tables_verified": 21
+  }
+}
