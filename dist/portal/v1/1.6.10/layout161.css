@@ -1,0 +1,15 @@
+/* Compact workspace chrome; all route and permission decisions remain in the host. */
+.unara-context-navigation{display:flex;align-items:stretch;min-width:0;width:100%;background:#fff}
+.unara-context-navigation>.unara-context-tabs{flex:1 1 auto;min-width:0;padding-right:0}
+.unara-context-date{display:flex;flex:0 0 auto;align-items:center;padding:0 28px 0 20px;color:#657980;white-space:nowrap;font-size:.75rem;font-weight:500;line-height:1.3}
+.unara-context-date-short{display:none}
+.unara-shell-content:has(>.unara-admin-home){padding-top:20px}
+.unara-create-panel .unara-create-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.unara-create-panel .unara-create-action:not(.unara-create-action-row){grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:122px;padding:16px 8px;gap:12px;border-radius:12px;text-align:center}
+.unara-create-panel .unara-create-action:not(.unara-create-action-row)>strong{font-size:.875rem;line-height:1.35;overflow-wrap:anywhere}
+.unara-create-panel .unara-create-action-row{grid-column:1/-1;min-height:74px;border-radius:10px}
+.unara-create-panel .unara-create-action-row>small{line-height:1.4}
+@media(max-width:760px){.unara-context-date{padding:0 14px 0 10px;font-size:.6875rem}.unara-context-date-full{display:none}.unara-context-date-short{display:inline}.unara-shell-content:has(>.unara-admin-home){padding-top:16px}}
+@media(max-width:430px){.unara-create-panel .unara-create-actions{gap:8px}.unara-create-panel .unara-create-action:not(.unara-create-action-row){min-height:106px;padding:12px 5px;gap:9px}.unara-create-panel .unara-create-action:not(.unara-create-action-row)>strong{font-size:.75rem}.unara-create-panel .unara-create-action-row{padding:12px;min-height:70px}}
+
+.unara-create-panel .unara-create-action:not(.unara-create-action-row)>small{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
