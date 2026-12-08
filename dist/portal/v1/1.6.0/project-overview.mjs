@@ -1,6 +1,6 @@
 import {FIRMS,STATUSES} from '../1.5.43/model.mjs';
 import {createCompanyFolderMark} from '../1.5.7/company-folder-marks.mjs';
-import {projectOverviewModel,overviewGanttRows} from './project-overview-model.mjs';
+import {projectOverviewModel,overviewGanttAssignees,normalizeOverviewGanttView,filteredOverviewGantt,overviewGanttRange,overviewGanttGeometry} from './project-overview-model.mjs';
 
 const text=value=>typeof value==='string'?value.trim():'';
 const label=text,rows=value=>Array.isArray(value)?value:[];
@@ -12,8 +12,8 @@ function factory(document){
 const dateText=value=>value?new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')):'Sin fecha';
 /** Consolidated presentation only. Every supplied dataset must already be
  * authorized by its reader. No fetch, Auth operation, or provider integration. */
-export function renderProjectOverview({document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,details=null,allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,permissions={},panels={}}={}){
- const el=factory(document),status=loadState?.status||'loading',root=el('section',{class:'unara-project-overview po55','aria-label':'Overview del proyecto','aria-busy':busy||status==='loading'||status==='idle'?'true':'false'});
+export function renderProjectOverview({document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,details=null,allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,getView,view=null,onViewChange,permissions={},panels={}}={}){
+ const el=factory(document),status=loadState?.status||'loading',root=el('section',{class:'unara-project-overview po55 po60','aria-label':'Overview del proyecto','aria-busy':busy||status==='loading'||status==='idle'?'true':'false'});
  const button=(title,fn,disabled=false)=>{const n=el('button',{type:'button',class:'po-button',text:title,disabled:busy||disabled||typeof fn!=='function'});n.addEventListener('click',()=>{if(!n.disabled)fn();});return n;};
  const notice=(title,error=false)=>el('p',{class:'po-notice'+(error?' po-notice--error':''),role:error?'alert':'status',text:title});
  const heading=el('header',{class:'po-heading'},el('div',{class:'po-heading-copy'},el('h2',{text:'Overview'}),el('p',{class:'po-muted',text:project?.title||'Todos los servicios del proyecto en un solo lugar.'}))),actions=el('div',{class:'po-actions'});
@@ -30,6 +30,9 @@ export function renderProjectOverview({document,project=null,services=[],loadSta
  root.append(nav,body);
  let model=null,errorMessage='';
  if(status==='ready'&&project){try{model=projectOverviewModel({project,services,details,allowedFirmKeys,...(nowDate?{nowDate}:{})});}catch{errorMessage='No se pudo confirmar el detalle del proyecto. Actualiza la lectura antes de continuar.';}}
+ let ganttView=null;
+ if(model){let supplied=view;try{if(typeof getView==='function')supplied=getView(model.project.id);}catch{}ganttView=normalizeOverviewGanttView(model,supplied);}
+ function selectTab(key){if(busy||status!=='ready'||!buttons.has(key))return;selected=key;onTabChange?.(key);draw();buttons.get(key)?.focus();}
  function empty(title,description){return el('div',{class:'po-empty'},el('h3',{text:title}),el('p',{class:'po-muted',text:description}));}
  function renderServices(){
   if(!model.services.length)return empty('Sin servicios para mostrar','Los servicios disponibles del proyecto aparecerán aquí.');
@@ -47,11 +50,14 @@ export function renderProjectOverview({document,project=null,services=[],loadSta
   }return grid;
  }
  function renderSummary(){
-  const s=model.summary,grid=el('div',{class:'po55-metrics'});
-  for(const [title,value]of [['Servicios activos',s.services],['Empresas / equipos',s.companies],['Tareas aplicables',s.total_tasks],['Tareas pendientes',s.pending_tasks],['Tareas atrasadas',s.overdue_count]])grid.append(el('section',{class:'po55-metric'},el('span',{text:title}),el('strong',{text:value})));
-  const section=el('section',{},grid,el('h3',{text:'Avance consolidado'}),el('p',{class:'po-summary',text:s.total_tasks?s.completed_tasks+'/'+s.total_tasks+' tareas completadas · '+s.percent+'%':'Todavía no hay tareas aplicables.'}));
-  if(s.percent!==null)section.append(el('progress',{class:'po-progress',max:100,value:s.percent,'aria-label':'Avance consolidado del proyecto'}));
-  section.append(renderServices());return section;
+  const m=model.summary,grid=el('div',{class:'po55-metrics po60-summary-metrics','aria-label':'Indicadores del proyecto'});
+  for(const [title,value]of [['Servicios activos',m.services],['Empresas / equipos',m.companies],['Tareas aplicables',m.total_tasks],['Tareas pendientes',m.pending_tasks],['Tareas atrasadas',m.overdue_count]])grid.append(el('section',{class:'po55-metric'},el('span',{text:title}),el('strong',{text:value})));
+  const progress=el('div',{class:'po60-consolidated'},el('span',{text:m.total_tasks?'Avance consolidado · '+m.completed_tasks+'/'+m.total_tasks+' tareas completadas':'Todavía no hay tareas aplicables.'}),el('strong',{text:m.percent===null?'—':m.percent+'%'}));
+  if(m.percent!==null)progress.append(el('progress',{class:'po-progress',max:100,value:m.percent,'aria-label':'Avance consolidado del proyecto'}));
+  const services=el('section',{class:'po60-summary-services'},el('header',{class:'po60-section-heading'},el('div',{},el('h3',{text:'Servicios del proyecto'}),el('p',{class:'po-muted',text:'Avance por tareas aplicables de cada equipo.'})),progress),renderServices());
+  const compact=el('section',{class:'po60-summary-gantt'},el('header',{class:'po60-section-heading'},el('div',{},el('h3',{text:'Cronograma general'}),el('p',{class:'po-muted',text:'Una línea por servicio. Las fechas son las registradas en el proyecto.'})),button('Ver Gantt detallado',()=>selectTab('gantt'))));
+  compact.append(renderGanttChart(filteredOverviewGantt(model,null,{compact:true}),{compact:true}));
+  return el('section',{class:'po60-summary'},grid,services,compact);
  }
  function renderTasks(){
   if(!model.details_available)return empty('Detalle de tareas no disponible','Esta lectura contiene el avance consolidado. El detalle de tareas todavía no está disponible en esta vista.');
@@ -75,20 +81,72 @@ export function renderProjectOverview({document,project=null,services=[],loadSta
   }
   for(const control of [query,company,state])control.addEventListener(control===query?'input':'change',()=>{page=1;redraw();});redraw();return section;
  }
- function renderGantt(){
-  const section=el('section',{},el('h3',{text:'Gantt del proyecto'}),el('p',{class:'po-muted',text:'Servicios y tareas de todos los equipos disponibles, organizados por sus fechas programadas.'})),source=overviewGanttRows(model);
-  if(!source.length){section.append(empty('Sin fechas programadas','Configura las fechas de los servicios o tareas para ver el Gantt. Las tareas en espera de una dependencia conservan sus fechas pendientes.'));return section;}
-  const min=Math.min(...source.map(r=>Date.parse(r.start+'T00:00:00Z'))),max=Math.max(...source.map(r=>Date.parse(r.end+'T00:00:00Z'))),span=Math.max(86400000,max-min+86400000);
-  section.append(el('p',{class:'po55-gantt-range',text:dateText(new Date(min).toISOString().slice(0,10))+' → '+dateText(new Date(max).toISOString().slice(0,10))}));
-  const table=el('div',{class:'po55-gantt','aria-label':'Gantt por fechas del proyecto'});
+ function scheduleCopy(row){
+  if(row.kind==='service'&&row.detail_available===false)return 'Fechas no disponibles en esta vista';
+  if(row.schedule_state==='scheduled')return dateText(row.start)+' → '+dateText(row.end);
+  if(row.schedule_state==='invalid_order')return 'Fechas por revisar: '+dateText(row.start)+' → '+dateText(row.end);
+  if(row.schedule_state==='partial')return (row.start?'Inicio: '+dateText(row.start):'Inicio pendiente')+' · '+(row.end?'Entrega: '+dateText(row.end):'Entrega pendiente');
+  return 'Sin fechas programadas';
+ }
+ function renderGanttChart(filtered,{compact=false}={}){
+  const section=el('div',{class:'po60-chart','data-gantt-mode':compact?'summary':'detail'});
+  if(filtered.invalidRange){section.append(notice('La fecha Hasta debe ser igual o posterior a Desde.',true));return section;}
+  const source=filtered.rows;
+  if(!source.length){
+   section.append(empty(filtered.availableCount?'Sin coincidencias para estas fechas':compact?'Sin servicios para programar':'Sin coincidencias','Revisa los filtros o consulta los servicios y sus fechas registradas.'));
+   if(filtered.excludedUndated)section.append(notice(filtered.excludedUndated+' registro(s) sin un intervalo completo quedaron fuera del filtro de fechas.'));
+   return section;
+  }
+  const f=filtered.view.gantt,range=overviewGanttRange(source,{from:f.from,to:f.to}),legend=el('div',{class:'po60-legend'},el('span',{},el('i',{class:'po60-legend-plan','aria-hidden':'true'}),'Plan registrado'),el('span',{},el('i',{class:'po60-legend-done','aria-hidden':'true'}),'Tareas completadas'));
+  if(range){section.append(el('p',{class:'po60-range',text:dateText(range.from)+' — '+dateText(range.to)}),legend);}
+  const table=el('div',{class:'po55-gantt po60-gantt'+(compact?' po60-gantt--compact':' po60-gantt--detail'),'aria-label':compact?'Cronograma simplificado de servicios':'Gantt detallado del proyecto'});
+  if(range){
+   const DAY=86400000,ticks=[range.min];
+   if(range.days>2)ticks.push(range.min+Math.floor((range.days-1)/2)*DAY);
+   if(range.max!==range.min)ticks.push(range.max);
+   table.append(el('div',{class:'po60-gantt-axis'},el('strong',{text:compact?'Servicio':'Servicio / tarea'}),el('div',{class:'po60-axis-labels'},ticks.map(n=>el('span',{text:new Intl.DateTimeFormat('es-MX',{month:'short',day:'numeric',timeZone:'UTC',...(range.from.slice(0,4)!==range.to.slice(0,4)?{year:'2-digit'}:{})}).format(new Date(n))}))),el('strong',{class:'po60-axis-value',text:'Avance'})));
+  }
   for(const row of source){
-   const item=el('article',{class:'po55-gantt-row po55-gantt-row--'+row.kind},el('div',{},el('strong',{text:row.title}),el('span',{class:'po-muted',text:FIRMS[row.firm_key]+' · '+dateText(row.start)+' → '+dateText(row.end)}))),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-   svg.setAttribute('viewBox','0 0 1000 22');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label',row.title+': '+dateText(row.start)+' a '+dateText(row.end));
-   const addRect=(x,width,className)=>{const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('x',String(x));rect.setAttribute('y','3');rect.setAttribute('width',String(width));rect.setAttribute('height','16');rect.setAttribute('rx','4');rect.setAttribute('class',className);svg.append(rect);};
-   addRect(0,1000,'po55-gantt-track');const x=Math.round((Date.parse(row.start+'T00:00:00Z')-min)*1000/span),width=Math.max(2,Math.round((Date.parse(row.end+'T00:00:00Z')-Date.parse(row.start+'T00:00:00Z')+86400000)*1000/span));
-   addRect(x,width,'po55-gantt-bar po55-gantt-bar--'+row.firm_key);if(row.percent!==null&&row.percent>0)addRect(x,Math.max(1,Math.round(width*row.percent/100)),'po55-gantt-complete');item.append(svg);table.append(item);
-  }section.append(table);
-  const undated=model.tasks.filter(t=>!t.starts_on||!t.due_on);if(undated.length)section.append(notice(undated.length+' tarea'+(undated.length===1?' tiene':'s tienen')+' fechas pendientes y no se dibuja'+(undated.length===1?'':'n')+' todavía.'));return section;
+   const copy=el('div',{class:'po60-gantt-label'},el('strong',{text:row.title}),el('span',{class:'po-muted',text:FIRMS[row.firm_key]+(row.kind==='task'?' · '+row.service_title+' · '+row.stage_title:'')}),el('span',{class:'po-muted',text:scheduleCopy(row)}));
+   if(row.kind==='task'){
+    copy.append(el('span',{class:'po60-task-state'+(row.overdue?' po-overdue':''),text:STATUSES[row.status]+(row.overdue?' · Atrasada':'')+' · '+(row.assignee_label||'Sin responsable')}));
+    if(row.dependency_blocked)copy.append(el('span',{class:'po-muted',text:'En espera de la tarea anterior'}));
+   }
+   const item=el('article',{class:'po55-gantt-row po55-gantt-row--'+row.kind+' po60-gantt-row','data-gantt-kind':row.kind,'data-gantt-key':row.key},copy);
+   const geometry=overviewGanttGeometry(row,range);
+   if(geometry){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('po60-gantt-plot');svg.setAttribute('viewBox','0 0 1000 22');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label',row.title+': '+dateText(row.start)+' a '+dateText(row.end)+(row.percent===null?' · Sin avance calculable':' · '+row.percent+'% completado'));
+    const addRect=(x,width,className)=>{const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');rect.setAttribute('x',String(x));rect.setAttribute('y','4');rect.setAttribute('width',String(width));rect.setAttribute('height','14');rect.setAttribute('rx',String(Math.min(3,width/2)));rect.setAttribute('class',className);svg.append(rect);};
+    addRect(0,1000,'po55-gantt-track');addRect(geometry.x,geometry.width,'po55-gantt-bar po55-gantt-bar--'+row.firm_key);
+    if(geometry.completeWidth>0)addRect(geometry.x,geometry.completeWidth,'po55-gantt-complete po60-complete--'+row.firm_key);
+    item.append(svg);
+   }else item.append(el('div',{class:'po60-gantt-plot po60-unplanned',text:row.kind==='service'&&row.detail_available===false?'Sin detalle de fechas':row.schedule_state==='invalid_order'?'Revisar fechas':'Por programar'}));
+   item.append(el('div',{class:'po60-gantt-value',text:row.percent===null?'—':row.percent+'%','aria-label':row.percent===null?'Sin avance calculable':row.percent+'% de tareas completadas'}));table.append(item);
+  }
+  section.append(table);
+  if(range)section.append(el('p',{class:'po-muted po60-chart-note',text:'El relleno indica tareas completadas, no el tiempo transcurrido ni avance físico de obra.'}));
+  const undated=source.filter(r=>r.schedule_state!=='scheduled').length;
+  if(undated)section.append(el('p',{class:'po-muted',text:undated+' registro(s) sin intervalo completo se muestran sin barra.'}));
+  if(filtered.excludedUndated)section.append(notice(filtered.excludedUndated+' registro(s) sin un intervalo completo quedaron fuera del filtro de fechas.'));
+  return section;
+ }
+ function renderGantt(){
+  const section=el('section',{class:'po60-full-gantt'},el('h3',{text:'Gantt del proyecto'}),el('p',{class:'po-muted',text:'Consulta servicios y tareas por sus fechas programadas. Filtra por servicio, intervalo de fechas o responsable.'}));
+  const controls=el('div',{class:'po60-gantt-filters','aria-label':'Filtros del cronograma'}),result=el('p',{class:'po-muted',role:'status','aria-live':'polite'}),chart=el('div',{class:'po60-chart-container'}),service=el('select',{name:'gantt_service','aria-label':'Servicio del Gantt',disabled:busy}),from=el('input',{type:'date',name:'gantt_from','aria-label':'Desde',disabled:busy}),to=el('input',{type:'date',name:'gantt_to','aria-label':'Hasta',disabled:busy}),assignee=el('select',{name:'gantt_assignee','aria-label':'Responsable del Gantt',disabled:busy});
+  service.append(el('option',{value:'all',text:'Todos los servicios'}));for(const row of model.services)service.append(el('option',{value:row.id,text:FIRMS[row.firm_key]+' · '+row.title}));
+  for(const row of overviewGanttAssignees(model))assignee.append(el('option',{value:row.value,text:row.label}));
+  const field=(caption,input)=>el('label',{class:'po60-filter'},el('span',{text:caption}),input);
+  controls.append(field('Servicio',service),field('Desde',from),field('Hasta',to),field('Responsable',assignee),button('Limpiar filtros',()=>{ganttView=normalizeOverviewGanttView(model);sync();publish();redraw();}));
+  section.append(controls,result,chart);
+  function sync(){const f=ganttView.gantt;service.value=f.serviceId;from.value=f.from;to.value=f.to;assignee.value=f.assignee;}
+  function publish(){try{onViewChange?.(ganttView);}catch{/* Presentation state callbacks do not change the authorized data. */}}
+  function redraw(){
+   const filtered=filteredOverviewGantt(model,ganttView);result.textContent=filtered.invalidRange?'Revisa el intervalo de fechas.':filtered.rows.length+' registro(s)'+(ganttView.gantt.assignee==='all'?'':' · solo tareas del responsable seleccionado');
+   chart.replaceChildren(renderGanttChart(filtered));
+  }
+  function changed(){if(busy)return;ganttView=normalizeOverviewGanttView(model,{projectId:model.project.id,gantt:{serviceId:service.value,from:from.value,to:to.value,assignee:assignee.value}});sync();publish();redraw();}
+  for(const control of [service,from,to,assignee])control.addEventListener('change',changed);
+  sync();redraw();return section;
  }
  function renderPanel(key){
   if(permissions[key]===true&&typeof panels[key]==='function'){

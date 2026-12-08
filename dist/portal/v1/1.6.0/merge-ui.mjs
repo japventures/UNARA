@@ -6,9 +6,9 @@ const fold=v=>text(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLo
 const value=v=>text(v)||'—';
 let sequence=0;
 function dateLabel(iso){try{return new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Mexico_City'}).format(new Date(iso));}catch{return 'Por confirmar';}}
-export function renderMergeWorkspace({document,state={},view={},contextReady=false,capabilities=null,busy=false,blocked=false,onExit,onKind,onQuery,onToggleSource,onSurvivor,onPreview,onChoice,onReason,onPrepare,onConfirmChoice,onConfirm,onConsult,onReload,onDiscard,onImpactPage}={}){
+export function renderMergeWorkspace({document,state={},view={},contextReady=false,capabilities=null,busy=false,blocked=false,onExit,onKind,onQuery,onToggleSource,onSurvivor,onPreview,onChoice,onReason,onPrepare,onConfirmChoice,onConfirm,onConsult,onReload,onDiscard,onImpactPage,sourceAllowed}={}){
  if(!document?.createElement)throw TypeError('Falta el documento de la fusión.');
- const prefix='ucrm-'+(++sequence),operable=contextReady&&capabilities?.can_preview===true&&!busy&&!blocked;
+ const prefix='ucrm-'+(++sequence);let operable=contextReady&&capabilities?.can_preview===true&&!busy&&!blocked;
  const el=(tag,props={},...children)=>{const node=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')node.textContent=String(v??'');else if(k==='class')node.className=v;else if(k in node)node[k]=v;else node.setAttribute(k,String(v));}for(const child of children.flat())if(child!=null)node.append(child.nodeType?child:document.createTextNode(String(child)));return node;};
  const button=(caption,action,{disabled=false,key,always=false,primary=false}={})=>{const node=el('button',{type:'button',class:primary?'ucd-primary':'ucd-secondary',text:caption,disabled:disabled||(!always&&!operable)||typeof action!=='function'});if(key)node.setAttribute('data-merge-action',key);node.addEventListener('click',()=>{if(!node.disabled)action();});return node;};
  const root=el('section',{class:'unara-client-directory unara-crm-merge','aria-label':'Fusionar registros CRM','aria-busy':busy?'true':'false'});
@@ -31,7 +31,11 @@ export function renderMergeWorkspace({document,state={},view={},contextReady=fal
  if(capabilities?.enabled!==true)root.append(el('p',{class:'ucd-muted',role:'status',text:'Puedes revisar y preparar comparaciones. La confirmación de fusiones sigue deshabilitada.'}));
  if(state.phase==='stale'){root.append(el('section',{class:'ucd-card'},el('h2',{text:'La preparación requiere una nueva comparación'}),el('p',{text:'No se confirmará este plan con información desactualizada.'}),button('Descartar preparación y volver a comparar',onDiscard,{key:'discard'})));return root;}
  if(!directory){root.append(el('p',{class:'ucd-message',role:'alert',text:'Falta recuperar el directorio completo. Vuelve a consultar.'}),button('Consultar directorio',onReload,{key:'reload'}));return root;}
- const canonical=kind==='client'?directory.clients:directory.people;
+ const allowedSource=id=>{try{return typeof sourceAllowed==='function'&&sourceAllowed(kind,id)===true;}catch{return false;}};
+ const canonical=(kind==='client'?directory.clients:directory.people).filter(row=>allowedSource(row.id));
+ const previewSourcesReady=!preview||preview.source_ids.every(allowedSource)&&allowedSource(preview.survivor_id);
+ operable=operable&&previewSourcesReady;
+ if(!previewSourcesReady)root.append(el('p',{class:'ucd-message',role:'status',text:'La selección incluye fichas archivadas o no disponibles. Vuelve a consultar antes de continuar.'}),button('Volver a consultar',onReload,{always:true,disabled:busy||blocked,key:'reload'}));
  const clientsById=new Map(directory.source_clients.map(row=>[row.id,row])),peopleById=new Map(directory.source_people.map(row=>[row.id,row])),clientRootsById=new Map(directory.clients.map(row=>[row.id,row])),personRootsById=new Map(directory.people.map(row=>[row.id,row])),contactsById=new Map(directory.source_contacts.map(row=>[row.id,row]));
  const table=(titles,rows,label)=>el('div',{class:'ucd-table-wrap',tabIndex:0,role:'region','aria-label':label},el('table',{class:'ucd-table'},el('thead',{},el('tr',{},titles.map(title=>el('th',{scope:'col',text:title})))),el('tbody',{},rows)));
  const td=child=>child?.nodeType?el('td',{},child):el('td',{text:String(child??'')||'—'});
@@ -41,7 +45,7 @@ export function renderMergeWorkspace({document,state={},view={},contextReady=fal
   for(const[key,label]of [['client','Clientes'],['person','Contactos']]){const tab=button(label,()=>onKind?.(key),{key:'kind-'+key});tab.setAttribute('aria-current',key===kind?'page':'false');tabs.append(tab);}root.append(tabs);
   root.append(el('p',{class:'ucd-muted',text:'Selecciona de 2 a 10 fichas que correspondan al mismo '+(kind==='client'?'cliente':'contacto')+'. No se seleccionan coincidencias automáticamente.'}));
   const search=el('input',{type:'search',value:text(view.query),placeholder:'Nombre, email o celular','aria-label':'Buscar fichas',disabled:!operable,autocomplete:'off'});search.setAttribute('data-merge-field','query');
-  const selected=new Set(view.sourceIds||[]),count=el('p',{class:'ucd-muted','aria-live':'polite'}),list=el('div',{});let selectionPage=view.pages?.selection||0;
+  const selectionCoherent=(view.sourceIds||[]).every(allowedSource),selected=new Set((view.sourceIds||[]).filter(allowedSource)),count=el('p',{class:'ucd-muted','aria-live':'polite'}),list=el('div',{});let selectionPage=view.pages?.selection||0;
   function showSelection(){
    const terms=fold(search.value).split(/\s+/).filter(Boolean),rows=canonical.filter(row=>terms.every(term=>fold([name(row),row.email,row.phone].join(' ')).includes(term))),page=pageRows(rows,selectionPage);
    count.textContent=selected.size+' fichas seleccionadas · '+rows.length+' coincidencia(s) · página '+(page.page+1)+' de '+(page.last+1);
@@ -52,7 +56,7 @@ export function renderMergeWorkspace({document,state={},view={},contextReady=fal
   const survivors=el('fieldset',{class:'ucd-card'},el('legend',{text:'Ficha que permanecerá como registro principal'}));
   for(const row of canonical.filter(row=>selected.has(row.id))){const input=el('input',{type:'radio',name:prefix+'-survivor',value:row.id,checked:view.survivorId===row.id,disabled:!operable});input.setAttribute('data-merge-survivor',row.id);input.addEventListener('change',()=>{if(input.checked)onSurvivor?.(row.id);});survivors.append(el('label',{},input,el('span',{text:name(row)+' · '+row.id})));}
   if(!selected.size)survivors.append(el('p',{class:'ucd-muted',text:'Primero selecciona las fichas que deseas comparar.'}));root.append(survivors);
-  root.append(button('Comparar impacto',onPreview,{primary:true,disabled:selected.size<2||selected.size>10||!selected.has(view.survivorId),key:'preview'}));return root;
+  root.append(button('Comparar impacto',onPreview,{primary:true,disabled:!selectionCoherent||selected.size<2||selected.size>10||!selected.has(view.survivorId),key:'preview'}));return root;
  }
  const summary=mergeImpactSummary(preview,directory),roots=new Map(preview.scope.roots.map(row=>[row.id,row])),survivor=roots.get(preview.survivor_id),choices=plan?.resolutions||view.choices||{},prepared=state.phase==='prepared'&&plan;
  root.append(el('section',{class:'ucd-card'},el('h2',{text:prepared?'Revisión del plan preparado':'Vista previa de la fusión'}),el('p',{text:'Ficha principal: '+name(survivor)}),el('dl',{class:'ucd-facts'},[['Fichas seleccionadas',summary.roots],['Registros originales conservados',summary.records],['Relaciones de contacto',summary.contacts],['Proyectos vinculados',summary.projects]].flatMap(([label,count])=>[el('dt',{text:label}),el('dd',{text:count})])),el('p',{class:'ucd-muted',text:'Esta operación consolida fichas de CRM. No fusiona cuentas de acceso, modifica permisos ni envía invitaciones.'})));
@@ -75,13 +79,13 @@ export function renderMergeWorkspace({document,state={},view={},contextReady=fal
   const confirm=el('input',{type:'checkbox',checked:view.confirmed===true,disabled:!operable||capabilities?.can_confirm!==true||capabilities?.enabled!==true||state.expired===true});confirm.setAttribute('data-merge-field','confirm');confirm.addEventListener('change',()=>onConfirmChoice?.(confirm.checked));
   root.append(el('label',{class:'ucd-card'},confirm,el('span',{text:'Confirmo que estas '+summary.roots+' fichas corresponden al mismo '+(kind==='client'?'cliente':'contacto')+' y revisé los datos y vínculos que se conservarán.'})));
   if(state.expired)root.append(el('p',{class:'ucd-message',role:'status',text:'El plan venció. Descarta esta preparación y vuelve a comparar las fichas.'}));
-  root.append(el('div',{class:'ucd-actions'},button('Descartar preparación',onDiscard,{key:'discard'}),button('Fusionar registros',onConfirm,{primary:true,disabled:view.confirmed!==true||capabilities?.can_confirm!==true||capabilities?.enabled!==true||state.expired===true,key:'confirm'})));
+  root.append(el('div',{class:'ucd-actions'},button('Descartar preparación',onDiscard,{always:true,disabled:busy||blocked,key:'discard'}),button('Fusionar registros',onConfirm,{primary:true,disabled:view.confirmed!==true||capabilities?.can_confirm!==true||capabilities?.enabled!==true||state.expired===true,key:'confirm'})));
  }else {
   const reason=el('textarea',{id:prefix+'-reason',value:text(view.reason),maxLength:500,required:true,disabled:!operable,'aria-label':'Motivo de la consolidación'});reason.setAttribute('data-merge-field','reason');
   const prepare=button('Preparar fusión',onPrepare,{primary:true,key:'prepare'});
   const updateReason=()=>{prepare.disabled=!operable||typeof onPrepare!=='function'||capabilities?.can_prepare!==true||!mergeChoicesReady(choices,preview)||!reason.value.trim()||[...reason.value.trim()].length>500||/[\u0000-\u001f\u007f]/.test(reason.value);};
   reason.addEventListener('input',()=>{onReason?.(reason.value);updateReason();});
-  root.append(el('label',{class:'ucd-card',htmlFor:reason.id},el('span',{text:'Motivo de la consolidación *'}),reason),el('div',{class:'ucd-actions'},button('Cambiar selección',onDiscard,{key:'discard'}),prepare));updateReason();
+  root.append(el('label',{class:'ucd-card',htmlFor:reason.id},el('span',{text:'Motivo de la consolidación *'}),reason),el('div',{class:'ucd-actions'},button('Cambiar selección',onDiscard,{always:true,disabled:busy||blocked,key:'discard'}),prepare));updateReason();
  }
  return root;
 }

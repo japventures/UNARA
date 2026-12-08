@@ -1,5 +1,6 @@
 import {createCanonicalDirectoryController} from './directory-controller.mjs';
 import {createCanonicalDirectoryData} from './directory-data.mjs';
+import {createArchiveData,validateArchiveRead,archiveStateFor} from './archive-data.mjs';
 import {createMergeController} from './merge-controller.mjs';
 import {createLegacyDirectoryRecovery} from './legacy-directory-recovery.mjs';
 
@@ -8,10 +9,10 @@ const isId=value=>typeof value==='string'&&UUID.test(value);
 const noticeText='Hay otra operación pendiente de confirmar. Puedes consultar sus resultados; no se enviarán nuevos cambios.';
 /** Single ordinary-Admin host for canonical CRM, merge and the read-only V1
  * recovery bridge. This host performs no provider setup or identity changes. */
-export function createCrmDirectoryHost({client,storage,getContext,onChange,onSnapshot,onDenied,onOpenProject,onApplied,waitForAuthorization}={}){
+export function createCrmDirectoryHost({client,storage,getContext,onChange,onSnapshot,onDenied,onOpenProject,onApplied,onArchiveSnapshot,waitForAuthorization}={}){
  if(typeof getContext!=='function'||typeof onChange!=='function')throw TypeError('Falta el contexto del directorio CRM.');
- const data=createCanonicalDirectoryData(client,{waitForAuthorization});
- let entry=null,disposed=false,route='directory',snapshot=null,capabilities=null,readBusy=false,readGeneration=0,readPromise=null,message='';
+ const data=createCanonicalDirectoryData(client,{waitForAuthorization}),archiveData=createArchiveData(client,{waitForAuthorization});
+ let entry=null,disposed=false,route='directory',snapshot=null,archiveSnapshot=null,capabilities=null,readBusy=false,readGeneration=0,readPromise=null,message='';
  let directory=null,merge=null,legacy=null;
  const rawContext=()=>{try{return getContext()||{};}catch{return {};}};
  const identity=c=>!disposed&&c.allowed===true&&isId(c.owner)&&Number.isSafeInteger(c.epoch)&&c.epoch>=0;
@@ -19,18 +20,19 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
  const signal=(fn,...args)=>{if(typeof fn==='function')try{fn(...args);}catch{}};
  const notify=()=>{if(current())signal(onChange);};
  function journals(owner=entry?.owner){
-  const result={legacy:false,directory:false,merge:false,fault:false};
+  const result={legacy:false,directory:false,archive:false,merge:false,fault:false};
   if(!isId(owner))return {...result,fault:true};
   try{
    if(typeof storage?.getItem!=='function'||typeof storage?.setItem!=='function'||typeof storage?.removeItem!=='function')throw Error();
    result.legacy=storage.getItem('unara-client-directory:'+owner)!==null;
    result.directory=storage.getItem('unara-crm-directory-v2:'+owner)!==null;
+   result.archive=storage.getItem('unara-crm-archive-v1:'+owner)!==null;
    result.merge=storage.getItem('unara-crm-merge-v2:'+owner)!==null;
   }catch{result.fault=true;}
   return result;
  }
  function reset(){
-  ++readGeneration;entry=null;route='directory';snapshot=null;capabilities=null;readBusy=false;readPromise=null;message='';
+  ++readGeneration;entry=null;route='directory';snapshot=null;archiveSnapshot=null;capabilities=null;readBusy=false;readPromise=null;message='';
   directory?.reset();merge?.reset();legacy?.reset();
  }
  function adopt(){
@@ -40,30 +42,33 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
  }
  function childContext(kind){
   const c=rawContext(),valid=Boolean(entry&&identity(c)&&entry.owner===c.owner&&entry.epoch===c.epoch),locks=journals(entry?.owner);
-  const cross=kind==='directory'?locks.merge||locks.legacy:kind==='merge'?locks.directory||locks.legacy:false;
-  return {...c,allowed:valid&&route===kind,busy:c.busy===true,blocked:c.blocked===true||locks.fault||cross};
+  const cross=kind==='directory'?locks.merge||locks.legacy:kind==='merge'?locks.directory||locks.archive||locks.legacy:false;
+  return {...c,allowed:valid&&route===kind,busy:c.busy===true||readBusy,blocked:c.blocked===true||locks.fault||cross};
  }
- function cache(dataValue,capsValue){
+ function cache(dataValue,capsValue,archiveValue=null){
   if(!current()||dataValue?.schema_version!==2||dataValue.owner_id!==entry.owner||capsValue?.owner_id!==entry.owner)return false;
-  snapshot=dataValue;capabilities=capsValue;message='';signal(onSnapshot,dataValue);return true;
+  let confirmedArchive=null;if(archiveValue!==null){try{confirmedArchive=validateArchiveRead(archiveValue,{ownerId:entry.owner,directory:dataValue});}catch{snapshot=null;archiveSnapshot=null;capabilities=null;return false;}}
+  snapshot=dataValue;archiveSnapshot=confirmedArchive;capabilities=capsValue;message=confirmedArchive?'':'El directorio puede consultarse. Falta confirmar Archivar/Restaurar antes de modificar fichas o nuevas asignaciones.';signal(onSnapshot,dataValue);signal(onArchiveSnapshot,confirmedArchive);return true;
  }
  function childDenied(){
-  if(!entry)return;snapshot=null;capabilities=null;message='La sesión o los permisos cambiaron. Comprueba el acceso.';
+  if(!entry)return;snapshot=null;archiveSnapshot=null;capabilities=null;message='La sesión o los permisos cambiaron. Comprueba el acceso.';
   signal(onDenied);notify();
  }
  async function loadDirectory(){
   if(!adopt())return null;
   if(readPromise)return readPromise;
-  const captured=entry,ticket=++readGeneration,live=()=>current(captured)&&ticket===readGeneration;readBusy=true;notify();
+  if(directory?.getState().busy)return null;
+  const captured=entry,ticket=++readGeneration,live=()=>current(captured)&&ticket===readGeneration;readBusy=true;archiveSnapshot=null;notify();
   const operation=(async()=>{
    try{
     // A core/project readback may own the parent's busy flag. Reads still run
     // under actor/epoch/continuity guards; no writer is exposed here.
     const caps=await data.capabilities(captured.owner,live);if(!live())return null;
     const next=await data.read(captured.owner,live);if(!live())return null;
-    cache(next,caps);return next;
+    let archives=null;try{archives=await archiveData.read(captured.owner,live,next);}catch(error){if(error?.code!=='PGRST202')throw error;}if(!live())return null;
+    if(!cache(next,caps,archives))throw Error('No se pudo confirmar el índice del directorio.');return next;
    }catch(error){
-    if(!live())return null;snapshot=null;capabilities=null;message='No se pudo confirmar el directorio. Actualiza tu acceso para continuar.';
+    if(!live())return null;snapshot=null;archiveSnapshot=null;capabilities=null;message='No se pudo confirmar el directorio. Actualiza tu acceso para continuar.';
     if(error?.denied)childDenied();return null;
    }finally{if(live()){readBusy=false;readPromise=null;notify();}}
   })();
@@ -84,19 +89,19 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
  function requestMerge(selection){
   if(!adopt()||route!=='directory'||readBusy||rawContext().busy===true||rawContext().blocked===true)return false;
   const locks=journals(),state=directory.getState();
-  if(locks.fault||locks.legacy||locks.directory||locks.merge||state.busy||state.pending||state.editing||capabilities?.enabled!==true||capabilities?.can_confirm!==true||capabilities?.can_preview!==true)return false;
-  if(!['client','person'].includes(selection?.kind)||!isId(selection.id))return false;
+  if(locks.fault||locks.legacy||locks.directory||locks.archive||locks.merge||state.busy||state.pending||state.editing||capabilities?.enabled!==true||capabilities?.can_confirm!==true||capabilities?.can_preview!==true)return false;
+  if(!['client','person'].includes(selection?.kind)||!isId(selection.id)||archiveStateFor(archiveSnapshot,selection.kind,selection.id)?.archived!==false)return false;
   route='merge';directory.reset();legacy.reset();message='';merge.open({kind:selection.kind,sourceId:selection.id});notify();return true;
  }
  function returnToDirectory(){if(!adopt())return;enterDirectory();}
  directory=createCanonicalDirectoryController({client,storage,getContext:()=>childContext('directory'),waitForAuthorization,
-  onChange:notify,onSnapshot:next=>{if(current())cache(next,directory.getCapabilities(entry.owner));},onDenied:childDenied,
-  onOpenProject:id=>{if(current()&&!isMutationLocked(entry.owner))signal(onOpenProject,id);},
+  onChange:()=>{if(directory&&['loading','error'].includes(directory.getState().status))archiveSnapshot=null;notify();},onSnapshot:next=>{if(current())cache(next,directory.getCapabilities(entry.owner),directory.getArchiveState(entry.owner));},onDenied:childDenied,
+  onOpenProject:id=>{if(current()&&!isOperationLocked(entry.owner))signal(onOpenProject,id);},
   onApplied:receipt=>{if(current())signal(onApplied,receipt);},onMerge:requestMerge,onRecoveryNeeded:()=>{if(current()&&route==='directory')enterLegacy();}
  });
  merge=createMergeController({client,storage,getContext:()=>childContext('merge'),waitForAuthorization,onChange:notify,onDenied:childDenied,
   onExit:returnToDirectory,onApplied:receipt=>{
-   if(!current())return;snapshot=null;signal(onApplied,receipt);
+   if(!current())return;snapshot=null;archiveSnapshot=null;signal(onApplied,receipt);
    // Status/ACK is already confirmed. Refresh only the read cache, never a
    // prepare/confirm call; the host may separately refresh its core workspace.
    void loadDirectory();
@@ -125,7 +130,7 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
  async function openCreate({kind,clientId=null}={}){
   if(!['client','person'].includes(kind)||!adopt()||route!=='directory'||readBusy||rawContext().busy===true||rawContext().blocked===true)return false;
   const locks=journals();
-  if(locks.legacy||locks.directory||locks.merge||locks.fault){void load();return false;}
+  if(locks.legacy||locks.directory||locks.archive||locks.merge||locks.fault){void load();return false;}
   if(clientId!==null&&!isId(clientId))return false;
   route='directory';merge.reset();legacy.reset();
   const loaded=await directory.load();if(!loaded||!current()||route!=='directory')return false;
@@ -136,17 +141,19 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
  // getState -> isInstalled -> this accessor must not recurse through the CRM
  // context's project lock. The caller supplies its already verified owner.
  function getCapabilities(owner){return !disposed&&entry?.owner===owner&&capabilities?.owner_id===owner?capabilities:null;}
- function isMutationLocked(owner){
+ function getArchiveState(owner){return !disposed&&entry?.owner===owner&&archiveSnapshot?.owner_id===owner?archiveSnapshot:null;}
+ function isOperationLocked(owner){
   if(disposed||!isId(owner)||entry?.owner!==owner)return true;
   const locks=journals(owner),state=directory?.getState();
-  return Boolean(route==='merge'||route==='legacy'||locks.fault||locks.legacy||locks.directory||locks.merge||state?.busy||state?.pending);
+  return Boolean(route==='merge'||route==='legacy'||readBusy||locks.fault||locks.legacy||locks.directory||locks.archive||locks.merge||state?.busy||state?.pending);
  }
+ function isMutationLocked(owner){return isOperationLocked(owner)||!getArchiveState(owner);}
  function getSnapshot(){return adopt()&&current()?snapshot:null;}
  function getState(){
   if(!adopt())return Object.freeze({status:'idle',phase:'idle',route:'directory',busy:false,pending:true,editing:false,capabilities:null,canWriteProjects:false});
   const locks=journals(),d=directory.getState(),m=route==='merge'?merge.getState():null,l=route==='legacy'?legacy.getState():null;
   const status=route==='directory'?d.status:route==='merge'?m.phase:l.busy?'loading':'ready';
-  return Object.freeze({status,phase:status,route,busy:Boolean(readBusy||(route==='directory'?d.busy:route==='merge'?m.busy:l.busy)),pending:Boolean(route==='merge'||locks.fault||locks.legacy||locks.directory||locks.merge||d.pending),editing:route==='directory'&&d.editing,capabilities:getCapabilities(entry.owner),canWriteProjects:getCapabilities(entry.owner)?.can_project_select===true});
+  return Object.freeze({status,phase:status,route,busy:Boolean(readBusy||(route==='directory'?d.busy:route==='merge'?m.busy:l.busy)),pending:Boolean(route==='merge'||locks.fault||locks.legacy||locks.directory||locks.archive||locks.merge||d.pending),editing:route==='directory'&&d.editing,capabilities:getCapabilities(entry.owner),canWriteProjects:getCapabilities(entry.owner)?.can_project_select===true&&getArchiveState(entry.owner)!==null&&!isMutationLocked(entry.owner)});
  }
  function render(document){
   if(!document?.createElement)throw TypeError('Falta el documento de CRM.');
@@ -159,6 +166,7 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
   if(external)notices.push([noticeText,null]);
   if(locks.legacy&&route!=='legacy')notices.push(['Hay una confirmación anterior pendiente. Consulta su resultado antes de editar.',()=>enterLegacy()]);
   if(locks.merge&&route!=='merge')notices.push(['Hay una fusión pendiente de confirmar. Su referencia se conserva.',()=>recoverMerge()]);
+  if(locks.archive&&route!=='directory')notices.push(['Hay un cambio de archivo pendiente. Consulta su resultado antes de iniciar otro cambio.',()=>enterDirectory()]);
   if(locks.directory&&route==='merge')notices.push(['Hay un guardado del directorio pendiente. Consulta su resultado antes de confirmar una fusión.',()=>enterDirectory()]);
   for(const [copy,action]of notices){
    const panel=document.createElement('section'),p=document.createElement('p');panel.className='notice';p.textContent=copy;panel.append(p);
@@ -166,7 +174,7 @@ export function createCrmDirectoryHost({client,storage,getContext,onChange,onSna
   }
   root.append(route==='merge'?merge.render(document):route==='legacy'?legacy.render(document):directory.render(document));return root;
  }
- return Object.freeze({open,load,refresh:load,loadDirectory,render,getState,getSnapshot,getDirectory:getSnapshot,getCapabilities,isMutationLocked,
+ return Object.freeze({open,load,refresh:load,loadDirectory,render,getState,getSnapshot,getDirectory:getSnapshot,getCapabilities,getArchiveState,isMutationLocked,
   openCreate,openCreateClient:()=>openCreate({kind:'client'}),openCreateContact:clientId=>openCreate({kind:'person',clientId:clientId??null}),reset,
   dispose(){if(disposed)return;reset();disposed=true;directory.dispose();merge.dispose();legacy.dispose();}
  });

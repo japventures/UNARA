@@ -1,3 +1,4 @@
+import {archiveStateFor} from './archive-data.mjs';
 import {visibleCatalogCompanies} from '../1.5.51/catalog-visibility.mjs';
 import {createCrmDirectoryHost} from './crm-directory-host.mjs';
 import {createCanonicalProjectController} from './project-canonical-controller.mjs';
@@ -33,20 +34,20 @@ import {createClientPreviewData} from '../1.5.43/client-preview-data.mjs';
 import {createReadLifecycle} from '../1.3.0/read-lifecycle.mjs';
 import {renderTimeline} from '../1.3.0/timeline.mjs';
 import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
-import {createPortalShell} from '../1.5.17/portal-shell.mjs';
+import {createPortalShell} from './portal-shell.mjs';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
-import {renderFileHub} from '../1.5.14/file-hub.mjs';
+import {renderFileHub} from './file-hub.mjs';
 import {renderAdminHome} from './admin-home.mjs';
 import {renderProjectCreate} from './project-create.mjs';
 import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from '../1.5.53/company-menu.mjs';
 import {renderContextNavigation} from '../1.5.14/context-navigation.mjs';
-import {readOwnProfile,updateOwnProfile,profileValues,normalizeProfileInput,sameProfileValues,renderProfileSettings,renderCompanySettings} from '../1.5.15/account-settings.mjs';
+import {readOwnProfile,updateOwnProfile,profileValues,normalizeProfileInput,sameProfileValues,renderProfileSettings,renderCompanySettings} from './account-settings.mjs';
 import {renderSettingsWorkspace} from '../1.5.32/settings-workspace.mjs';
 import {renderSettingsCompanyFolders} from '../1.5.14/company-folders.mjs';
 import {createSettingsData} from '../1.5.27/settings-data.mjs';
 import {createProfilePhotoData,prepareProfilePhoto} from '../1.5.14/profile-photo-data.mjs';
-import {renderProfilePhotoControls} from '../1.5.14/profile-photo.mjs';
+import {renderProfilePhotoControls} from './profile-photo.mjs';
 import {renderCompanyPreferences,renderDocumentPreferences,renderNotificationPreferences,renderGoogleConnections,renderTeamSettings} from '../1.5.27/settings-panels.mjs';
 import {renderVisionHome} from '../1.5.27/vision-home.mjs';
 import {createVisionData,normalizeVisionProfile,normalizeVisionBilling} from '../1.5.12/vision-data.mjs';
@@ -134,6 +135,7 @@ async function finishAuthContinuity(next){
     finally{probe.clear();}
    }
   }
+  if(same&&samePermission&&priorAccess==='scoped'&&typeof teamV2Portal?.verifyCompanyAdminContinuity==='function'){same=await teamV2Portal.verifyCompanyAdminContinuity(current);if(!current())return null;}
   const after=await client.auth.getUser();if(!current())return null;
   if(after?.error||after.data?.user?.id!==owner||after.data.user.is_anonymous===true)throw Error('Identity changed.');
   if(!await auth.confirmContinuity())throw Error('Session continuity is unconfirmed.');
@@ -161,6 +163,7 @@ let projectCoversApi,gallerySession=null,galleryElement=null,galleryView={query:
 let adminSection='overview',taskFilter='all';
 let workspaceOpen=false,workspace=null,workspaceGeneration=0;
 let shell=null,globalSection='projects',documentsView={},createSelection=null,createTaskProjectId=null,pendingCreateTarget=null;
+const sharedOverviewViews=new Map(),projectFileViews=new Map();
 let adminHomeView='home',adminHomeTab='overview',sharedOverviewTab='summary',projectCreateOpen=false,projectCreatePending=null;
 let adminTaskView={firm:'all',due:'all'},workspaceInitialFilters={};
 let clientDirectory=null,canonicalProject=null,clientDirectoryNavActive=false,canonicalReloading=false,canonicalRenderQueued=false,crmReturnProject=null,canonicalProjectWork=null;
@@ -799,7 +802,7 @@ function openSharedOverview(){
 }
 function projectRailSection(section){
  if(section==='home'){projectPicker({home:true});return;}if(section==='projects'){projectPicker();return;}if(section==='overview'){openSharedOverview();return;}
- if(section==='documents'){if(access!=='admin')return;if(!selectedProject()){projectPicker({section:'documents'});return;}openFilesHub();}
+ if(section==='documents'){if(access!=='admin')return;openFilesHub();}
 }
 function selectStaffProject(id){if(authChecking||busy||profileSaving||access!=='staff'||!staffContextConfirmed||!sourceData.projects.some(p=>p.id===id))return;const firm=pendingCompanyKey;setProjectContext(id);pendingCompanyKey=null;pendingProjectSection=null;if(firm)requestProjectCompany(firm);else openSharedOverview();}
 function overviewContextCurrent(session){return !disposed&&overviewSession===session&&state.status==='ready'&&['admin','staff'].includes(access)&&canNavigateProjectCompanies()&&session.owner===state.user?.id&&session.epoch===epoch&&session.project===projectContextId&&session.company===companyKey&&session.context===companyContextRevision&&globalSection==='overview'&&!accountView&&!clientPreview&&Boolean(selectedProject());}
@@ -808,13 +811,39 @@ async function loadSharedOverview(session=overviewSession){
  try{const result=await overviewApi.loadProject(session.project,current);if(!current())return;overviewState={status:'ready',snapshot:result};}catch(error){if(!current())return;overviewState={status:'error',snapshot:null,message:error?.message||'No se pudo consultar la sección Overview.'};if(error?.denied===true){adminContextConfirmed=false;staffContextConfirmed=false;clearOverviewRead();clearVisionHome();clearProjectGallery();clearClientPreview();sourceData=null;data=null;disposeCompanyNavigation();ensureShell();root.replaceChildren(notice('Actualizando el acceso del portal…'));void reload();return;}}
  if(current())render();
 }
+function visibleFilesData(snapshot){
+ if(!snapshot)return snapshot;
+ const paused=new Set((snapshot.services||[]).filter(row=>row.firm_key==='casa_norte').map(row=>row.id));
+ return {...snapshot,services:(snapshot.services||[]).filter(row=>row.firm_key!=='casa_norte'),sharing:{...snapshot.sharing,documents:(snapshot.sharing?.documents||[]).filter(row=>!paused.has(row.service_id))}};
+}
+function fileClientDirectory(snapshot){
+ if(!canManageCompany()||!Array.isArray(snapshot?.projects))return null;
+ const projection=canonicalProject?.getProjection(),rawClients=new Map((workspaceInfo().clients||[]).map(row=>[row.id,row]));
+ const clients=new Map(),clientProjects=[];
+ for(const project of snapshot.projects){
+  let key=project.client_id,name=rawClients.get(key)?.full_name||rawClients.get(key)?.display_name||rawClients.get(key)?.name;
+  if(projection){try{key=canonicalProject.pickerValues(project).client_id;name=projection.clients.find(row=>row.id===key)?.full_name||projection.clients.find(row=>row.id===key)?.display_name;}catch{continue;}}
+  if(typeof key!=='string'||typeof name!=='string'||!name.trim())continue;
+  clients.set(key,{id:key,display_name:name});clientProjects.push({project_id:project.id,client_id:key});
+ }
+ return {clients:[...clients.values()],clientProjects};
+}
+function projectFilesExplorer(project,{overview=false}={}){
+ const slot=el('div'),owner=state.user.id,ticket=epoch,contextRevision=companyContextRevision,key=(overview?'overview:':'project:')+project.id;
+ const snapshot=overview?sourceData:data;
+ const services=(snapshot.services||[]).filter(row=>row.project_id===project.id&&row.firm_key!=='casa_norte'&&(!overview||companyKey==='portfolio'||row.firm_key===companyKey));
+ const allowed=new Set(services.map(row=>row.id));
+ const documents=(snapshot.sharing?.documents||[]).filter(row=>row.project_id===project.id&&(!row.service_id||allowed.has(row.service_id)));
+ const filesData={projects:[project],services,sharing:{documents}};
+ const live=()=>authContextCurrent(ticket,owner)&&canManageCompany()&&companyContextRevision===contextRevision&&projectContextId===project.id&&(overview?globalSection==='overview':globalSection==='projects'&&projectId===project.id&&adminSection==='documents');
+ renderFileHub({root:slot,data:filesData,admin:true,projectContextId:project.id,view:projectFileViews.get(key)||{category:'projects',screen:'folders',projectId:project.id},busy:authChecking||busy||profileSaving,recentViews:fileHistory(),clientDirectory:fileClientDirectory(filesData),
+  onInspect:row=>{if(live())return rememberDocument(row,'details');},
+  onChangeView:next=>{if(live())projectFileViews.set(key,{...next});},onRefresh:()=>{if(live())void reload();}});
+ return slot;
+}
 function renderOverviewFilesPanel(project){
- const panel=el('section',{class:'card'},el('h3',{text:'Archivos del proyecto'}));
- if(!project)return panel;
- const allowed=new Set(sourceData.services.filter(row=>row.project_id===project.id&&row.firm_key!=='casa_norte').map(row=>row.id));
- const documents=(sourceData.sharing?.documents||[]).filter(row=>row.project_id===project.id&&row.active===true&&(!row.service_id||allowed.has(row.service_id)));
- for(const row of documents)panel.append(el('article',{},el('strong',{text:row.title||row.file_name||'Documento'}),el('p',{class:'muted',text:row.shared_with_client?'Compartido con el cliente':'Interno'})));
- if(!documents.length)panel.append(el('p',{class:'muted',text:'No hay archivos disponibles en esta vista del proyecto.'}));
+ const panel=el('section',{'aria-label':'Archivos del proyecto'});
+ if(project&&canManageCompany())panel.append(projectFilesExplorer(project,{overview:true}));
  return panel;
 }
 function renderSharedOverview(){
@@ -822,6 +851,8 @@ function renderSharedOverview(){
  if(!overviewSession)overviewSession={owner:state.user.id,epoch,project:projectContextId,company:companyKey,context:companyContextRevision};const session=overviewSession;
  const snapshot=overviewState.snapshot,project=snapshot?.projects.find(p=>p.id===projectContextId)||null,services=(snapshot?.services||[]).filter(v=>companyKey==='portfolio'||v.firm_key===companyKey);
  root.replaceChildren(renderProjectOverview({document:root.ownerDocument,project,services,loadState:overviewState,busy:authChecking||busy||profileSaving,
+   getView:()=>project?sharedOverviewViews.get(project.id):null,
+   onViewChange:next=>{if(!authChecking&&!busy&&overviewContextCurrent(session)&&project&&next?.projectId===project.id)sharedOverviewViews.set(project.id,structuredClone(next));},
    activeTab:sharedOverviewTab,onTabChange:tab=>{if(!authChecking&&!busy&&overviewContextCurrent(session))sharedOverviewTab=tab;},
    allowedFirmKeys:Object.keys(FIRMS).filter(key=>key!=='casa_norte'&&(companyKey==='portfolio'||key===companyKey)),nowDate:today(),
    details:access==='admin'?{services:sourceData.services.filter(row=>row.project_id===projectContextId&&row.active&&row.firm_key!=='casa_norte'),stages:sourceData.stages,tasks:sourceData.tasks}:null,
@@ -1120,7 +1151,7 @@ function syncCompanyNavigation(){
  companyNavigation.markSection(navSection);
  const directoryActive=globalSection==='clients';if(directoryActive!==clientDirectoryNavActive){clientDirectoryNavActive=directoryActive;companyMenu?.refresh?.();}
 }
-function defaultFilesView(category='all'){return {screen:category==='projects'?'projects':'files',category,projectId:'all',folderKey:'all',query:'',indexQuery:'',documentId:null,page:1};}
+function defaultFilesView(category='clients'){return {screen:category==='clients'?'clients':category==='projects'?'projects':'files',category,clientId:null,projectId:'all',folderKey:'all',query:'',indexQuery:'',documentId:null,page:1,sort:category==='recent'?'date':'name',direction:category==='recent'?'desc':'asc'};}
 function syncContextNavigation(){
  const visible=!['overview','clients'].includes(globalSection)&&!clientPreview&&access==='admin'&&adminContextConfirmed&&Boolean(data)&&Boolean(sourceData)&&!accountView&&!projectCreateOpen&&!projectCreatePending&&!createSelection&&!(projectId&&adminSection==='settings');
  shell?.setContextNavigation(visible,busy||profileSaving);
@@ -1129,8 +1160,8 @@ function syncContextNavigation(){
  let kind='overview',label='Home de UNARA',items=[];
  if(globalSection==='documents'){
   kind='files';label='Carpetas de archivos';
-  const category=documentsView.category==='clients'?'projects':['all','projects','internal'].includes(documentsView.category)?documentsView.category:'all';
-  items=[entry('files:all','Todos los archivos',category==='all'),entry('files:projects','Archivos de proyectos',category==='projects'),entry('files:internal','Archivos internos',category==='internal',access==='admin')];
+  const category=['clients','projects','all','internal','recent'].includes(documentsView.category)?documentsView.category:'clients';
+  items=[entry('files:clients','Clientes',category==='clients'||category==='projects'),entry('files:all','Todos los archivos',category==='all'),entry('files:internal','Internos',category==='internal',access==='admin'),entry('files:recent','Recientes',category==='recent')];
  }else if(companyKey==='legalkey'&&!projectId){kind='legalkey';label='Secciones de LegalKey';items=LK_SECTIONS.map(([key,name])=>entry('lk:'+key,name,lkCurrentSection()===key));
  }else if(globalSection==='projects'&&!workspaceOpen&&projectId&&data.projects.some(project=>project.id===projectId)){
   kind='project';label='Secciones del proyecto';
@@ -1164,7 +1195,7 @@ function openContextSection(key){
  }
  if(key.startsWith('files:')){
   if(globalSection!=='documents')return;
-  const category=key.slice(6);if(profileSaving||!['all','projects','internal'].includes(category)||category==='internal'&&access!=='admin')return;
+  const category=key.slice(6);if(profileSaving||!['clients','all','projects','internal','recent'].includes(category)||category==='internal'&&access!=='admin')return;
   documentsView=defaultFilesView(category);render();focusHeading();return;
  }
  if(key==='billing:summary'){goGlobal('billing');return;}
@@ -1436,8 +1467,9 @@ function renderClientRequest(){
 }
 function openFilesHub(){
  if(authChecking||busy||profileSaving||projectCreatePending||!canManageCompany())return;
- if(!selectedProject()){projectPicker({company:companyKey==='portfolio'?null:companyKey,section:'documents'});return;}
- projectId=null;serviceId=null;goGlobal('documents');
+ setProjectContext(null);companyKey='portfolio';pendingCompanyKey=null;pendingProjectSection=null;
+ if(companyNavigation?.getState().companyKey!=='portfolio')companyNavigation?.selectCompany('portfolio');
+ data=projectWorkspaceSnapshot(sourceData,'portfolio');projectId=null;serviceId=null;goGlobal('documents');
 }
 function openDocumentProject(id){
  if(authChecking||busy||state.status!=='ready'||!data.projects.some(p=>p.id===id))return;
@@ -1521,20 +1553,36 @@ function projectWritesReady(){
  return canManageCompany()&&Boolean(p&&!p.blocked&&d?.canWriteProjects&&!d.busy&&!d.pending);
 }
 function sameProjectSelection(a,b){return (a?.client_id||null)===(b?.client_id||null)&&(a?.contact_id||null)===(b?.contact_id||null);}
-function pickerOptions(key,rawProject=null){const projection=canonicalProject?.getProjection();return {
- clients:projection?.clients||[],contacts:projection?.contacts||[],clientDraft:drafts.get(key+':picker')||{},
+function archiveRootActive(kind,id){return archiveStateFor(clientDirectory?.getArchiveState(state.user?.id),kind,id)?.archived===false;}
+function pickerOptions(key,rawProject=null){
+ const projection=canonicalProject?.getProjection();let previous=null;
+ if(rawProject&&projection){try{previous=canonicalProject.pickerValues(rawProject);}catch{}}
+ const visibleClients=(projection?.clients||[]).filter(row=>archiveRootActive('client',row.id)||row.id===previous?.client_id);
+ const visibleContacts=(projection?.contacts||[]).filter(row=>(archiveRootActive('client',row.client_id)&&archiveRootActive('person',row.canonical_person_id))||row.client_id===previous?.client_id&&row.id===previous?.contact_id);
+ return {
+ clients:visibleClients,contacts:visibleContacts,clientDraft:drafts.get(key+':picker')||{},
  onClientDraft:value=>{if(!busy&&!profileSaving&&!authChecking)drafts.set(key+':picker',structuredClone(value));},
  onStartCreateClient:()=>openClientRegistration({originKey:key}),
  onCreateClient:()=>openClientRegistration({originKey:key}),
  onCanonicalSelectionChange:values=>{const previous=projectBindingDrafts.get(key);if(previous&&!sameProjectSelection(previous,values))projectBindingDrafts.delete(key);},
  renderBinding:({document,values,busy:fieldBusy})=>{
   if(!projection)return notice('Actualiza el directorio antes de elegir un contacto.');
-  const previous=projectBindingDrafts.get(key);if(previous&&!sameProjectSelection(previous,values))projectBindingDrafts.delete(key);
-  const section=el('div',{},renderCanonicalProjectBinding({document,projection,values,project:rawProject,rawContactId:projectBindingDrafts.get(key)?.rawContactId,busy:fieldBusy,onChange:rawContactId=>{if(!busy&&!profileSaving&&!authChecking)projectBindingDrafts.set(key,{...values,rawContactId});}}));
-  if(values.client_id&&projection.clients.some(row=>row.id===values.client_id)){const add=button('Agregar contacto en Clientes',()=>openDirectoryContact(values.client_id,key),true);add.disabled=fieldBusy;section.append(add);}
+  const previousDraft=projectBindingDrafts.get(key);if(previousDraft&&!sameProjectSelection(previousDraft,values))projectBindingDrafts.delete(key);
+  const selected=projection.contacts.find(row=>row.id===values.contact_id),archived=Boolean(values.client_id&&!archiveRootActive('client',values.client_id)||selected&&!archiveRootActive('person',selected.canonical_person_id));
+  const section=el('div',{},renderCanonicalProjectBinding({document,projection,values,project:rawProject,rawContactId:projectBindingDrafts.get(key)?.rawContactId,busy:fieldBusy||archived,onChange:rawContactId=>{if(!busy&&!profileSaving&&!authChecking&&!archived)projectBindingDrafts.set(key,{...values,rawContactId});}}));
+  if(archived)section.append(notice('Esta asignación es histórica y está archivada. Puedes conservarla o elegir registros activos.'));
+  if(values.client_id&&visibleClients.some(row=>row.id===values.client_id)&&archiveRootActive('client',values.client_id)){const add=button('Agregar contacto en Clientes',()=>openDirectoryContact(values.client_id,key),true);add.disabled=fieldBusy;section.append(add);}
   return section;
  }
  };}
+function assertProjectArchiveSelection(rawProject,input,key){
+ const projection=canonicalProject?.getProjection(),index=clientDirectory?.getArchiveState(state.user?.id);
+ if(!projection||index?.complete!==true)throw Error('Actualiza el directorio antes de guardar.');
+ const selected=projection.contacts.find(row=>row.id===input.contact_id),clientArchived=Boolean(input.client_id&&!archiveRootActive('client',input.client_id)),personArchived=Boolean(selected&&!archiveRootActive('person',selected.canonical_person_id));
+ if(!clientArchived&&!personArchived)return;
+ const previous=rawProject?canonicalProject.pickerValues(rawProject):null,binding=projectBindingDrafts.get(key)?.rawContactId;
+ if(!previous||!sameProjectSelection(previous,input)||binding!==undefined&&binding!==rawProject.contact_id)throw Error('Elige un cliente y contacto activos. Las asignaciones archivadas solo pueden conservarse sin cambios.');
+}
 function stateOwnerForQuery(){return state.user?.id;}
 function projectRecoveryNotice({visibleWhenBlocked=false}={}){
  if(!canManageCompany())return null;const state=canonicalProject?.getState(),directory=clientDirectory?.getState();if(!state||(!state.pending&&!(visibleWhenBlocked&&(state.blocked||directory?.pending||directory?.busy))))return null;
@@ -1571,6 +1619,7 @@ async function recoverCanonicalProject(){
 }
 async function saveCanonicalProject(rawProject,input,{intent='manage',key}={}){
  if(authChecking||busy||profileSaving||!projectWritesReady())return;
+ try{assertProjectArchiveSelection(rawProject,input,key);}catch(error){message=error.message;render();return;}
  const owner=state.user.id,ticket=epoch,work={owner,ticket};canonicalProjectWork=work;const current=()=>canonicalProjectWork===work&&authContextCurrent(ticket,owner)&&canManageCompany();let receipt=null;
  const attempt=rawProject?null:{id:crypto.randomUUID(),input:{...input},intent,acknowledged:false};
  if(attempt)projectCreatePending=attempt;
@@ -1728,7 +1777,7 @@ async function reload(ticket=epoch,gate=()=>true){
    if(accountView&&settingsAdminViews.has(accountView)){clearSettingsPanel();settingsDrafts.clear();accountView=null;}
    clearVisionHome();clearProjectGallery();clearClientPreview();closeSignatureWizard();signatureInitialDraft=null;
    drafts.clear();companyDrafts.clear();recentDocuments.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};documentsView=defaultFilesView();
-   createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;requestTaskId=null;createFlow=null;projectCreateOpen=false;projectCreatePending=null;workspaceOpen=false;closeWorkspace();adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';workspaceInitialFilters={};
+   createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;requestTaskId=null;createFlow=null;projectCreateOpen=false;projectCreatePending=null;workspaceOpen=false;closeWorkspace();adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';sharedOverviewViews.clear();projectFileViews.clear();workspaceInitialFilters={};
   }
   if(priorAccess!==kind)disposeCompanyNavigation();access=kind;adminContextConfirmed=kind==='admin';staffContextConfirmed=kind==='staff';sourceData=result;
   if(kind==='client'){globalSection='projects';projectId=null;serviceId=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;companyKey='portfolio';disposeCompanyNavigation();companyDrafts.clear();}
@@ -1886,7 +1935,8 @@ function renderPortalContent(){
  if(access==='admin'&&companyKey==='amplify'&&!workspaceOpen&&!projectCreateOpen&&!projectCreatePending&&!createFlow&&!pendingCreateTarget&&(globalSection==='amplify'||globalSection==='projects'&&!projectId&&adminHomeView==='home')){closeWorkspace();renderCurrentAmplify();lockCompanyProjectPicker();return;}
  if(globalSection==='documents'){
   closeWorkspace();workspaceOpen=false;
-  renderFileHub({root,data,admin:access==='admin',view:documentsView,downloadState,onDownload:access==='client'?downloadDocument:undefined,onOpenProject:openDocumentProject,onInspect:document=>rememberDocument(document,'details'),recentViews:fileHistory(),clientDirectory:access==='admin'&&Array.isArray(data.clients)&&Array.isArray(data.clientProjects)?{clients:data.clients,clientProjects:data.clientProjects}:null,onChangeView:next=>{documentsView={...next};syncContextNavigation();},onRefresh:()=>reload(),onClose:()=>goGlobal('projects')});return;
+  const filesData=access==='admin'?visibleFilesData(data):data;
+  renderFileHub({root,data:filesData,admin:access==='admin',view:documentsView,downloadState,onDownload:access==='client'?downloadDocument:undefined,onOpenProject:openDocumentProject,onInspect:document=>rememberDocument(document,'details'),recentViews:fileHistory(),clientDirectory:fileClientDirectory(filesData),busy:authChecking||busy||profileSaving,onChangeView:next=>{documentsView={...next};syncContextNavigation();},onRefresh:()=>reload(),onClose:()=>goGlobal('projects')});return;
  }
  if(globalSection==='notes'&&access==='admin'){closeWorkspace();workspaceOpen=false;root.replaceChildren(renderNotesUnavailable({document:root.ownerDocument,companyLabel:FIRMS[companyKey]||'UNARA',onBack:()=>goGlobal('projects')}));return;}
  if(globalSection==='billing'){projectPicker();return;}
@@ -1944,8 +1994,9 @@ function renderPortalContent(){
  root.append(el('h2',{text:project.title}));
  if(adminSection==='documents'){
  const sharedDocuments=data.sharing.documents.filter(d=>d.project_id===project.id);
- const documentsBox=el('section',{class:'card'},el('h2',{text:'Documentos del expediente'}),el('p',{class:'muted',text:'Los documentos nuevos son internos hasta que elijas compartirlos.'}));
- const contractMode=createFlow==='contract';
+ root.append(projectFilesExplorer(project));
+ const documentsBox=el('details',{class:'card unara-file-management'},el('summary',{text:'Agregar archivos y administrar visibilidad'}),el('p',{class:'muted',text:'Los documentos nuevos son internos hasta que elijas compartirlos.'}));
+ const contractMode=createFlow==='contract';if(contractMode)documentsBox.open=true;
   if(contractMode)documentsBox.append(el('p',{class:'field-help',text:'El contrato se registra como archivo PDF privado. La firma electrónica y los estados contractuales requieren su integración posterior.'}));
   const uploadFile=field(contractMode?'Contrato PDF · hasta 10 MB':'Archivo PDF, PNG o JPEG · hasta 10 MB','file','file');uploadFile.querySelector('input').accept=contractMode?'.pdf':'.pdf,.png,.jpg,.jpeg';uploadFile.querySelector('input').required=true;
  const uploadKey='project:'+project.id+':'+(contractMode?'contract':'document'),namingOwner=state.user.id,namingEpoch=epoch;
@@ -2017,7 +2068,7 @@ function renderPortalContent(){
  });
  canonicalProject=createCanonicalProjectController({client,storage:portalSessionStorage(),
   getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany()}),
-  isInstalled:owner=>{const c=clientDirectory?.getCapabilities(owner);return c?.owner_id===owner&&c?.schema_version===2&&c.can_project_select===true;},
+  isInstalled:owner=>{const c=clientDirectory?.getCapabilities(owner),a=clientDirectory?.getArchiveState(owner);return c?.owner_id===owner&&c?.schema_version===2&&c.can_project_select===true&&a?.owner_id===owner&&a.complete===true;},
   waitForAuthorization:(owner,current)=>waitForAuthContinuity(epoch,owner).then(ok=>ok&&current()),
   getBinding:key=>projectBindingDrafts.get(key)?.rawContactId,
   onChange:requestCanonicalRender,
@@ -2032,7 +2083,7 @@ function renderPortalContent(){
  const contextReset=next.sessionChanged===true||next.contextReset===true||next.status==='needs_mfa'||Boolean(state.user?.id&&next.user?.id&&state.user.id!==next.user.id);
  stopAuthContinuity(false);
  if(contextReset){
-  signatureInitialDraft=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;galleryView={query:'',company:'all',page:1};clearClientRegistration();resetAccountSettings();amDailyController?.reset(true);lkSection='home';lkView={projectId:null,bindChoices:{}};amSection='summary';amView={projectId:null};drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;processFocusProjectId=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';++companyContextRevision;draftOwnerId=null;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';workspaceInitialFilters={};
+  signatureInitialDraft=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;galleryView={query:'',company:'all',page:1};clearClientRegistration();resetAccountSettings();amDailyController?.reset(true);lkSection='home';lkView={projectId:null,bindChoices:{}};amSection='summary';amView={projectId:null};drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;processFocusProjectId=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';++companyContextRevision;draftOwnerId=null;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';sharedOverviewViews.clear();projectFileViews.clear();workspaceInitialFilters={};
  }
  closeClientPortalWindows();
  if(canonicalProjectWork){canonicalProjectWork=null;busy=false;projectCreatePending=null;}
@@ -2043,7 +2094,7 @@ function renderPortalContent(){
  if(next.status!=='loading'){
   const confirmedId=next.user?.id??null;
   if(next.status==='signedout'||next.status==='error'||!confirmedId||(draftOwnerId!==null&&confirmedId!==draftOwnerId)){
-   signatureInitialDraft=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;galleryView={query:'',company:'all',page:1};clearClientRegistration();resetAccountSettings();amDailyController?.reset(true);lkSection='home';lkView={projectId:null,bindChoices:{}};amSection='summary';amView={projectId:null};drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;processFocusProjectId=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';++companyContextRevision;draftOwnerId=null;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';workspaceInitialFilters={};
+   signatureInitialDraft=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;galleryView={query:'',company:'all',page:1};clearClientRegistration();resetAccountSettings();amDailyController?.reset(true);lkSection='home';lkView={projectId:null,bindChoices:{}};amSection='summary';amView={projectId:null};drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;processFocusProjectId=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';++companyContextRevision;draftOwnerId=null;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};adminHomeTab='overview';sharedOverviewTab='summary';sharedOverviewViews.clear();projectFileViews.clear();workspaceInitialFilters={};
   }
   if(next.status==='ready')draftOwnerId=confirmedId;
  }
@@ -2056,5 +2107,5 @@ function renderPortalContent(){
  });
  let disposed=false;
  const ready=auth.start();
- return Object.freeze({ready,dispose(){if(disposed)return;serviceGuard.interrupt();stopAuthContinuity(false);authMask?.dispose();canonicalProject?.dispose();clientDirectory?.dispose();projectBindingDrafts.clear();invitationWeek?.dispose();selfSecurity?.dispose();disposeScopedSecurityShell();teamV2Controller?.dispose();teamSecurity?.dispose();teamV2Portal?.dispose();selfAccessSnapshot=null;mercuryNrSetup?.dispose();mercuryVaStatus?.dispose();teamReissueController?.dispose();amDailyController?.dispose();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();signatureView={projectId:null,documentId:null};signatureInitialDraft=null;resetAccountSettings();amSection='summary';amView={projectId:null};closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;clearOverviewRead();sourceData=null;adminContextConfirmed=false;draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
+ return Object.freeze({ready,dispose(){if(disposed)return;serviceGuard.interrupt();stopAuthContinuity(false);authMask?.dispose();canonicalProject?.dispose();clientDirectory?.dispose();projectBindingDrafts.clear();sharedOverviewViews.clear();projectFileViews.clear();invitationWeek?.dispose();selfSecurity?.dispose();disposeScopedSecurityShell();teamV2Controller?.dispose();teamSecurity?.dispose();teamV2Portal?.dispose();selfAccessSnapshot=null;mercuryNrSetup?.dispose();mercuryVaStatus?.dispose();teamReissueController?.dispose();amDailyController?.dispose();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();signatureView={projectId:null,documentId:null};signatureInitialDraft=null;resetAccountSettings();amSection='summary';amView={projectId:null};closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;clearOverviewRead();sourceData=null;adminContextConfirmed=false;draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
 }
