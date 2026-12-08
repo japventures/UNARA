@@ -1,0 +1,7 @@
+{
+  "version": "1.6.4",
+  "baseline": "1.6.3",
+  "scope": "Own profile Settings for scoped users; project-local company Files routing; common company navigation and compact tasks",
+  "data_changes": false,
+  "migrations_required": false
+}

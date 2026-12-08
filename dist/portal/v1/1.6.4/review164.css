@@ -1,0 +1,12 @@
+/* Shared task density; controls remain at least 44px and details keep normal focus/submit behavior. */
+.unara-project-tasks .pt-filters{gap:10px;margin:12px 0 16px}
+.unara-project-tasks .pt-filters select{flex:0 1 280px;min-height:44px}
+.unara-project-tasks .pt-row{gap:8px 14px;padding:13px 16px;grid-template-columns:minmax(0,1fr) 140px 180px}
+.unara-project-tasks .pt-row>div:first-child{min-width:0}
+.unara-project-tasks .pt-row strong{line-height:1.4}
+.unara-project-tasks .pt-row small{line-height:1.45;margin-top:2px}
+.unara-project-tasks .pt-row>small,.unara-project-tasks .pt-row>details{grid-column:1/-1}
+.unara-project-tasks .pt-row>details{margin:0}
+.unara-project-tasks .pt-row>details>summary{min-height:44px;display:flex;align-items:center}
+.unara-project-tasks .pt-row select{min-height:44px}
+@media(max-width:680px){.unara-project-tasks .pt-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px}.unara-project-tasks .pt-row>div:first-child{grid-column:1/-1}.unara-project-tasks .pt-filters select{flex:1 1 160px;min-width:0}}
