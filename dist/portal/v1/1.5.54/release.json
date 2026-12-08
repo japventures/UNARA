@@ -1,0 +1,7 @@
+{
+  "version": "1.5.54",
+  "base": "c76fd8d69f4d8a029bcc1841bc814ef8b34c11aa",
+  "scope": "DRAFT: bounded service-save UI and explicit read-only reconciliation. Preserves the reviewed 1.5.53 CRM directory and published 1.5.52 scoped navigation.",
+  "preserved": "No change to permissions, backend, service materialization, catalog, or business records. An uncertain service operation retains its original target, expected revision and payload; no automatic retry. Other navigation is available after bounded busy release; service changes remain blocked until a terminal result.",
+  "validation": "Static source review only; backend materialization failures remain unresolved in this frontend draft and authorized ordinary functional acceptance is pending. Not approved for deployment."
+}
