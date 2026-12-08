@@ -1,0 +1,43 @@
+/* Client directory, restricted to its own workspace. */
+.unara-client-directory{--ucd-border:#d3dad6;color:#142e36;max-width:1180px;margin:0 auto;font-size:13px}
+.unara-client-directory .ucd-heading,.unara-client-directory .ucd-card-heading,.unara-client-directory .ucd-actions,.unara-client-directory .ucd-filters,.unara-client-directory .ucd-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.unara-client-directory .ucd-heading,.unara-client-directory .ucd-card-heading{justify-content:space-between}
+.unara-client-directory h1{margin:0;font-size:24px}
+.unara-client-directory h2{font-size:16px;margin:0 0 8px}
+.unara-client-directory .ucd-muted{color:#526870;font-size:12px}
+.unara-client-directory .ucd-card{border:1px solid var(--ucd-border);border-radius:10px;padding:16px;background:#fff;margin-top:12px}
+.unara-client-directory .ucd-filters label,.unara-client-directory .ucd-fields>label{display:grid;gap:4px}
+.unara-client-directory input,.unara-client-directory select{min-height:36px;max-width:100%;border:1px solid var(--ucd-border);border-radius:6px;padding:6px 9px;background:#fff}
+.unara-client-directory .ucd-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.unara-client-directory .ucd-fields>.cp-phone{grid-column:1/-1}
+.unara-client-directory .ucd-table-wrap{overflow:auto;border:1px solid var(--ucd-border);border-radius:8px}
+.unara-client-directory .ucd-table{width:100%;border-collapse:collapse;min-width:620px}
+.unara-client-directory .ucd-table th,.unara-client-directory .ucd-table td{padding:9px;border-bottom:1px solid var(--ucd-border);text-align:left;vertical-align:middle}
+.unara-client-directory .ucd-table th{background:#f4f7f5;color:#506565}
+.unara-client-directory .ucd-primary,.unara-client-directory .ucd-secondary{min-height:34px;padding:6px 11px;border-radius:6px;cursor:pointer;border:1px solid var(--ucd-border);background:#fff;color:#142e36}
+.unara-client-directory .ucd-primary{background:#102832;color:#fff;border-color:#102832}
+.unara-client-directory button[aria-current=page]{outline:2px solid #a88048;outline-offset:1px}
+.unara-client-directory button:disabled{opacity:.5;cursor:not-allowed}
+.unara-client-directory .ucd-facts{display:grid;grid-template-columns:minmax(105px,165px) 1fr;gap:8px 16px}
+.unara-client-directory .ucd-facts dt{color:#546a72;font-weight:600}
+.unara-client-directory .ucd-facts dd{margin:0;overflow-wrap:anywhere}
+.unara-client-directory .ucd-message{padding:9px 11px;border:1px solid var(--ucd-border);border-radius:6px;background:#f6f8f7}
+.unara-client-directory .ucd-actions{margin-top:12px}
+@media(max-width:680px){.unara-client-directory .ucd-fields{grid-template-columns:1fr}.unara-client-directory .ucd-primary,.unara-client-directory .ucd-secondary,.unara-client-directory input,.unara-client-directory select{min-height:44px}.unara-client-directory .ucd-facts{grid-template-columns:1fr;gap:4px}.unara-client-directory .ucd-facts dd{margin-bottom:6px}}
+
+.unara-client-directory .cp-phone{display:grid;gap:5px;min-width:0;grid-column:1/-1}
+.unara-client-directory .cp-phone-controls{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px}
+.unara-client-directory .cp-phone-controls>label{display:grid;gap:4px;flex:1 1 200px;min-width:0}
+.unara-client-directory .cp-phone-label{font-weight:700}
+.unara-client-directory .cp-phone-help{font-size:12px;color:#526870}
+.unara-client-directory .ucd-fields input,.unara-client-directory .ucd-fields select,.unara-client-directory .cp-phone input,.unara-client-directory .cp-phone select{width:100%;min-width:0}
+.unara-client-directory [hidden]{display:none!important}
+@media(max-width:680px){.unara-client-directory .cp-phone-controls{display:grid;grid-template-columns:1fr}}
+
+/* Shared contact person selection and per-client relationship. */
+.unara-client-directory .ucd-card-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.unara-client-directory .ucd-shared-notice,.unara-client-directory .ucd-link-summary{border:1px solid var(--ucd-border);border-radius:7px;padding:10px 12px;background:#f4f7f5;margin:10px 0}
+.unara-client-directory .ucd-link-summary{display:grid;gap:4px;overflow-wrap:anywhere}
+.unara-client-directory .ucd-link-role{display:grid;gap:4px;width:min(100%,480px);margin:10px 0}
+.unara-client-directory .ucd-link-form select{width:100%;min-width:0}
+@media(max-width:680px){.unara-client-directory .ucd-card-actions{width:100%}}
