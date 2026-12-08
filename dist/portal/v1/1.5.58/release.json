@@ -1,0 +1,6 @@
+{
+  "version": "1.5.58",
+  "base": "311eeae6fa4c58fdc6e18c2169c31fc4098896da",
+  "scope": "Client-only visual redesign: project summary, actionable shared tasks, services, searchable documents and responsive layouts. No changes to Auth, authorization, data, integrations or financial operations.",
+  "validation": "Development candidate; static and visual verification pending. Admin/Archive/1.6 are excluded."
+}

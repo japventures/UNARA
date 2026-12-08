@@ -1,0 +1,137 @@
+import {FIRMS, STATUSES, progress, serviceTasks, nextTask} from '../1.5.43/model.mjs';
+import {renderTimeline} from '../1.3.0/timeline.mjs';
+import {createCompanyFolderMark} from '../1.5.14/company-folder-marks.mjs';
+import {installClientStyles} from './client-styles.mjs';
+
+const pending = task => !['completed', 'not_applicable'].includes(task.status);
+const ordered = tasks => [...tasks].sort((a,b) => (a.due_on || '9999-12-31').localeCompare(b.due_on || '9999-12-31') || (a.position || 0) - (b.position || 0));
+const progressText = result => result.percent === null ? 'Sin tareas aplicables' : result.percent + '% · ' + result.completed + '/' + result.total + ' completadas';
+const dateText = task => task.dependency_blocked === true ? 'Waiting for predecessor' : task.due_on || 'Sin fecha';
+const ownerText = task => task.assignee_label || 'Por asignar';
+const firmText = service => FIRMS[service.firm_key] || 'UNARA';
+
+export function buildClientOverview(data, nowDate = new Date().toISOString().slice(0,10)) {
+  const shares = new Map((data.taskShares || []).filter(s => s.active !== false).map(s => [s.task_id, s]));
+  const projects = data.projects.map(project => {
+    const documents = (data.documents || []).filter(d => d.project_id === project.id);
+    const services = data.services.filter(s => s.project_id === project.id && s.active).map(service => {
+      const tasks = serviceTasks(data, service.id).map(task => ({
+        ...task, projectId:project.id, projectTitle:project.title, serviceId:service.id,
+        serviceTitle:service.title, firmKey:service.firm_key,
+        requiresClientAction:task.dependency_blocked !== true && shares.get(task.id)?.requires_client_action === true,
+        overdue:Boolean(task.dependency_blocked !== true && task.due_on && task.due_on < nowDate && pending(task))
+      }));
+      const result = progress(tasks);
+      return {...service, projectTitle:project.title, tasks, progress:result,
+        completed:result.total > 0 && result.completed === result.total,
+        clientTasks:ordered(tasks.filter(t => t.requiresClientAction && pending(t))),
+        documents:documents.filter(d => d.service_id === service.id)};
+    });
+    const tasks = services.flatMap(s => s.tasks);
+    return {...project, services, tasks, documents, progress:progress(tasks), next:nextTask(tasks),
+      clientTasks:ordered(tasks.filter(t => t.requiresClientAction && pending(t))),
+      activeServices:services.filter(s => !s.completed).length,
+      completedServices:services.filter(s => s.completed).length};
+  });
+  const services = projects.flatMap(p => p.services);
+  const companies = Object.entries(FIRMS).map(([key,label]) => {
+    const own = services.filter(s => s.firm_key === key);
+    return {key,label,services:own,activeServices:own.filter(s => !s.completed).length,
+      completedServices:own.filter(s => s.completed).length,
+      clientTasks:ordered(own.flatMap(s => s.clientTasks))};
+  }).filter(c => c.services.length);
+  return {projects,services,companies,progress:progress(services.flatMap(s=>s.tasks)),activeServices:services.filter(s => !s.completed).length,
+    completedServices:services.filter(s => s.completed).length,
+    clientTasks:ordered(projects.flatMap(p => p.clientTasks)),nowDate};
+}
+
+/** Presentation of the authorized client snapshot only; all actions remain host callbacks. */
+export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignOut,onDownload,downloadState={},nowDate,showSessionActions=true,projectOnly=false,onOpenWorkspace}) {
+ const doc=root.ownerDocument;
+ installClientStyles(doc);
+ const el=(tag,props={},...children)=>{const node=doc.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')node.textContent=String(v??'');else if(k==='class')node.className=v;else node.setAttribute(k,String(v));}for(const child of children.flat())if(child!=null)node.append(typeof child==='string'?doc.createTextNode(child):child);return node;};
+ const paths={grid:['M3 3h7v7H3z','M14 3h7v7h-7z','M3 14h7v7H3z','M14 14h7v7h-7z'],check:['m5 12 4 4L19 6'],clock:['M12 8v5l3 2'],file:['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z','M14 2v6h6','M8 13h8','M8 17h5'],layers:['m12 3 10 5-10 5L2 8z','m2 12 10 5 10-5','m2 16 10 5 10-5'],calendar:['M8 2v4','M16 2v4','M3 10h18','M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],download:['M12 3v12','m7 10 5 5 5-5','M5 16v5h14v-5'],refresh:['M20 7a9 9 0 1 0 1 8','M20 2v6h-6'],back:['m14 6-6 6 6 6'],search:['m21 21-5-5'],shield:['m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z','m8 12 3 3 5-6'],folder:['M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z']};
+ const icon=(name)=>{const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');for(const[k,v]of Object.entries({viewBox:'0 0 24 24',width:20,height:20,fill:'none',stroke:'currentColor','stroke-width':1.6,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,String(v));if(name==='clock'||name==='search'){const c=doc.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',name==='clock'?'12':'10.5');c.setAttribute('cy',name==='clock'?'12':'10.5');c.setAttribute('r',name==='clock'?'9':'7.5');svg.append(c);}for(const d of paths[name]||paths.folder){const path=doc.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);svg.append(path);}return svg;};
+ const button=(label,action,kind='quiet',glyph)=>{const b=el('button',{type:'button',class:'ucp-btn ucp-btn--'+kind},glyph?icon(glyph):null,el('span',{text:label}));b.addEventListener('click',()=>{if(!b.disabled&&typeof action==='function')action();});return b;};
+ const badge=(text,tone='neutral')=>el('span',{class:'ucp-badge ucp-badge--'+tone,text});
+ const empty=(glyph,title,text)=>el('div',{class:'ucp-empty'},el('span',{class:'ucp-empty-icon'},icon(glyph)),el('h3',{text:title}),el('p',{text}));
+ const civilDate=value=>{if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;const d=new Date(value+'T12:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)return null;return new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(d);};
+ const overview=buildClientOverview(data,nowDate);
+ // A single project opens directly, without changing the approved navigation contract.
+ const autoProject=!view.projectId&&!projectOnly&&overview.projects.length===1&&(!view.section||view.section==='overview')?overview.projects[0]:null;
+ const selected=overview.projects.find(p=>p.id===view.projectId)||autoProject;
+ const service=selected?.services.find(s=>s.id===view.serviceId);
+ const visibleFirm=(key,items)=>Object.hasOwn(FIRMS,key)&&items.some(item=>item.firm_key===key)?key:null;
+ const firm=visibleFirm(view.firmKey,selected?.services||overview.services);
+ const go=(next={})=>onNavigate({projectId:null,serviceId:null,firmKey:null,section:'overview',...next});
+ const scope=selected?{projectId:selected.id}:{};
+ const location={...view,...scope,firmKey:firm};delete location.returnTo;
+ const openService=item=>go({projectId:item.project_id,serviceId:item.id,firmKey:item.firm_key,section:'stages',returnTo:location});
+ const openTask=task=>go({projectId:task.projectId,serviceId:task.serviceId,firmKey:task.firmKey,section:'stages',returnTo:location});
+ const detailGo=(section,extra={})=>go({projectId:selected.id,serviceId:service.id,firmKey:service.firm_key,section,returnTo:view.returnTo,...extra});
+ const section=service?(['stages','documents','timeline','signatures'].includes(view.section)?view.section:'stages'):selected?(['overview','actions','services','stages','timeline','documents'].includes(view.section)?view.section:'overview'):(['overview','projects','services','company','actions','billing','files','timeline'].includes(view.section)?view.section:'overview');
+ const source=selected||overview;
+ const page=el('div',{class:'ucp','data-client-design':'1.5.58'});
+ root.replaceChildren(page);
+ const topActions=el('div',{class:'ucp-top-actions'});
+ if(showSessionActions){topActions.append(button('Actualizar',onRefresh,'quiet','refresh'));if(typeof onOpenWorkspace==='function')topActions.append(button('Todas las tareas',onOpenWorkspace,'quiet'));topActions.append(button('Cerrar sesión',onSignOut,'quiet'));}
+ const context=el('div',{class:'ucp-context'},el('span',{class:'ucp-context-mark'},icon('layers')),el('span',{text:'TU ESPACIO UNARA'}));
+ const top=el('div',{class:'ucp-top'},context,topActions);page.append(top);
+ const title=service?service.title:selected?selected.title:section==='projects'?'Mis proyectos':overview.projects.length>1?'Tus proyectos, en un solo lugar':'Tu proyecto, en un solo lugar';
+ const descriptions={overview:'Lo importante, a la vista. Consulta el avance y los próximos pasos.',actions:'Estos son los próximos pasos que requieren tu participación.',services:'Los servicios compartidos contigo y su avance.',company:'Los servicios compartidos contigo y su avance.',projects:'Elige el proyecto que quieres consultar.',files:'Todos los documentos que se han compartido contigo.',documents:'Documentos compartidos para este proyecto.',timeline:'Consulta los plazos previstos de tus servicios.',stages:'Sigue cada etapa y conoce qué está pendiente.'};
+ const heading=el('div',{class:'ucp-heading'},el('div',{class:'ucp-heading-copy'},service?button(selected.title,()=>go({projectId:selected.id}),'text','back'):null,el('h1',{id:'client-page-title',tabindex:'-1',text:title}),el('p',{text:descriptions[section]||'Información compartida contigo por UNARA.'})));
+ if(!projectOnly&&overview.projects.length>1){const select=el('select',{id:'ucp-project-switch','aria-label':'Seleccionar proyecto'});select.append(el('option',{value:'',text:'Todos mis proyectos'}));for(const p of overview.projects)select.append(el('option',{value:p.id,text:p.title}));select.value=selected?.id||'';select.addEventListener('change',()=>go({projectId:select.value||null,section:select.value?'overview':'projects'}));heading.append(el('label',{class:'ucp-switch'},el('span',{text:'Proyecto'}),select));}
+ page.append(heading);
+ if(!overview.projects.length){page.append(empty('folder','Tu espacio está listo','Cuando UNARA comparta un proyecto contigo, aparecerá aquí. Si esperabas encontrarlo, contacta al equipo.'));return;}
+ const tabs=(items,active,onSelect,label,className='ucp-tabs')=>{const nav=el('nav',{class:className,'aria-label':label});for(const[key,text,glyph]of items){const b=button(text,()=>onSelect(key),'tab',glyph);if(active===key)b.setAttribute('aria-current','page');nav.append(b);}return nav;};
+ const mainItems=[['overview','Resumen','grid'],['actions','Mis pendientes','check'],['services','Servicios','layers'],[selected?'documents':'files','Documentos','file'],['timeline','Cronograma','calendar']];
+ page.append(service?tabs([['stages','Etapas y tareas','check'],['documents','Documentos','file'],['timeline','Cronograma','calendar']],section,key=>detailGo(key),'Secciones del servicio'):tabs(mainItems,section==='company'||section==='stages'?'services':section,key=>go({...scope,section:key}),'Secciones de tu proyecto'));
+ const content=el('div',{class:'ucp-content'});page.append(content);
+ const progressBar=(result,label='Avance de tareas compartidas')=>{const wrap=el('div',{class:'ucp-progress'});if(result.percent!==null){const bar=el('progress',{max:100,value:result.percent,'aria-label':label});wrap.append(bar);}else wrap.append(el('div',{class:'ucp-progress-unknown','aria-hidden':'true'}));return wrap;};
+ const status=task=>task.dependency_blocked===true?['Esperando tarea anterior','neutral']:task.status==='completed'?['Completada','success']:task.status==='not_applicable'?['No aplica','neutral']:task.status==='in_progress'?['En curso','info']:task.status==='blocked'?['Bloqueada','warning']:['Por iniciar','neutral'];
+ const taskRow=(task,navigate=false)=>{const [text,tone]=status(task);const due=task.dependency_blocked===true?'La fecha se calculará al terminar la tarea anterior.':civilDate(task.due_on);const row=el('article',{class:'ucp-task','data-task-id':task.id},el('span',{class:'ucp-task-symbol ucp-task-symbol--'+tone},icon(task.status==='completed'?'check':'clock')),el('div',{class:'ucp-task-copy'},el('strong',{text:task.title}),navigate?el('p',{text:(FIRMS[task.firmKey]||'UNARA')+' · '+task.serviceTitle}):null,el('p',{class:'ucp-task-meta',text:task.dependency_blocked===true?due:(due?'Fecha objetivo: '+due:'Sin fecha definida')+(task.assignee_label?' · '+task.assignee_label:'')})),el('div',{class:'ucp-task-aside'},badge(text,tone),task.overdue&&civilDate(task.due_on)?badge('Fecha objetivo vencida','danger'):null,navigate?button('Ver tarea',()=>openTask(task),'text'):null));return row;};
+ const panelHeading=(title,description,action)=>el('div',{class:'ucp-panel-heading'},el('div',{},el('h2',{text:title}),description?el('p',{text:description}):null),action);
+ const actionsPanel=(tasks,preview=false)=>{const box=el('section',{class:'ucp-panel ucp-actions'},panelHeading(preview?'Tu próximo paso':'Pendientes contigo',tasks.length?'Tu participación ayuda a continuar el proceso.':null,preview&&tasks.length?badge(tasks.length===1?'1 pendiente':tasks.length+' pendientes','info'):null));if(!tasks.length)box.append(empty('check','Por ahora no necesitas hacer nada','Aquí aparecerán los próximos pasos que requieran tu participación.'));else{for(const task of (preview?tasks.slice(0,2):tasks))box.append(taskRow(task,true));if(preview&&tasks.length>2)box.append(el('div',{class:'ucp-panel-footer'},button('Ver todos mis pendientes',()=>go({...scope,section:'actions'}),'text')));}return box;};
+ const serviceCard=item=>{const mark=createCompanyFolderMark(doc,item.firm_key);if(mark)mark.setAttribute('aria-hidden','true');const b=button('Ver servicio',()=>openService(item),'outline');b.setAttribute('data-service-id',item.id);return el('article',{class:'ucp-service'},el('div',{class:'ucp-service-brand'},mark,el('span',{text:firmText(item)})),el('div',{class:'ucp-service-main'},el('h3',{text:item.title}),!selected?el('p',{text:item.projectTitle}):null),badge(item.completed?'Tareas compartidas completadas':'Servicio activo',item.completed?'success':'neutral'),el('div',{class:'ucp-service-progress'},el('div',{},el('strong',{text:item.progress.percent===null?'—':item.progress.percent+'%'}),el('span',{text:item.progress.completed+' de '+item.progress.total+' tareas'})),progressBar(item.progress)),el('div',{class:'ucp-service-footer'},el('span',{text:item.clientTasks.length?item.clientTasks.length+' pendiente'+(item.clientTasks.length===1?'':'s')+' contigo':'Sin pendientes de tu parte'}),b));};
+ const serviceCards=(items,filter='all')=>{const list=el('div',{class:'ucp-services'});const shown=items.filter(s=>filter==='completed'?s.completed:filter==='active'?!s.completed:true);for(const s of shown)list.append(serviceCard(s));if(!shown.length)list.append(empty('layers','Sin servicios en esta vista','Los servicios que se compartan contigo aparecerán aquí.'));return list;};
+ const documentRow=record=>{const state=downloadState[record.id]||{},busy=state.status==='opening';const b=button(busy?'Preparando…':state.status==='error'?'Reintentar':'Descargar',()=>onDownload?.(record),'quiet','download');b.disabled=busy||typeof onDownload!=='function';b.setAttribute('aria-label',(busy?'Preparando: ':'Descargar: ')+(record.title||record.file_name));const date=typeof record.created_at==='string'?civilDate(record.created_at.slice(0,10)):null;return el('article',{class:'ucp-document','data-document-id':record.id},el('span',{class:'ucp-file-icon'},icon('file')),el('div',{class:'ucp-document-copy'},el('strong',{text:record.title||record.file_name}),el('p',{text:record.file_name+(date?' · '+date:'')}),state.status==='error'?el('p',{class:'ucp-download-error',role:'alert',text:'No se pudo descargar. Inténtalo de nuevo.'}):state.status==='ready'?el('p',{role:'status',text:'Documento preparado para descargar.'}):null),b);};
+ const documentsPanel=(documents,{recent=false,title='Documentos compartidos'}={})=>{const box=el('section',{class:'ucp-panel'},panelHeading(title,recent?'Los últimos documentos disponibles para ti.':null,recent&&documents.length?button('Ver todos',()=>go({...scope,section:selected?'documents':'files'}),'text'):null));const sorted=recent?[...documents].sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,3):documents;if(!sorted.length)box.append(empty('file','Tus documentos, aquí','Los documentos que compartamos contigo aparecerán en este espacio.'));for(const record of sorted)box.append(documentRow(record));return box;};
+ const filterTabs=(items,active,onSelect,label)=>tabs(items,active,onSelect,label,'ucp-filters');
+ const serviceList=items=>{const filter=['active','completed','all'].includes(view.serviceFilter)?view.serviceFilter:'active';const firms=Object.entries(FIRMS).filter(([key])=>items.some(s=>s.firm_key===key));const select=el('select',{'aria-label':'Filtrar servicios por equipo'});select.append(el('option',{value:'',text:'Todos los equipos'}));for(const[key,label]of firms)select.append(el('option',{value:key,text:label}));select.value=firm||'';select.addEventListener('change',()=>go({...scope,section:selected?'services':select.value?'company':'services',firmKey:select.value||null,serviceFilter:filter}));content.append(el('div',{class:'ucp-section-heading'},el('h2',{text:firm?FIRMS[firm]:'Tus servicios'}),select),filterTabs([['active','Activos'],['completed','Completados'],['all','Todos']],filter,key=>go({...scope,section:'services',firmKey:firm,serviceFilter:key}),'Estado de los servicios'),serviceCards(firm?items.filter(s=>s.firm_key===firm):items,filter),el('p',{class:'ucp-footnote',text:'El avance corresponde a tareas compartidas contigo. Completar estas tareas no indica un cierre contractual.'}));};
+ const timelineBox=items=>renderTimeline({document:doc,services:items,getProgress:item=>item.progress,onSelectService:openService,heading:'Plazos de tus servicios',scopeNote:'Las fechas y los plazos pendientes de definición se muestran sin estimaciones adicionales.'});
+ const unavailable=label=>el('section',{class:'ucp-panel'},empty('folder',label+' aún no está disponible','Cuando esta función esté habilitada podrás consultarla desde tu proyecto.'));
+ if(section==='billing'||section==='signatures'){content.append(unavailable(section==='billing'?'Billing':'Firmas'));return;}
+ if(section==='projects'){
+  content.append(panelHeading('Mis proyectos','Información compartida contigo por el equipo UNARA.'));
+  const list=el('div',{class:'ucp-projects'});for(const p of overview.projects){const b=button('Abrir proyecto',()=>go({projectId:p.id}),'primary');b.setAttribute('data-project-id',p.id);list.append(el('article',{class:'ucp-panel ucp-project'},el('span',{class:'ucp-project-icon'},icon('folder')),el('h2',{text:p.title}),el('p',{text:p.activeServices+' servicios activos · '+p.documents.length+' documentos'}),progressBar(p.progress),b));}content.append(list);return;
+ }
+ if(section==='files'||section==='documents'){
+  const docs=service?service.documents:selected?selected.documents:overview.projects.flatMap(p=>p.documents);
+  const list=documentsPanel(docs);content.append(list);
+  if(service&&selected.documents.some(d=>d.service_id==null))content.append(button('Documentos generales del proyecto',()=>go({projectId:selected.id,section:'documents'}),'text'));
+  // The filter is purely local to the approved document list; it never requests additional data.
+  if(docs.length){const input=el('input',{type:'search',placeholder:'Buscar un documento','aria-label':'Buscar documentos compartidos'});const count=el('p',{class:'ucp-search-count',role:'status',text:docs.length+' documentos'});const rows=Array.from(list.querySelectorAll('.ucp-document'));input.addEventListener('input',()=>{const needle=input.value.trim().toLocaleLowerCase('es');let visible=0;rows.forEach((row,index)=>{const r=docs[index];row.hidden=!(String(r.title||'')+' '+String(r.file_name||'')).toLocaleLowerCase('es').includes(needle);if(!row.hidden)visible++;});count.textContent=visible===0?'No hay documentos que coincidan con la búsqueda.':visible+' documentos';});list.insertBefore(el('div',{class:'ucp-document-search'},icon('search'),input,count),list.children[1]||null);}return;
+ }
+ if(section==='actions'){content.append(actionsPanel(source.clientTasks));return;}
+ if(section==='timeline'){
+  let items=service?[service]:source.services;
+  if(!selected){const filter=['active','pending','completed','all'].includes(view.serviceFilter)?view.serviceFilter:'all';content.append(filterTabs([['all','Todos'],['active','Activos'],['pending','Pendientes contigo'],['completed','Completados']],filter,key=>go({section:'timeline',serviceFilter:key}),'Servicios del cronograma'));items=items.filter(s=>filter==='active'?!s.completed:filter==='completed'?s.completed:filter==='pending'?s.clientTasks.length>0:true);}
+  content.append(timelineBox(items));return;
+ }
+ if(!service&&(section==='services'||section==='company'||section==='stages')){serviceList(source.services);return;}
+ if(service){
+  const filter=['pending','completed','all'].includes(view.taskFilter)?view.taskFilter:'pending';
+  content.append(el('div',{class:'ucp-service-summary'},el('div',{},el('p',{class:'ucp-eyebrow',text:firmText(service)}),el('strong',{text:service.progress.percent===null?'Avance por definir':service.progress.percent+'% de tareas completadas'}),el('p',{text:service.progress.completed+' de '+service.progress.total+' tareas aplicables compartidas'})),progressBar(service.progress)),filterTabs([['pending','Pendientes'],['completed','Completadas'],['all','Todas']],filter,key=>detailGo('stages',{taskFilter:key}),'Estado de las tareas'));
+  const box=el('section',{class:'ucp-panel ucp-stages'});const stages=data.stages.filter(s=>s.service_id===service.id).sort((a,b)=>a.position-b.position);let shown=0;
+  for(const stage of stages){const tasks=service.tasks.filter(t=>t.stage_id===stage.id).filter(t=>filter==='pending'?pending(t):filter==='completed'?t.status==='completed':true);if(!tasks.length)continue;shown+=tasks.length;const details=el('details',{class:'ucp-stage',open:''},el('summary',{},el('span',{class:'ucp-stage-number',text:String(stages.indexOf(stage)+1).padStart(2,'0')}),el('h2',{text:stage.title}),el('span',{class:'ucp-stage-count',text:tasks.length+' tareas'})));for(const task of tasks)details.append(taskRow(task));box.append(details);}
+  if(!shown)box.append(empty('check',stages.length?'Sin tareas en esta vista':'Etapas pendientes de publicación',stages.length?'Prueba otro filtro para consultar el resto de las tareas.':'Las etapas compartidas de este servicio aparecerán aquí.'));content.append(box,el('p',{class:'ucp-footnote',text:'Este avance incluye únicamente las tareas que se han compartido contigo.'}));if(view.returnTo)content.append(button('Volver a la vista anterior',()=>go(view.returnTo),'text','back'));return;
+ }
+ // Summary: one clear next step, shared progress, service portfolio and original document records.
+ const p=source.progress;
+ const progressPanel=el('section',{class:'ucp-panel ucp-progress-panel'},el('div',{class:'ucp-progress-heading'},el('h2',{text:'Avance compartido'}),icon('layers')),el('div',{class:'ucp-progress-value'},el('strong',{text:p.percent===null?'—':String(p.percent)}),p.percent!==null?el('span',{text:'%'}):null),progressBar(p),el('p',{text:p.total?p.completed+' de '+p.total+' tareas completadas':'Sin tareas aplicables compartidas'}),el('div',{class:'ucp-progress-stats'},el('div',{},el('strong',{text:String(source.activeServices)}),el('span',{text:'Servicios activos'})),el('div',{},el('strong',{text:String(source.completedServices)}),el('span',{text:'Completados'}))),el('p',{class:'ucp-footnote',text:'Calculado sobre las tareas compartidas contigo.'}));
+ content.append(el('div',{class:'ucp-summary-grid'},actionsPanel(source.clientTasks,true),progressPanel));
+ if(!selected&&overview.projects.length>1)content.append(el('div',{class:'ucp-project-callout'},el('div',{},el('h2',{text:'Tus proyectos'}),el('p',{text:'Consulta el detalle de cada proyecto en su propio espacio.'})),button('Ver mis proyectos ('+overview.projects.length+')',()=>go({section:'projects'}),'outline')));
+ content.append(el('section',{class:'ucp-service-section'},panelHeading('Tus servicios','Los equipos y procesos que forman parte de tu proyecto.',source.services.length?button('Ver todos',()=>go({...scope,section:'services',serviceFilter:'all'}),'text'):null),serviceCards(source.services.slice(0,4))));
+ content.append(documentsPanel(selected?selected.documents:overview.projects.flatMap(p=>p.documents),{recent:true,title:'Documentos recientes'}));
+ page.append(el('footer',{class:'ucp-footer'},icon('shield'),el('span',{text:'Tu espacio muestra únicamente la información que UNARA ha compartido contigo.'})));
+}
