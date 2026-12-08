@@ -1,0 +1,14 @@
+{
+  "version": "1.6.9",
+  "baseline": "1.6.8",
+  "scope": "Company service editors, unified project tasks, project folders and internal notes",
+  "migrations_required": [
+    "internal_project_notes_v1",
+    "project_files_scoped_v1"
+  ],
+  "existing_roles_unchanged": true,
+  "external_integrations_added": false,
+  "source_candidate": "1.6.7",
+  "preserves_personal_settings_hotfix": true,
+  "photo_backend_correction": "separate reviewed migration pending explicit authorization"
+}

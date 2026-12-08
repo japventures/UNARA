@@ -1,0 +1,9 @@
+/* Presentation added by the 1.6 candidate; no permission or visibility policy. */
+.unara-project-services .ps-edit-service{display:inline-flex;align-items:center;gap:.5rem;color:#245e59;font-weight:700;padding:.65rem .85rem;border:1px solid #c8d8d6;border-radius:.5rem;cursor:pointer;list-style:none}
+.unara-project-services .ps-edit-service::-webkit-details-marker{display:none}
+.unara-project-services .ps-edit-service:focus-visible,.unara-file-management>summary:focus-visible{outline:3px solid #2d7077;outline-offset:3px}
+.unara-project-services .ps-manage[open]>.ps-edit-service{margin-bottom:1rem;background:#eaf3f0}
+.unara-file-management>summary{cursor:pointer;font-weight:700;color:#245e59;padding:.35rem 0}
+.unara-file-management[open]>summary{margin-bottom:1rem}
+
+.company-services form{display:grid;gap:1rem;max-width:44rem;margin-top:1.25rem}.company-services label{display:grid;gap:.4rem}.company-services input,.company-services select{width:100%;min-height:2.75rem}.unara-company-admin-modules{margin-bottom:1rem;flex-wrap:wrap}.unara-company-admin-modules [aria-current="page"]{border-bottom:3px solid var(--gold,#bc9c6a)}
