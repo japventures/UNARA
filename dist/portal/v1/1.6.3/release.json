@@ -1,0 +1,7 @@
+{
+  "version": "1.6.3",
+  "baseline": "1.6.2",
+  "scope": "Identical internal navigation; unavailable actions remain visible, light gray and disabled",
+  "data_changes": false,
+  "migrations_required": false
+}
