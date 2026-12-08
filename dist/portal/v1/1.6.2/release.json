@@ -1,0 +1,7 @@
+{
+  "version": "1.6.2",
+  "baseline": "1.6.1",
+  "scope": "Shared internal presentation with scoped data and existing permission gateways",
+  "data_changes": false,
+  "migrations_required": false
+}
