@@ -33,8 +33,8 @@ import {createPortalShell} from '../1.5.17/portal-shell.mjs';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
 import {renderFileHub} from '../1.5.14/file-hub.mjs';
 import {renderAdminHome} from '../1.5.43/admin-home.mjs';
-import {renderProjectCreate} from '../1.5.27/project-create.mjs';
-import {renderClientRegistration} from '../1.5.27/client-registration.mjs';
+import {renderProjectCreate} from './project-create.mjs';
+import {renderClientRegistration} from './client-registration.mjs';
 import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from '../1.5.15/company-menu.mjs';
 import {renderContextNavigation} from '../1.5.14/context-navigation.mjs';
@@ -53,10 +53,9 @@ import {LK_STEPS,lkProjectScope,lkTracker,parseLkTaskTitle,formatLkTaskTitle,unl
 import {signatureDocuments} from '../1.4.6/signature-entry.mjs';
 import {mountSignatureWizard} from '../1.5.2/signature-wizard.mjs';
 import {createSignatureData} from '../1.5.2/signature-data.mjs';
-import {renderProjectEditor} from '../1.5.27/project-editor.mjs';
+import {renderProjectEditor} from './project-editor.mjs';
 import {createWorkspaceData} from './workspace-data.mjs';
 import {renderCatalogSettings} from '../1.5.46/catalog-settings.mjs';
-import {createServiceWriteGuard} from './service-write-guard.mjs';
 import {renderProjectHome} from '../1.5.43/project-home.mjs';
 import {renderProjectServices} from '../1.5.35/project-services.mjs';
 import {renderProjectGallery} from '../1.5.8/project-gallery.mjs';
@@ -143,7 +142,7 @@ async function finishAuthContinuity(next){
   if(!same){onPortalAuthState({...next,revalidated:false,revalidating:false,contextReset:true});return;}
   state={...next};delete state.revalidating;delete state.revalidated;
   const deferred=authRenderDeferred;authRenderDeferred=false;authChecking=false;authMask?.hide(true);
-  settleAuthContinuity(true);if(deferred)render();
+  if(deferred)render();settleAuthContinuity(true);
   if(access==='scoped'&&teamV2Portal?.getState().status==='idle')void teamV2Portal.load();
   if(accountView==='teams'&&teamV2Controller?.getState().status==='idle')void teamV2Controller.load();
  }catch{
@@ -1409,31 +1408,6 @@ let processEditProject=false,processFocusProjectId=null;
 let workspaceApi,serviceView={},projectTaskView={},catalogSelectedId=null,catalogFirmKey=null,catalogMode='browse',catalogSelections=new Map(),catalogReturn='company',authResumeContext=null;
 const catalogDrafts=new Map(),workspaceRequests=new Map();
 const workspaceInfo=()=>sourceData?.workspace||{clients:[],contacts:[],templates:[],instances:[],notes:[]};
-
-let serviceBusyOwner=null,servicePending=null;
-const serviceGuard=createServiceWriteGuard({
- storage:{getItem:key=>outerRoot.ownerDocument.defaultView.sessionStorage.getItem(key),setItem:(key,value)=>outerRoot.ownerDocument.defaultView.sessionStorage.setItem(key,value),removeItem:key=>outerRoot.ownerDocument.defaultView.sessionStorage.removeItem(key)},
- getContext:()=>({owner:state.user?.id,epoch,allowed:!disposed&&canManageCompany(),busy:authChecking||busy||profileSaving}),
- write:async(p,signal,live)=>{const ticket=epoch;if(!await waitForAuthContinuity(ticket,p.owner)||!live())throw Error('No se confirmó la sesión antes del envío.');const result=await client.auth.getUser();if(result?.error||result?.data?.user?.id!==p.owner||!live())throw Error('No se confirmó la cuenta antes del envío.');return workspaceApi.setService(p.id,p.projectId,{id:p.templateId,revision:p.templateRevision},{state:p.state,start_on:p.startOn},p.expectedRevision,{signal});},
- refresh:({gate})=>reload(epoch,gate),
- getSnapshot:()=>({services:sourceData?.services||[],instances:workspaceInfo().instances,stages:sourceData?.stages||[],tasks:sourceData?.tasks||[]}),
- onBusy:(value,token)=>{if(value){serviceBusyOwner=token;busy=true;}else if(serviceBusyOwner===token){serviceBusyOwner=null;busy=false;}},
- onChange:()=>{
-  const next=serviceGuard.getState();
-  if(servicePending&&!next.blocked){
-   workspaceRequests.delete('service:'+servicePending.projectId+':'+servicePending.templateId);
-   if(next.message==='Servicio confirmado.'){
-    const view=serviceView[servicePending.projectId]||{};
-    if(servicePending.expectedRevision===0){view.addOpen=false;view.draft={};}
-    if(view.edits)delete view.edits[servicePending.id];
-    serviceView[servicePending.projectId]=view;
-   }
-  }
-  servicePending=next.pending;
-  if(!disposed&&state.status==='ready'&&data&&canManageCompany())render();
- }
-});
-
 const stableValue=value=>Array.isArray(value)?value.map(stableValue):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,stableValue(value[key])])):value;
 const equalValue=(a,b)=>JSON.stringify(stableValue(a))===JSON.stringify(stableValue(b));
 function requestId(key,input){const prior=workspaceRequests.get(key);if(prior&&!equalValue(prior.input,input))throw Error('Hay una operación pendiente de confirmar. Actualiza y revisa el registro antes de crear otro.');if(prior)return prior.id;const id=crypto.randomUUID();workspaceRequests.set(key,{id,input:structuredClone(input)});return id;}
@@ -1455,15 +1429,23 @@ function clearClientRegistration(){
 }
 function registrationCurrent(flow){return Boolean(flow)&&!disposed&&clientRegistrationFlow===flow&&state.status==='ready'&&state.user?.id===flow.owner&&canManageCompany();}
 function registeredClient(flow){return workspaceInfo().clients.find(row=>row.id===flow.clientId&&row.active!==false&&row.status!=='archived')||null;}
+function registeredContact(flow){return flow.contactId?workspaceInfo().contacts.find(row=>row.id===flow.contactId&&row.client_id===flow.clientId&&row.active!==false&&row.status!=='archived')||null:null;}
+function registrationContactReady(flow){return !flow.contactId||Boolean(registeredContact(flow));}
+function contactMatches(row,input,clientId){return Boolean(row)&&row.client_id===clientId&&row.active!==false&&row.status!=='archived'&&row.display_name===input.display_name&&(row.email||'')===input.email&&(row.phone||'')===input.phone&&(row.role_label||'')===input.role_label;}
 function clientMatches(row,input){return Boolean(row)&&row.display_name===input.display_name&&row.kind===input.kind&&row.email===input.email&&row.phone===input.phone&&(row.address||'')===input.address;}
 function registrationProject(flow){return flow.selectedProject&&sourceData.projects.find(row=>row.id===flow.selectedProject.id&&row.status==='active');}
-function registrationAssignmentMatches(project,assignment,clientId){return Boolean(project)&&project.client_id===clientId&&project.contact_id===null&&project.title===assignment.input.title&&project.development_route===assignment.input.development_route&&project.disposition===assignment.input.disposition&&Number.isSafeInteger(project.revision)&&project.revision>assignment.project.revision;}
+function registrationAssignmentMatches(project,assignment,clientId){return Boolean(project)&&project.client_id===clientId&&project.contact_id===assignment.input.contact_id&&project.title===assignment.input.title&&project.development_route===assignment.input.development_route&&project.disposition===assignment.input.disposition&&Number.isSafeInteger(project.revision)&&project.revision>assignment.project.revision;}
 function reconcileClientRegistration(flow){
  if(!registrationCurrent(flow))return;
  if(flow.request){
   const row=workspaceInfo().clients.find(row=>row.id===flow.request.id);
   if(clientMatches(row,flow.request.input)){flow.clientId=row.id;flow.request=null;flow.phase='saved';flow.uncertain=false;flow.message='Cliente guardado.';}
   else if(row){flow.uncertain=true;flow.message='La referencia del cliente tiene datos distintos. Actualiza y revisa antes de continuar.';}
+ }
+ if(flow.contactRequest){
+  const row=workspaceInfo().contacts.find(contact=>contact.id===flow.contactRequest.id);
+  if(contactMatches(row,flow.contactRequest.input,flow.contactRequest.clientId)){flow.contactId=row.id;flow.contactRequest=null;flow.contactDraft={mode:'select',contactClientId:flow.clientId};flow.uncertain=false;flow.message='Contacto guardado y vinculado al cliente.';}
+  else if(row){flow.uncertain=true;flow.message='La referencia del contacto tiene datos distintos. Actualiza y revisa antes de continuar.';}
  }
  if(flow.assignment){
   const row=sourceData.projects.find(project=>project.id===flow.assignment.project.id&&project.status==='active');
@@ -1475,13 +1457,13 @@ function openClientRegistration({originKey=null,initialDraft=null}={}){
  if(authChecking||clientPreview||busy||profileSaving||projectCreatePending||!canManageCompany()||globalSection==='overview')return;
  if(!clientRegistrationFlow||clientRegistrationFlow.owner!==state.user.id){
   const draft=initialDraft||drafts.get(originKey+':picker')?.client||{};
-  clientRegistrationFlow={owner:state.user.id,origin:{company:companyKey,contextRevision:companyContextRevision,projectContextId,projectId,serviceId,adminSection,globalSection,adminHomeView,projectCreateOpen,processEditProject,createSelection,createFlow,pendingCompanyKey,pendingProjectSection},originKey,originProjectId:projectContextId,phase:'form',draft:structuredClone(draft),clientId:null,request:null,assignment:null,selectedProject:null,uncertain:false,message:''};
+  clientRegistrationFlow={owner:state.user.id,origin:{company:companyKey,contextRevision:companyContextRevision,projectContextId,projectId,serviceId,adminSection,globalSection,adminHomeView,projectCreateOpen,processEditProject,createSelection,createFlow,pendingCompanyKey,pendingProjectSection},originKey,originProjectId:projectContextId,phase:'form',draft:structuredClone(draft),clientId:null,contactId:null,contactDraft:{},request:null,contactRequest:null,assignment:null,selectedProject:null,uncertain:false,message:''};
  }
  shell?.closeCreate(false);shell?.closeAccount(false);accountView=null;closeWorkspace();workspaceOpen=false;closeSignatureWizard();signatureInitialDraft=null;
  projectCreateOpen=false;createSelection='client-register';createFlow='client';pendingCreateTarget=null;globalSection='projects';message='';render();focusHeading();
 }
 function returnFromClientRegistration(flow,{cancel=false}={}){
- if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.uncertain||flow.request||flow.assignment)return;
+ if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.uncertain||flow.request||flow.contactRequest||flow.assignment||flow.contactDraft?.mode==='new_contact')return;
  const origin=flow.origin,originProjectId=flow.originProjectId;
  clearClientRegistration();pendingCompanyKey=null;pendingProjectSection=null;projectCreateOpen=false;processEditProject=false;
  if(cancel&&origin.company===companyKey&&origin.contextRevision===companyContextRevision){
@@ -1497,10 +1479,13 @@ async function registrationWrite(flow,operation){
  const current=()=>clientRegistrationWriteOwner===write&&write.ticket===epoch&&registrationCurrent(flow);
  let acknowledged=false;
  try{
-  await operation();acknowledged=true;if(!current())return;
-  if(await reload(write.ticket)!==true||!current())return;
+  await operation();acknowledged=true;
+  if(clientRegistrationFlow===flow){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='Guardado recibido. Confirmando los datos…';}
+  if(!current())return;
+  const loaded=await reload(write.ticket);if(!current())return;
+  if(loaded!==true){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='El servidor recibió la operación, pero falta confirmar el resultado. Actualiza la consulta antes de continuar.';return;}
   reconcileClientRegistration(flow);
-  if(flow.request||flow.assignment){flow.uncertain=true;flow.message='El guardado fue recibido, pero falta confirmar sus datos. Actualiza la consulta antes de continuar.';}
+  if(flow.request||flow.contactRequest||flow.assignment){flow.uncertain=true;flow.message='El guardado fue recibido, pero falta confirmar sus datos. Actualiza la consulta antes de continuar.';}
  }catch(error){
   if(!current())return;
   if(error.denied){settingsAccessDenied();return;}
@@ -1508,6 +1493,7 @@ async function registrationWrite(flow,operation){
   // still need UUID/CAS reconciliation, so retain its frozen request if unsure.
   if(error.confirmedRejection&&!acknowledged&&!flow.uncertain){
    if(flow.request)flow.request=null;
+   if(flow.contactRequest)flow.contactRequest=null;
    if(flow.assignment){flow.assignment=null;flow.selectedProject=null;}
    flow.message=error.message||'Revisa los datos antes de guardar.';
   }else{flow.uncertain=true;flow.message='No se pudo confirmar el resultado. Los datos se conservaron para actualizar o reintentar el mismo guardado.';}
@@ -1518,16 +1504,29 @@ async function registrationWrite(flow,operation){
 async function saveRegisteredClient(input){
  const flow=clientRegistrationFlow;if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.phase!=='form'||flow.uncertain||flow.request)return;
  const values={display_name:String(input.display_name||'').trim(),kind:input.kind,email:String(input.email||'').trim(),phone:String(input.phone||'').trim(),address:String(input.address||'').trim()};
- flow.draft={...values};flow.request={id:crypto.randomUUID(),input:Object.freeze({...values})};
+ flow.draft={...flow.draft,...values};flow.request={id:crypto.randomUUID(),input:Object.freeze({...values})};
  const request=flow.request;await registrationWrite(flow,()=>workspaceApi.createClient(request.id,request.input));
+}
+async function saveRegisteredContact(flow,input){
+ if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.phase!=='saved'||flow.uncertain||flow.request||flow.contactRequest||!registeredClient(flow))return;
+ const values={display_name:String(input.display_name||'').trim(),email:String(input.email||'').trim(),phone:String(input.phone||'').trim(),role_label:String(input.role_label||'').trim()};
+ flow.contactRequest={id:crypto.randomUUID(),clientId:flow.clientId,input:Object.freeze({...values})};
+ const request=flow.contactRequest;await registrationWrite(flow,()=>workspaceApi.createContact(request.id,request.clientId,request.input));
+}
+function selectRegisteredContact(flow,id){
+ if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.phase!=='saved'||flow.uncertain||flow.contactRequest)return;
+ if(id!==null&&!workspaceInfo().contacts.some(row=>row.id===id&&row.client_id===flow.clientId&&row.active!==false&&row.status!=='archived'))return;
+ flow.contactId=id;flow.message='';render();
 }
 async function refreshClientRegistration(flow){
  if(authChecking||busy||profileSaving||!registrationCurrent(flow))return;
- const write={flow,owner:flow.owner,ticket:epoch};clientRegistrationWriteOwner=write;busy=true;flow.message='Actualizando la consulta…';render();
+ const write={flow,owner:flow.owner,ticket:epoch};clientRegistrationWriteOwner=write;busy=true;flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment)||flow.uncertain;flow.message='Actualizando la consulta…';render();
  try{
-  if(await reload(write.ticket)!==true||clientRegistrationWriteOwner!==write||write.ticket!==epoch||!registrationCurrent(flow))return;
+  const loaded=await reload(write.ticket);
+  if(clientRegistrationWriteOwner!==write||write.ticket!==epoch||!registrationCurrent(flow))return;
+  if(loaded!==true){flow.uncertain=Boolean(flow.request||flow.contactRequest||flow.assignment);flow.message='No se pudo actualizar la consulta. Los datos del guardado pendiente se conservaron.';return;}
   reconcileClientRegistration(flow);
-  if(flow.request||flow.assignment){flow.uncertain=true;flow.message='El guardado sigue sin confirmarse. Puedes reintentar explícitamente la misma operación.';}
+  if(flow.request||flow.contactRequest||flow.assignment){flow.uncertain=true;flow.message='El guardado sigue sin confirmarse. Puedes reintentar explícitamente la misma operación.';}
   else if(flow.phase!=='assigned')flow.message='Consulta actualizada.';
  }finally{if(clientRegistrationWriteOwner===write){clientRegistrationWriteOwner=null;busy=false;if(registrationCurrent(flow)&&data){render();focusHeading();}}}
 }
@@ -1543,8 +1542,11 @@ async function assignRegisteredClient(flow,id){
  if(!project||project.revision!==captured.revision||project.client_id!==captured.client_id||!(project.client_id===null||project.client_id===flow.clientId)){
   flow.selectedProject=null;flow.message='El proyecto cambió. Actualiza y vuelve a elegirlo antes de asignar al cliente.';render();return;
  }
- if(project.client_id===flow.clientId){flow.assignedProjectId=project.id;flow.phase='assigned';render();return;}
- flow.assignment={project:captured,input:Object.freeze({title:captured.title,development_route:captured.development_route||null,disposition:captured.disposition||'undecided',client_id:flow.clientId,contact_id:null})};
+ if(!registrationContactReady(flow)){flow.message='El contacto seleccionado ya no está disponible. Actualiza y revisa el cliente antes de asignarlo.';render();return;}
+ const contactId=flow.contactId??(project.client_id===flow.clientId?project.contact_id:null);
+ if(project.client_id===flow.clientId&&project.contact_id===contactId){flow.assignedProjectId=project.id;flow.phase='assigned';render();return;}
+ if(project.client_id===flow.clientId&&project.contact_id!==null){flow.message='Este proyecto ya tiene un contacto asignado. Revísalo en el proyecto antes de sustituirlo.';render();return;}
+ flow.assignment={project:captured,input:Object.freeze({title:captured.title,development_route:captured.development_route||null,disposition:captured.disposition||'undecided',client_id:flow.clientId,contact_id:contactId})};
  const assignment=flow.assignment;
  await registrationWrite(flow,()=>api.updateProject(assignment.project,assignment.input));
 }
@@ -1553,14 +1555,16 @@ async function retryClientRegistration(flow){
  // Retain the original UUID/payload or captured project revision. No automatic
  // retry and no rebasing of an unconfirmed assignment to a newer project.
  if(flow.request){const request=flow.request;return registrationWrite(flow,()=>workspaceApi.createClient(request.id,request.input));}
+ if(flow.contactRequest){const request=flow.contactRequest;return registrationWrite(flow,()=>workspaceApi.createContact(request.id,request.clientId,request.input));}
  if(flow.assignment){const assignment=flow.assignment;return registrationWrite(flow,()=>api.updateProject(assignment.project,assignment.input));}
  return refreshClientRegistration(flow);
 }
 function createProjectForRegisteredClient(flow){
  if(authChecking||busy||profileSaving||!registrationCurrent(flow)||flow.uncertain||!registeredClient(flow))return;
- const id=flow.clientId;clearClientRegistration();pendingCompanyKey=null;pendingProjectSection=null;beginCreate('project');
+ if(!registrationContactReady(flow)){flow.message='El contacto seleccionado ya no está disponible. Actualiza antes de crear el proyecto.';render();return;}
+ const id=flow.clientId,contactId=flow.contactId;clearClientRegistration();pendingCompanyKey=null;pendingProjectSection=null;beginCreate('project');
  if(!projectCreateOpen)return;
- const base=drafts.get('project:new')||{};drafts.set('project:new',{...base,values:{...base.values,client_id:id,contact_id:null},step:'project',open:true});drafts.set('project:new:picker',{query:'',mode:'select'});render();focusHeading();
+ const base=drafts.get('project:new')||{};drafts.set('project:new',{...base,values:{...base.values,client_id:id,contact_id:contactId},step:'project',open:true});drafts.set('project:new:picker',{query:'',mode:'select'});render();focusHeading();
 }
 function renderClientRegistrationView(){
  const flow=clientRegistrationFlow;
@@ -1568,10 +1572,12 @@ function renderClientRegistrationView(){
  reconcileClientRegistration(flow);
  if(flow.phase==='assigned'&&!busy){const id=flow.assignedProjectId;clearClientRegistration();pendingCompanyKey=null;pendingProjectSection=null;openAdminProject(id);return;}
  const phase=flow.phase==='assigned'?'projects':flow.phase;
- root.replaceChildren(renderClientRegistration({document:root.ownerDocument,phase,client:registeredClient(flow),projects:sourceData.projects,draft:flow.draft,selectedProjectId:flow.selectedProject?.id||null,busy:authChecking||busy||profileSaving,uncertain:flow.uncertain,message:flow.message,originProjectId:flow.originProjectId,
+ root.replaceChildren(renderClientRegistration({document:root.ownerDocument,phase,client:registeredClient(flow),contacts:workspaceInfo().contacts,contactId:flow.contactId,contactDraft:flow.contactDraft,projects:sourceData.projects,draft:flow.draft,selectedProjectId:flow.selectedProject?.id||null,busy:authChecking||busy||profileSaving,uncertain:flow.uncertain,message:flow.message,originProjectId:flow.originProjectId,
   onDraft:value=>{if(registrationCurrent(flow)&&!busy&&!profileSaving&&!flow.uncertain)flow.draft=structuredClone(value);},
+  onContactDraft:value=>{if(registrationCurrent(flow)&&!busy&&!profileSaving&&!flow.uncertain){const changedMode=flow.contactDraft?.mode!==value.mode;flow.contactDraft=structuredClone(value);if(changedMode)render();}},
+  onContactChange:id=>selectRegisteredContact(flow,id),onCreateContact:input=>saveRegisteredContact(flow,input),
   onSave:input=>saveRegisteredClient(input),onCancel:()=>returnFromClientRegistration(flow,{cancel:true}),
-  onNow:()=>{if(!busy&&!profileSaving&&registrationCurrent(flow)&&!flow.uncertain&&registeredClient(flow)){flow.phase='projects';flow.selectedProject=null;flow.message='';render();focusHeading();}},
+  onNow:()=>{if(!authChecking&&!busy&&!profileSaving&&registrationCurrent(flow)&&!flow.uncertain&&!flow.contactRequest&&flow.contactDraft?.mode!=='new_contact'&&registeredClient(flow)&&registrationContactReady(flow)){flow.phase='projects';flow.selectedProject=null;flow.message='';render();focusHeading();}},
   onLater:()=>returnFromClientRegistration(flow),onProjectSelect:id=>selectRegistrationProject(flow,id),onAssign:id=>assignRegisteredClient(flow,id),onCreateProject:()=>createProjectForRegisteredClient(flow),onRefresh:()=>refreshClientRegistration(flow),onRetry:()=>retryClientRegistration(flow)
  }));
 }
@@ -1644,14 +1650,12 @@ function serviceConfirmed(dto){
  return true;
 }
 function renderServices(project){
- serviceGuard.restore();const serviceState=serviceGuard.getState();servicePending=serviceState.pending;
  const info=workspaceInfo(),view=serviceView[project.id]||{};
- root.replaceChildren(renderProjectServices({document:root.ownerDocument,project,templates:info.templates,instances:info.instances,services:sourceData.services,stages:sourceData.stages,tasks:sourceData.tasks,view,busy:authChecking||busy||profileSaving||serviceState.blocked,message:serviceState.message||message,
+ root.replaceChildren(renderProjectServices({document:root.ownerDocument,project,templates:info.templates,instances:info.instances,services:sourceData.services,stages:sourceData.stages,tasks:sourceData.tasks,view,busy:authChecking||busy||profileSaving,message,
  onViewChange:value=>{if(!busy)serviceView[project.id]=value;},onEditProject:()=>editProject(project),onCatalog:id=>openCatalog(id,'project'),onTasks:id=>{projectTaskView[project.id]={...(projectTaskView[project.id]||{}),service:id};adminGo('processes',id);},
- onAdd:(template,input)=>{if(busy||serviceGuard.getState().blocked)return;const key='service:'+project.id+':'+template.id;let id;try{id=requestId(key,{template_id:template.id,...input});}catch(error){message=error.message;render();return;}serviceGuard.start({id,projectId:project.id,template,selection:input,expectedRevision:0});},
- onUpdate:(service,template,input)=>{if(busy||serviceGuard.getState().blocked)return;serviceGuard.start({id:service.id,projectId:project.id,template,selection:input,expectedRevision:service.revision});}
+ onAdd:(template,input)=>{if(busy)return;const key='service:'+project.id+':'+template.id;let id;try{id=requestId(key,{template_id:template.id,...input});}catch(error){message=error.message;render();return;}void writeWorkspace(()=>workspaceApi.setService(id,project.id,template,input,0),serviceConfirmed,()=>{serviceView[project.id]={...(serviceView[project.id]||{}),addOpen:false,draft:{}};workspaceRequests.delete(key);},key);},
+ onUpdate:(service,template,input)=>{if(busy)return;void writeWorkspace(()=>workspaceApi.setService(service.id,project.id,template,input,service.revision),serviceConfirmed,()=>{delete serviceView[project.id]?.edits?.[service.id];});}
  }));
- if(serviceState.blocked){const query=button('Consultar resultado',()=>{void serviceGuard.query();},true);query.disabled=authChecking||busy||profileSaving||!serviceState.pending;root.append(el('section',{class:'card'},notice(serviceState.message||'Hay un servicio pendiente de confirmar.'),query));}
 }
 function renderTasks(project){
  const current=projectTaskView[project.id]||{};if(pendingCreateTarget?.startsWith('stage:')){current.addOpen=true;current.newTask={...current.newTask,stage_id:pendingCreateTarget.split(':')[1]};pendingCreateTarget=null;projectTaskView[project.id]=current;}
@@ -1691,9 +1695,9 @@ function renderAuth(){
  f.elements.email.required=true;f.elements.email.autocomplete='username';f.elements.password.required=true;f.elements.password.autocomplete='current-password';
  f.onsubmit=e=>{e.preventDefault();const email=f.elements.email.value,password=f.elements.password.value;f.elements.password.value='';void auth.signIn(email,password);};card.append(f);
 }
-async function reload(ticket=epoch,gate=()=>true){
- const requestedOwner=state.user?.id;if(!gate()||!await waitForAuthContinuity(ticket,requestedOwner)||!gate())return false;
- const isCurrent=readLifecycle.begin(()=>gate()&&ticket===epoch&&state.status==='ready'),userId=state.user?.id,priorAccess=access;
+async function reload(ticket=epoch){
+ const requestedOwner=state.user?.id;if(!await waitForAuthContinuity(ticket,requestedOwner))return false;
+ const isCurrent=readLifecycle.begin(()=>ticket===epoch&&state.status==='ready'),userId=state.user?.id,priorAccess=access;
  try{
   const freshAccess=await teamV2Api.self(userId,isCurrent);if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;
   if(['scoped','no_access'].includes(freshAccess.kind)){
@@ -1994,7 +1998,6 @@ function render(){
  auth=createAuth(client,onPortalAuthState=next=>{
  if(next.status==='ready'&&next.revalidating===true&&next.sessionChanged!==true&&state.status==='ready'&&state.user?.id===next.user?.id){beginAuthContinuity();return;}
  if(next.status==='ready'&&next.revalidated===true&&next.sessionChanged!==true&&state.status==='ready'&&state.user?.id===next.user?.id){void finishAuthContinuity(next);return;}
- serviceGuard.interrupt();serviceBusyOwner=null;servicePending=null;
  invitationWeek?.reset();selfSecurity?.reset();disposeScopedSecurityShell();teamV2Controller?.reset();teamSecurity?.reset();teamV2Portal?.reset();selfAccessSnapshot=null;scopedTeamHost=null;
  const contextReset=next.sessionChanged===true||next.contextReset===true||next.status==='needs_mfa'||Boolean(state.user?.id&&next.user?.id&&state.user.id!==next.user.id);
  stopAuthContinuity(false);
@@ -2002,7 +2005,7 @@ function render(){
   signatureInitialDraft=null;projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;galleryView={query:'',company:'all',page:1};clearClientRegistration();resetAccountSettings();amDailyController?.reset(true);lkSection='home';lkView={projectId:null,bindChoices:{}};amSection='summary';amView={projectId:null};drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;processFocusProjectId=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';++companyContextRevision;draftOwnerId=null;projectCreatePending=null;adminTaskView={firm:'all',due:'all'};workspaceInitialFilters={};
  }
  closeClientPortalWindows();
- if(clientRegistrationWriteOwner){clientRegistrationWriteOwner=null;busy=false;if(clientRegistrationFlow&&(clientRegistrationFlow.request||clientRegistrationFlow.assignment))clientRegistrationFlow.uncertain=true;}
+ if(clientRegistrationWriteOwner){clientRegistrationWriteOwner=null;busy=false;if(clientRegistrationFlow&&(clientRegistrationFlow.request||clientRegistrationFlow.contactRequest||clientRegistrationFlow.assignment))clientRegistrationFlow.uncertain=true;}
  clearAccountPhoto();
  if(!contextReset&&next.status==='loading'&&state.status==='ready'&&state.user?.id)authResumeContext={owner:state.user.id,projectContextId,pendingCompanyKey,pendingProjectSection,projectId,serviceId,adminSection,globalSection,adminHomeView,projectCreateOpen,projectCreatePending,workspaceOpen,accountView,createSelection,createFlow,documentsView:{...documentsView},clientView:{...clientView},taskFilter,processEditProject,createTaskProjectId,pendingCreateTarget,signatureView:{...signatureView},signatureDraft:signatureEditor?.getDraftState()||signatureInitialDraft};
  signatureView={projectId:null,documentId:null};processEditProject=false;clearSettingsPanel();++profileReadGeneration;profileState={status:'idle'};closeWorkspace();disposeShell(!contextReset&&(next.status==='loading'||next.status==='ready'));adminContextConfirmed=false;staffContextConfirmed=false;sourceData=null;globalSection='projects';documentsView={};createSelection=null;createTaskProjectId=null;pendingCreateTarget=null;adminHomeView='home';projectCreateOpen=false;createFlow=null;requestTaskId=null;
@@ -2023,5 +2026,5 @@ function render(){
  });
  let disposed=false;
  const ready=auth.start();
- return Object.freeze({ready,dispose(){if(disposed)return;serviceGuard.interrupt();stopAuthContinuity(false);authMask?.dispose();invitationWeek?.dispose();selfSecurity?.dispose();disposeScopedSecurityShell();teamV2Controller?.dispose();teamSecurity?.dispose();teamV2Portal?.dispose();selfAccessSnapshot=null;mercuryNrSetup?.dispose();mercuryVaStatus?.dispose();teamReissueController?.dispose();amDailyController?.dispose();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();signatureView={projectId:null,documentId:null};signatureInitialDraft=null;resetAccountSettings();amSection='summary';amView={projectId:null};closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;clearOverviewRead();sourceData=null;adminContextConfirmed=false;draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
+ return Object.freeze({ready,dispose(){if(disposed)return;stopAuthContinuity(false);authMask?.dispose();invitationWeek?.dispose();selfSecurity?.dispose();disposeScopedSecurityShell();teamV2Controller?.dispose();teamSecurity?.dispose();teamV2Portal?.dispose();selfAccessSnapshot=null;mercuryNrSetup?.dispose();mercuryVaStatus?.dispose();teamReissueController?.dispose();amDailyController?.dispose();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();signatureView={projectId:null,documentId:null};signatureInitialDraft=null;resetAccountSettings();amSection='summary';amView={projectId:null};closeWorkspace();disposeShell();root=outerRoot;disposed=true;++epoch;access=null;state={status:'disposed'};auth.dispose();clearClientState();drafts.clear();processDrafts.clear();catalogDrafts.clear();catalogSelections.clear();workspaceRequests.clear();serviceView={};projectTaskView={};authResumeContext=null;recentDocuments.clear();companyDrafts.clear();companyKey='portfolio';projectContextId=null;pendingCompanyKey=null;pendingProjectSection=null;staffContextConfirmed=false;clearOverviewRead();sourceData=null;adminContextConfirmed=false;draftOwnerId=null;data=null;projectId=null;serviceId=null;root.replaceChildren();}});
 }

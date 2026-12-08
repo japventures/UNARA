@@ -1,7 +1,0 @@
-{
-  "version": "1.5.49",
-  "base": "e031ad91ceb4ac47d5ca293bb6163a77688e9a96",
-  "scope": "Bound service-save waits and preserve uncertain attempts for explicit read-only confirmation.",
-  "limitation": "Does not resolve database materialization failures. No database changes. PR83/84 remain separate and unmerged.",
-  "verification": "Source and syntax review only; ordinary authenticated functional verification remains required before publication."
-}
