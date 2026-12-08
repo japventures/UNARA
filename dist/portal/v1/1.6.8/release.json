@@ -1,0 +1,9 @@
+{
+  "version": "1.6.8",
+  "baseline": "1.6.6",
+  "scope": "Personal Settings access and account menu organization",
+  "migrations_required": [],
+  "photo_backend_correction": "separate reviewed migration pending explicit authorization",
+  "existing_roles_unchanged": true,
+  "external_integrations_added": false
+}
