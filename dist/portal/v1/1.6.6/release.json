@@ -1,0 +1,8 @@
+{
+  "version": "1.6.6",
+  "baseline": "1.6.5",
+  "scope": "Independent project tasks, scoped execution and consolidated progress",
+  "data_changes": "Additive isolated operational tasks; no existing task or role updates",
+  "migrations_required": ["operational_tasks_scoped_v1"],
+  "migration_installed": true
+}
