@@ -1,0 +1,13 @@
+{
+  "version": "1.6.1",
+  "baseline_version": "1.6.0",
+  "baseline_commit": "2888695a73bcf3e65bb51b99316a7f0e68572a68",
+  "scope": [
+    "Compact Home with date in menu2",
+    "Project search and company filter in header; creation through plus",
+    "Three primary Create tiles: project,client,task",
+    "Folder-style Clients/Contacts and compact searchable directory"
+  ],
+  "data_changes": false,
+  "migrations_required": false
+}
