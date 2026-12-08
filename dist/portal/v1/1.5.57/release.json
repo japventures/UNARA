@@ -1,0 +1,6 @@
+{
+  "version": "1.5.57",
+  "base": "ef99db1789104d1fce99b7eb3a73971a9b4d4a64",
+  "scope": "Task phase labels reflect the saved status; optional catalog tasks initialize as pending.",
+  "validation": "Static syntax/import checks and SQL grammar; guarded production metadata and targeted dependency correction readback. Expanded private regression suites were not executed."
+}

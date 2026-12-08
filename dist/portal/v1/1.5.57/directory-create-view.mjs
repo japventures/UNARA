@@ -1,0 +1,20 @@
+import {renderClientPhone} from '../1.5.47/phone-input.mjs';
+import {contactRoleChoices} from '../1.5.47/contact-fields.mjs';
+import {canonicalProfileDraft,normalizeCanonicalProfile} from './directory-input.mjs';
+export function renderDirectoryCreate({document,prefix,model,view,capabilities,locked,onDraft,onSave,onCancel}={}){
+ const creating=view.creating,isClient=creating.kind==='client',client=creating.clientId?model.clients.find(row=>row.profile.id===creating.clientId)?.profile:null;
+ const initial={display_name:'',email:'',phone:'',kind:'individual',address:''},working={...canonicalProfileDraft(creating.kind,initial),...(view.createDraft||{})};
+ const enabled=!locked&&(isClient?capabilities.can_create_clients===true:capabilities.can_create_people===true)&&(!creating.clientId||client&&client.revision===creating.expectedClientRevision);
+ const el=(tag,props={},...children)=>{const node=document.createElement(tag);for(const[key,value]of Object.entries(props)){if(key==='text')node.textContent=String(value??'');else if(key==='class')node.className=value;else if(key in node)node[key]=value;else node.setAttribute(key,String(value));}for(const child of children.flat())if(child!=null)node.append(child.nodeType?child:document.createTextNode(String(child)));return node;};
+ const form=el('form',{class:'ucd-card ucd-form'});form.noValidate=true;const fields=el('div',{class:'ucd-fields'}),feedback=el('p',{class:'ucd-message',role:'alert',hidden:true});let submitted=false;
+ const remember=()=>{feedback.hidden=true;onDraft?.({...working});};
+ const field=(key,caption,{type='text',required=true,max=240,choices}={})=>{const id=prefix+'-create-'+key,node=choices?el('select',{id,disabled:!enabled,required},choices.map(([value,caption])=>el('option',{value,text:caption}))):el('input',{id,type,disabled:!enabled,required,maxLength:max});node.value=working[key]||'';node.setAttribute('aria-required',required?'true':'false');for(const event of ['input','change'])node.addEventListener(event,()=>{if(!enabled)return;working[key]=node.value;remember();});return el('label',{htmlFor:id},el('span',{text:caption}),node);};
+ form.append(el('h2',{text:isClient?'Nuevo cliente':'Nuevo contacto'}),el('p',{class:'ucd-muted',text:isClient?'Registra a la persona o entidad contratante.':client?'Nuevo contacto vinculado a '+client.display_name+'.':'Registra una persona. Podrás vincularla después a uno o varios clientes.'}),el('p',{class:'ucd-muted',text:'Este registro CRM no crea una cuenta de acceso ni envía invitaciones.'}));
+ if(isClient)fields.append(field('kind','Client type',{choices:[['individual','Individual'],['business','Business entity']]}));
+ fields.append(field('display_name',isClient?'Full name / Entity name *':'Full name *'),field('email','Email *',{type:'email',max:254}),renderClientPhone({document,prefix:prefix+'-new-phone',target:working,required:true,disabled:!enabled,onDraft:remember}));
+ if(isClient)fields.append(field('address','Address · optional',{required:false,max:500}));else if(client)fields.append(field('role_label','Role / relationship · optional',{required:false,choices:contactRoleChoices()}));
+ const cancel=el('button',{type:'button',class:'ucd-secondary',text:'Cancelar',disabled:locked||typeof onCancel!=='function'});cancel.addEventListener('click',()=>{if(!cancel.disabled)onCancel();});
+ const save=el('button',{type:'submit',class:'ucd-primary',text:isClient?'Guardar cliente':'Guardar contacto',disabled:!enabled||typeof onSave!=='function'});
+ form.addEventListener('submit',async event=>{event.preventDefault();if(save.disabled||submitted)return;try{normalizeCanonicalProfile(creating.kind,working,initial);submitted=true;save.disabled=true;await onSave?.({kind:creating.kind,values:{...working},clientId:creating.clientId,expectedClientRevision:creating.expectedClientRevision});}catch(error){feedback.textContent=error.message||'Completa los datos obligatorios.';feedback.hidden=false;submitted=false;if(form.isConnected)save.disabled=!enabled;}});
+ form.append(fields,feedback,el('div',{class:'ucd-actions'},cancel,save));return form;
+}
