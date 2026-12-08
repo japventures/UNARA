@@ -82,11 +82,14 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
  let announcer=Array.from(root.children).find(node=>node.hasAttribute('data-client-announcer'));
  if(announcer){for(const child of Array.from(root.childNodes))if(child!==announcer)child.remove();root.insertBefore(page,announcer);}
  else{announcer=el('div',{'data-client-announcer':'',class:'ucp-sr-only',role:'status','aria-live':'polite','aria-atomic':'true'});root.replaceChildren(page,announcer);}
+ const previousDownloadStates=announcer.__unaraClientDownloadStates||{};
  const entries=Object.entries(downloadState).filter(([,state])=>['opening','ready','error'].includes(state?.status));
- const announced=entries.find(([id])=>id===restoreDocumentId)||entries.find(([,state])=>state.status==='opening')||entries.at(-1);
- const announcedRecord=announced?(data.documents||[]).find(record=>record.id===announced[0]):null;
- const announcement=announcedRecord?(announcedRecord.title||announcedRecord.file_name)+': '+({opening:'Preparando documento.',ready:'Documento preparado para descargar.',error:'No se pudo descargar. Inténtalo de nuevo.'}[announced[1].status]):'';
- if(announcer.textContent!==announcement)announcer.textContent=announcement;
+ const nextDownloadStates=Object.fromEntries(entries.map(([id,state])=>[id,state.status]));
+ const changed=entries.filter(([id,state])=>previousDownloadStates[id]!==state.status);
+ announcer.__unaraClientDownloadStates=nextDownloadStates;
+ const announcements=changed.map(([id,state])=>({record:(data.documents||[]).find(record=>record.id===id),state:state.status})).filter(item=>item.record);
+ if(announcements.length){announcer.__unaraClientAnnouncedIds=announcements.map(item=>item.record.id);announcer.textContent=announcements.map(({record,state})=>(record.title||record.file_name)+': '+({opening:'Preparando documento.',ready:'Documento preparado para descargar.',error:'No se pudo descargar. Inténtalo de nuevo.'}[state])).join(' ');}
+ else if((announcer.__unaraClientAnnouncedIds||[]).some(id=>!Object.hasOwn(nextDownloadStates,id)||!(data.documents||[]).some(record=>record.id===id))){announcer.textContent='';announcer.__unaraClientAnnouncedIds=[];}
  const restoreDocumentFocus=()=>{if(!restoreDocumentId)return;const row=Array.from(page.querySelectorAll('[data-document-id]')).find(node=>node.getAttribute('data-document-id')===restoreDocumentId);if(!row)return;const control=row.querySelector('button:not(:disabled)');if(control)control.focus({preventScroll:true});else{row.tabIndex=-1;row.focus({preventScroll:true});}};
  const topActions=el('div',{class:'ucp-top-actions'});
  if(showSessionActions){topActions.append(button('Actualizar',onRefresh,'quiet','refresh'));if(typeof onOpenWorkspace==='function')topActions.append(button('Todas las tareas',onOpenWorkspace,'quiet'));topActions.append(button('Cerrar sesión',onSignOut,'quiet'));}
