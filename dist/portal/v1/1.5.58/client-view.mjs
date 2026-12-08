@@ -71,8 +71,23 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
  const detailGo=(section,extra={})=>go({projectId:selected.id,serviceId:service.id,firmKey:service.firm_key,section,returnTo:view.returnTo,...extra});
  const section=service?(['stages','documents','timeline','signatures'].includes(view.section)?view.section:'stages'):selected?(['overview','actions','services','stages','timeline','documents'].includes(view.section)?view.section:'overview'):(['overview','projects','services','company','actions','billing','files','timeline'].includes(view.section)?view.section:'overview');
  const source=selected||overview;
- const page=el('div',{class:'ucp','data-client-design':'1.5.58'});
- root.replaceChildren(page);
+ const viewKey=JSON.stringify([selected?.id||null,service?.id||null,section]);
+ const previousPage=root.querySelector('.ucp'),focused=doc.activeElement;
+ const sameView=previousPage?.getAttribute('data-client-view-key')===viewKey;
+ const previousDocument=sameView&&root.contains(focused)?focused?.closest?.('[data-document-id]'):null;
+ const restoreDocumentId=previousDocument?.getAttribute('data-document-id')||null;
+ const previousSearch=sameView?previousPage.querySelector('input[type="search"]'):null;
+ const restoreSearchFocus=Boolean(previousSearch&&previousSearch===focused),searchQuery=previousSearch?.value||'';
+ const page=el('div',{class:'ucp','data-client-design':'1.5.58','data-client-view-key':viewKey});
+ let announcer=Array.from(root.children).find(node=>node.hasAttribute('data-client-announcer'));
+ if(announcer){for(const child of Array.from(root.childNodes))if(child!==announcer)child.remove();root.insertBefore(page,announcer);}
+ else{announcer=el('div',{'data-client-announcer':'',class:'ucp-sr-only',role:'status','aria-live':'polite','aria-atomic':'true'});root.replaceChildren(page,announcer);}
+ const entries=Object.entries(downloadState).filter(([,state])=>['opening','ready','error'].includes(state?.status));
+ const announced=entries.find(([id])=>id===restoreDocumentId)||entries.find(([,state])=>state.status==='opening')||entries.at(-1);
+ const announcedRecord=announced?(data.documents||[]).find(record=>record.id===announced[0]):null;
+ const announcement=announcedRecord?(announcedRecord.title||announcedRecord.file_name)+': '+({opening:'Preparando documento.',ready:'Documento preparado para descargar.',error:'No se pudo descargar. Inténtalo de nuevo.'}[announced[1].status]):'';
+ if(announcer.textContent!==announcement)announcer.textContent=announcement;
+ const restoreDocumentFocus=()=>{if(!restoreDocumentId)return;const row=Array.from(page.querySelectorAll('[data-document-id]')).find(node=>node.getAttribute('data-document-id')===restoreDocumentId);if(!row)return;const control=row.querySelector('button:not(:disabled)');if(control)control.focus({preventScroll:true});else{row.tabIndex=-1;row.focus({preventScroll:true});}};
  const topActions=el('div',{class:'ucp-top-actions'});
  if(showSessionActions){topActions.append(button('Actualizar',onRefresh,'quiet','refresh'));if(typeof onOpenWorkspace==='function')topActions.append(button('Todas las tareas',onOpenWorkspace,'quiet'));topActions.append(button('Cerrar sesión',onSignOut,'quiet'));}
  const context=el('div',{class:'ucp-context'},el('span',{class:'ucp-context-mark'},icon('layers')),el('span',{text:'TU ESPACIO UNARA'}));
@@ -111,7 +126,7 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
   const list=documentsPanel(docs);content.append(list);
   if(service&&selected.documents.some(d=>d.service_id==null))content.append(button('Documentos generales del proyecto',()=>go({projectId:selected.id,section:'documents'}),'text'));
   // The filter is purely local to the approved document list; it never requests additional data.
-  if(docs.length){const input=el('input',{type:'search',placeholder:'Buscar un documento','aria-label':'Buscar documentos compartidos'});const count=el('p',{class:'ucp-search-count',role:'status',text:docs.length+' documentos'});const rows=Array.from(list.querySelectorAll('.ucp-document'));input.addEventListener('input',()=>{const needle=input.value.trim().toLocaleLowerCase('es');let visible=0;rows.forEach((row,index)=>{const r=docs[index];row.hidden=!(String(r.title||'')+' '+String(r.file_name||'')).toLocaleLowerCase('es').includes(needle);if(!row.hidden)visible++;});count.textContent=visible===0?'No hay documentos que coincidan con la búsqueda.':visible+' documentos';});list.insertBefore(el('div',{class:'ucp-document-search'},icon('search'),input,count),list.children[1]||null);}return;
+  if(docs.length){const input=el('input',{type:'search',placeholder:'Buscar un documento','aria-label':'Buscar documentos compartidos'});const count=el('p',{class:'ucp-search-count',role:'status',text:docs.length+' documentos'});const rows=Array.from(list.querySelectorAll('.ucp-document'));const filterDocuments=()=>{const needle=input.value.trim().toLocaleLowerCase('es');let visible=0;rows.forEach((row,index)=>{const r=docs[index];row.hidden=!(String(r.title||'')+' '+String(r.file_name||'')).toLocaleLowerCase('es').includes(needle);if(!row.hidden)visible++;});count.textContent=visible===0?'No hay documentos que coincidan con la búsqueda.':visible+' documentos';};input.addEventListener('input',filterDocuments);input.value=searchQuery;filterDocuments();list.insertBefore(el('div',{class:'ucp-document-search'},icon('search'),input,count),list.children[1]||null);if(restoreSearchFocus)input.focus({preventScroll:true});}restoreDocumentFocus();return;
  }
  if(section==='actions'){content.append(actionsPanel(source.clientTasks));return;}
  if(section==='timeline'){
@@ -135,4 +150,5 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
  content.append(el('section',{class:'ucp-service-section'},panelHeading('Tus servicios','Los equipos y procesos que forman parte de tu proyecto.',source.services.length?button('Ver todos',()=>go({...scope,section:'services',serviceFilter:'all'}),'text'):null),serviceCards(source.services.slice(0,4))));
  content.append(documentsPanel(selected?selected.documents:overview.projects.flatMap(p=>p.documents),{recent:true,title:'Documentos recientes'}));
  page.append(el('footer',{class:'ucp-footer'},icon('shield'),el('span',{text:'Tu espacio muestra únicamente la información que UNARA ha compartido contigo.'})));
+ restoreDocumentFocus();
 }
