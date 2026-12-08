@@ -1,0 +1,7 @@
+{
+  "version": "1.5.56",
+  "base": "2998a53645c4027478f4f644b8a1026625f7dbc9",
+  "scope": "Canonical Clients and Contacts, explicit duplicate merge, durable project/CRM receipt recovery, scoped canonical display and optional-task dependency read compatibility.",
+  "preserved": "Original CRM IDs, project relationships, account roles and provider connections. No real record merge performed as part of release.",
+  "validation": "Local Node/JSDOM component and integration checks; local PostgreSQL tests of authored Merge routines with explicit authorization and legacy contract doubles. Production table preservation and ACL metadata verified. A real authenticated user merge has not been executed."
+}
