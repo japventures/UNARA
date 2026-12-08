@@ -1,0 +1,16 @@
+/* Phase 56 CRM additions; reuse the existing ucd palette and workspace scope. */
+.unara-client-directory :is(button,input,select,textarea):focus-visible{outline:3px solid #32696c;outline-offset:2px}
+.unara-client-directory textarea{display:block;box-sizing:border-box;width:100%;min-height:110px;margin-top:7px;padding:10px 12px;border:1px solid var(--ucd-border,#d3dad6);border-radius:6px;background:#fff;color:#142e36;font:inherit;resize:vertical}
+.unara-client-directory .ucd-table :is(th,td){overflow-wrap:anywhere}
+.unara-client-directory .ucd-table td small{display:block;margin-top:4px}
+.unara-client-directory details.ucd-card>summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.unara-client-directory details.ucd-card[open]>summary{margin-bottom:12px}
+.unara-crm-merge fieldset.ucd-card{min-width:0}
+.unara-crm-merge fieldset.ucd-card>label{display:flex;align-items:flex-start;gap:9px;margin:10px 0;overflow-wrap:anywhere}
+.unara-crm-merge section.ucd-card>label{display:grid;gap:5px;margin:12px 0}
+.unara-crm-merge section.ucd-card>label>select{width:100%;min-width:0}
+.unara-crm-merge label.ucd-card{display:flex;align-items:flex-start;gap:10px}
+.unara-crm-merge :is(input[type=checkbox],input[type=radio]){flex:0 0 auto;width:18px;height:18px;min-height:18px;margin:2px 0;padding:0;accent-color:#214e52}
+.unara-crm-merge .ucd-table{min-width:700px}
+.unara-scoped-client{overflow-wrap:anywhere}
+@media(max-width:680px){.unara-crm-merge :is(input[type=checkbox],input[type=radio]){width:22px;height:22px;min-height:22px}.unara-crm-merge .ucd-table :is(th,td){padding:10px}}
