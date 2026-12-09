@@ -1,6 +1,6 @@
 // Private phase-56 transport. Ordinary authenticated RPCs only; never change Auth identities.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const KNOWN_REJECTIONS=new Set(['42501','22023','23503','23505','23514','40P01','P0001','PT409','PGRST202']);
+const KNOWN_REJECTIONS=new Set(['42501','22023','23503','23505','23514','40P01','P0001','PT409','PT422','PGRST202']);
 export class MergeTransportError extends Error{
  constructor(code,message,{attempted=false,confirmed=false}={}){super(message);this.name='MergeTransportError';this.code=code;this.notAttempted=!attempted;this.confirmedRejection=confirmed;this.uncertain=attempted&&!confirmed;this.denied=code==='42501';}
 }
@@ -16,7 +16,7 @@ export function createCompanyLifecycleData(client,{waitForAuthorization}={}){
   try{
    await own();if(typeof waitForAuthorization==='function'&&await Promise.race([waitForAuthorization(ownerId,current),deadline])!==true)throw error('stale','La sesión se está actualizando. Vuelve a consultar.');guard();
    if(mutating)attempted=true;const request=client.rpc(name,args),response=await Promise.race([typeof request?.abortSignal==='function'?request.abortSignal(abort.signal):request,deadline]);guard();
-   if(response?.error){const code=String(response.error.code||'rpc'),confirmed=KNOWN_REJECTIONS.has(code);throw error(code,code==='40001'?'La confirmación quedó pendiente. Conserva la referencia y consulta su estado.':code==='PT409'?'Las fichas o el plan cambiaron. Vuelve a consultar el impacto.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba el acceso.':code==='PGRST202'?'Esta función de CRM todavía no está instalada.':'El servidor rechazó o no pudo confirmar la operación. Consulta su estado.',confirmed);}
+   if(response?.error){const code=String(response.error.code||'rpc'),confirmed=KNOWN_REJECTIONS.has(code);throw error(code,code==='40001'?'La confirmación quedó pendiente. Conserva la referencia y consulta su estado.':code==='PT422'?'No se puede archivar mientras existan tareas pendientes, en curso o bloqueadas.':code==='PT409'?'Las fichas o el plan cambiaron. Vuelve a consultar el impacto.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba el acceso.':code==='PGRST202'?'Esta función de CRM todavía no está instalada.':'El servidor rechazó o no pudo confirmar la operación. Consulta su estado.',confirmed);}
    await own();guard();return response.data;
   }catch(cause){if(cause instanceof MergeTransportError)throw cause;throw error('transport','No se pudo completar la comunicación. Consulta el estado antes de continuar.');}
   finally{clearTimeout(timer);}

@@ -105,9 +105,9 @@ export function createCanonicalDirectoryController({client,storage,getContext,on
   if(patch.linking===true&&available()&&selected()&&!archived(view.folder==='contacts'?'person':'client',selected().profile.id)&&capabilities?.can_link_grouped===true){next.linking=true;next.linkDraft={selectedId:null,role_label:''};}view=next;message='';notify();
  }
  function editProfile(selection,draft){
-  if(!available()||editing()||capabilities?.can_edit_profiles!==true)return;const row=selected()?.profile,kind=view.folder==='contacts'?'person':'client';
+  if(!available()||editing()||capabilities?.can_edit_profiles!==true)return;const kind=view.folder==='contacts'?'person':'client',row=selection?.kind===kind?canonicalSelection(model,kind,selection.id)?.profile:null;
   if(!row||archived(kind,row.id)||selection.kind!==kind||selection.id!==row.id||selection.expectedRevision!==row.revision||!rev(row.revision))return;
-  view={...view,editing:freeze({...selection}),draft:structuredClone(draft)};message='';notify();
+  view={...view,selectedId:row.id,editing:freeze({...selection}),draft:structuredClone(draft)};message='';notify();
  }
  function editRelationship(selection){
   if(!available()||editing()||capabilities?.can_edit_relationships!==true)return;const link=selected()?.links.find(row=>row.key===selection.linkKey),source=link?.source_contacts.find(row=>row.id===selection.id);
@@ -163,9 +163,9 @@ export function createCanonicalDirectoryController({client,storage,getContext,on
   return submit(intent);
  }
  function beginArchive(input){
-  if(!available()||editing()||input?.kind!==(view.folder==='contacts'?'person':'client'))return;const row=selected()?.profile,state=archiveStateFor(archiveSnapshot,input.kind,input.id);
+  if(!available()||editing()||input?.kind!==(view.folder==='contacts'?'person':'client'))return;const row=canonicalSelection(model,input.kind,input.id)?.profile,state=archiveStateFor(archiveSnapshot,input.kind,input.id);
   if(!row||row.id!==input.id||!state||row.revision!==state.canonical_revision||state.archive_revision>=2147483646)return;
-  view={...view,archiveConfirm:{kind:input.kind,id:row.id,expectedCanonicalRevision:row.revision,expectedArchiveRevision:state.archive_revision,archived:!state.archived}};message='';notify();
+  view={...view,selectedId:row.id,archiveConfirm:{kind:input.kind,id:row.id,expectedCanonicalRevision:row.revision,expectedArchiveRevision:state.archive_revision,archived:!state.archived}};message='';notify();
  }
  async function archiveSave(input){
   const selection=view.archiveConfirm;if(!available()||!selection||input?.confirmed!==true)return false;

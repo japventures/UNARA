@@ -1,6 +1,6 @@
 import {validateDirectoryRead} from './merge-dto.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const MAX=2147483646,DEFINITE=new Set(['42501','22023','23503','23505','23514','40P01','P0001','PT409','PGRST202']);
+const MAX=2147483646,DEFINITE=new Set(['42501','22023','23503','23505','23514','40P01','P0001','PT409','PT422','PGRST202']);
 const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);
 const exact=(v,keys)=>plain(v)&&Reflect.ownKeys(v).length===keys.length&&keys.every(k=>{const d=Object.getOwnPropertyDescriptor(v,k);return Boolean(d&&d.enumerable&&Object.hasOwn(d,'value'));});
 const id=v=>typeof v==='string'&&v.length===36&&UUID.test(v);
@@ -60,7 +60,7 @@ export function createArchiveData(client,{waitForAuthorization}={}){
   const own=async()=>{guard();const response=await Promise.race([client.auth.getUser(),deadline]);guard();if(response?.error||response?.data?.user?.id!==owner||response.data.user.is_anonymous!==false)throw failure('42501','No se pudo confirmar tu sesión del directorio.',{attempted});};
   try{await own();if(typeof waitForAuthorization==='function'&&await Promise.race([waitForAuthorization(owner,current),deadline])!==true)throw failure('stale','La sesión se está actualizando. Vuelve a consultar.');guard();
    if(mutating)attempted=true;const request=client.rpc(name,args),response=await Promise.race([typeof request?.abortSignal==='function'?request.abortSignal(abort.signal):request,deadline]);guard();
-   if(response?.error){const code=String(response.error.code||'rpc');throw failure(code,code==='PT409'?'La ficha o su estado de archivo cambió. Actualiza antes de guardar.':code==='PGRST202'?'La función Archivar/Restaurar todavía no está disponible.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba tu acceso.':'No se pudo confirmar la operación de archivo. Consulta su resultado.',{attempted,confirmed:DEFINITE.has(code)});}
+   if(response?.error){const code=String(response.error.code||'rpc');throw failure(code,code==='PT422'?'No se puede archivar mientras existan tareas pendientes, en curso o bloqueadas.':code==='PT409'?'La ficha o su estado de archivo cambió. Actualiza antes de guardar.':code==='PGRST202'?'La función Archivar/Restaurar todavía no está disponible.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba tu acceso.':'No se pudo confirmar la operación de archivo. Consulta su resultado.',{attempted,confirmed:DEFINITE.has(code)});}
    await own();guard();return response.data;
   }catch(error){if(error?.name==='ArchiveTransportError')throw error;throw failure('transport','No se pudo completar la comunicación. Consulta el resultado antes de continuar.',{attempted});}
   finally{closed=true;clearTimeout(timer);abort.abort();}

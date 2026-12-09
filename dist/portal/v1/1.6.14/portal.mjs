@@ -1919,7 +1919,7 @@ async function reload(ticket=epoch,gate=()=>true){
   if(kind==='staff'){globalSection=projectContextId?'overview':'projects';projectId=null;serviceId=null;adminHomeView='projects';}
   if(kind==='admin'){
    canonicalReloading=true;
-   try{const directory=await clientDirectory.loadDirectory();if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;if(directory)canonicalProject.adoptDirectory(directory);else canonicalProject.reset();}
+   try{const directoryRead=clientDirectory.loadDirectory();if(globalSection==='clients')render();const directory=await directoryRead;if(!isCurrent()||!await waitForAuthContinuity(ticket,userId)||!isCurrent())return false;if(directory)canonicalProject.adoptDirectory(directory);else canonicalProject.reset();}
    finally{canonicalReloading=false;}
   }else{canonicalProject?.reset();clientDirectory?.reset();projectBindingDrafts.clear();}
   if(!isCurrent())return false;
