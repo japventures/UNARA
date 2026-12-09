@@ -1,0 +1,7 @@
+{
+  "version": "1.6.15",
+  "baseline": "1.6.14",
+  "scope": "Separate company operations and catalog navigation",
+  "migrations_required": [],
+  "existing_roles_unchanged": true
+}
