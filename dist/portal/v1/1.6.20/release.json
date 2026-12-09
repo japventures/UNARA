@@ -1,0 +1,6 @@
+{
+  "version": "1.6.20",
+  "baseline": "1.6.19",
+  "scope": "Visible catalog edit action and editor focus",
+  "migrations_required": []
+}
