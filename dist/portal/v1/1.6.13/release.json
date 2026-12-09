@@ -1,0 +1,9 @@
+{
+  "version": "1.6.13",
+  "baseline": "1.6.12",
+  "scope": "Task status tracking and independent-task workflow for company Admin and Collaborator",
+  "migrations_required": [],
+  "existing_roles_unchanged": true,
+  "external_integrations_added": false,
+  "synthetic_test_identity_included": false
+}
