@@ -1,0 +1,6 @@
+{
+  "version": "1.6.16",
+  "baseline": "1.6.15",
+  "scope": "Search within authorized project folders",
+  "migrations_required": []
+}
