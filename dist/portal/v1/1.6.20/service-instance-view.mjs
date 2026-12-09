@@ -1,0 +1,17 @@
+const LABELS={undecided:'Por definir',contracted:'Contratado',active:'Activo'};
+/** Presentation for one already-authorized service instance, never a catalog editor. */
+export function renderServiceInstanceView({document,firmLabel='',projectTitle='',service=null,draft=null,busy=false,canEdit=false,message='',stale=false,onDraft,onSave,onDiscard,onRefresh,onBack,onTasks,isCurrent=()=>true}={}){
+ const el=(tag,props={},...children)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const child of children.flat())if(child!=null)n.append(child.nodeType?child:document.createTextNode(String(child)));return n;};
+ const root=el('section',{class:'service-instance-workspace','aria-label':'Configuración del servicio','aria-busy':String(busy)}),live=()=>root.isConnected&&isCurrent()===true;
+ const button=(label,fn,primary=false)=>{const b=el('button',{type:'button',class:primary?'si-primary':'si-secondary',text:label,disabled:busy||typeof fn!=='function'});b.onclick=()=>{if(live()&&!b.disabled)fn();};return b;};
+ root.append(el('header',{class:'si-heading'},el('div',{},el('p',{class:'si-kicker',text:firmLabel}),el('h1',{text:'Configuración del servicio'}),el('p',{text:projectTitle})),el('div',{class:'si-actions'},button('Actualizar',onRefresh),button('Volver al proyecto',onBack))));
+ if(message)root.append(el('p',{class:'si-notice',role:stale?'alert':'status',text:message}));
+ if(!service||!draft){root.append(el('p',{class:'si-notice',role:'status',text:busy?'Consultando el servicio…':'No se pudo confirmar este servicio en el proyecto seleccionado.'}));return root;}
+ const local={...draft},lock=busy||!canEdit||stale,form=el('form',{class:'si-card'}),field=(label,control,hint)=>el('label',{class:'si-field'},el('span',{text:label}),control,hint?el('small',{text:hint}):null);
+ const status=el('select',{name:'service_instance_state',disabled:lock,'aria-label':'Estado de '+service.title,'data-focus-key':'service:'+service.id+':state'},Object.entries(LABELS).map(([value,text])=>el('option',{value,text})));status.value=local.state;
+ const start=el('input',{type:'date',name:'service_instance_start',value:local.start_on||'',disabled:lock||service.materialized===true,'aria-label':'Fecha de inicio del servicio','data-focus-key':'service:'+service.id+':start'});
+ const remember=()=>{if(live()&&!lock){local.state=status.value;local.start_on=start.value;onDraft?.({...local});}};status.onchange=remember;start.onchange=remember;
+ form.append(el('h2',{text:service.title}),el('p',{class:'si-muted',text:service.stage_count+' etapas · '+service.task_count+' tareas'}),el('div',{class:'si-grid'},field('Estado',status),field('Fecha de inicio',start,service.materialized?'Las fechas de las tareas se ajustan desde Tareas.':null)),el('p',{class:'si-muted',text:'Los cambios se aplican a este servicio del proyecto. La plantilla del catálogo se administra por separado.'}));
+ const save=el('button',{type:'submit',class:'si-primary',text:'Guardar servicio',disabled:lock||typeof onSave!=='function'});form.onsubmit=event=>{event.preventDefault();if(live()&&!save.disabled){remember();onSave?.({...local});}};
+ form.append(el('footer',{class:'si-actions'},button('Ver tareas',onTasks),stale?button('Descartar borrador y usar versión actual',onDiscard):null,save));root.append(form);return root;
+}
