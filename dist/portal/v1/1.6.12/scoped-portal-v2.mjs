@@ -127,7 +127,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  companyAdmin=createCompanyAdminController({...companyOptions,getContext:()=>companyContext('catalog')});
  companyServices=createCompanyServicesController({...companyOptions,getContext:()=>companyContext('services'),onTasks:()=>{if(instanceContext?.serviceId)openServiceTasks(instanceContext.serviceId);}});
  companyOperations=createCompanyOperationsController({...companyOptions,getContext:()=>companyContext('operations')});
- companyRecords=createCompanyRecordsController({...companyOptions,getContext:()=>companyContext('records')});
+ companyRecords=createCompanyRecordsController({...companyOptions,getContext:()=>companyContext('records'),onResumeFirm:firm=>openCompanyAdmin(firm,'crm')});
  // Independent tasks have their own reader, canonical controller and journal.
  // Their actor/epoch and company proof never broaden the legacy capability set.
  operationalWorkspace=createOperationalWorkspace({client,storage,
@@ -279,7 +279,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(!adminFirms().length)return;if(firmKey){if(!adminFirms().includes(firmKey))return;openCompanyAdmin(firmKey,kind==='client'?'crm':'operations',kind);return;}pendingCreateKind=kind;section='create_company';notify();
  }
  function showProjects(){
-  if(!current()||navigationBusy())return;closeOperational();leaveInstance();projectId=null;firmKey=null;requestedFirm=null;section='projects';notify();void load();
+  if(!current()||navigationBusy())return;closeOperational();leaveInstance();projectId=null;firmKey=null;requestedFirm=null;section='projects';notify();
  }
  function showHome(tab=homeTab){
   if(!current()||navigationBusy())return;closeOperational();leaveInstance();homeTab=HOME_TABS.some(([key])=>key===tab)?tab:'overview';projectId=null;firmKey=null;requestedFirm=null;section='home';notify();

@@ -1,8 +1,12 @@
 {
   "version": "1.6.12",
   "baseline": "1.6.11",
-  "scope": "Refresh project gallery after service changes and improve notes on narrow screens",
-  "migrations_required": [],
+  "scope": "Company Admin CRM merge archive restore with scoped authorization and recovery",
+  "migrations_required": [
+    "unara_v1612_contact_archive_open_work",
+    "unara_v1612_company_crm_lifecycle",
+    "unara_v1612_crm_lifecycle_rollout"
+  ],
   "baseline_migrations": "Three reviewed 1.6.9 migrations already installed",
   "existing_roles_unchanged": true,
   "external_integrations_added": false,
