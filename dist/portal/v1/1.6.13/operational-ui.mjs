@@ -195,7 +195,7 @@ export function renderOperationalTasks({document:doc,firmKey,projectId=null,read
  const titleInput=el('input',{type:'text',name:'operational_title',value:local.title,maxLength:500,required:true,disabled:locked||!manage,autocomplete:'off',placeholder:'¿Qué hay que hacer?'});
  const starts=el('input',{type:'date',name:'operational_starts_on',value:text(local.starts_on),min:'0001-01-01',max:'9999-12-31',disabled:locked||!manage});
  const due=el('input',{type:'date',name:'operational_due_on',value:text(local.due_on),min:'0001-01-01',max:'9999-12-31',disabled:locked||!manage});
- const statusInput=el('select',{name:'operational_task_status',disabled:true},Object.entries(OPERATIONAL_STATUSES).map(([value,label])=>el('option',{value,text:label})));statusInput.value=local.status;
+ const statusInput=el('span',{class:'uot-state','data-status':local.status,text:OPERATIONAL_STATUSES[local.status]});
  const assignee=el('select',{name:'operational_assignment',disabled:locked||!manage,'aria-label':'Responsable de la tarea'});
  let statusSave=null,statusChoice=source?.status||'pending';
  const metadataDirty=()=>mode==='edit'&&(local.title.trim()!==source.title||(local.starts_on||null)!==source.starts_on||(local.due_on||null)!==source.due_on||assignmentKey(local.assignment)!==assignmentKey(source.assignment));
@@ -226,7 +226,7 @@ export function renderOperationalTasks({document:doc,firmKey,projectId=null,read
  function update(){
   const errors=validation(),blocked=locked||!manage||stale||typeof onSave!=='function'||errors.length>0;
   save.disabled=blocked;save.setAttribute('aria-disabled',String(blocked));
-  if(statusSave){const disabled=locked||!changeStatus||stale||metadataDirty()||statusChoice===source.status;statusSave.disabled=disabled;statusSave.setAttribute('aria-disabled',String(disabled));}
+  if(statusSave){const disabled=locked||!changeStatus||typeof onStatus!=='function'||stale||metadataDirty()||statusChoice===source.status;statusSave.disabled=disabled;statusSave.setAttribute('aria-disabled',String(disabled));}
   for(const node of [project,titleInput,starts,due,statusInput,assignee])node.removeAttribute('aria-invalid');
   const bindings={project,title:titleInput,starts,due,status:statusInput,assignee};
   for(const[key]of errors)bindings[key]?.setAttribute('aria-invalid','true');
@@ -237,7 +237,6 @@ export function renderOperationalTasks({document:doc,firmKey,projectId=null,read
  titleInput.addEventListener('input',()=>{if(titleInput.disabled)return;local.title=titleInput.value;remember();});
  starts.addEventListener('input',()=>{if(starts.disabled)return;local.starts_on=starts.value||null;remember();});
  due.addEventListener('input',()=>{if(due.disabled)return;local.due_on=due.value||null;remember();});
- statusInput.addEventListener('change',()=>{if(statusInput.disabled)return;local.status=statusInput.value;remember();});
  assignee.addEventListener('change',()=>{if(assignee.disabled)return;const choice=choicesFor(local.project_id).find(row=>row.key===assignee.value);if(!choice)return;local.assignment=copyAssignment(choice.assignment);remember();});
  renderAssignees();
  form.append(field('Proyecto *',project),field('Nombre de la tarea *',titleInput),el('div',{class:'uot-form-grid'},field('Inicio',starts,'Opcional'),field('Vencimiento',due,'Opcional'),field('Responsable',assignee),field('Estado actual',statusInput,mode==='create'?'Las tareas nuevas comienzan Por iniciar.':'Cambia el estado con el control de seguimiento de abajo.')),feedback,el('footer',{class:'uot-form-actions'},button('Volver a las tareas',onBack,{disabled:busy,iconName:'back'}),save));
