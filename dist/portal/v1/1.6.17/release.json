@@ -1,0 +1,6 @@
+{
+  "version": "1.6.17",
+  "baseline": "1.6.16",
+  "scope": "Project and service filters in Home Gantt",
+  "migrations_required": []
+}
