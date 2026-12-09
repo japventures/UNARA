@@ -113,7 +113,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  function resetCompanySurfaces(){companyAdmin?.reset();companyOperations?.reset();companyRecords?.reset();companyServices?.reset();}
  function administrativePending(except=null){
   if(!entry?.owner)return false;
-  try{if(typeof storage?.getItem!=='function')return true;return Object.entries(journalPrefixes).some(([kind,prefix])=>kind!==except&&storage.getItem(prefix+entry.owner)!==null);}catch{return true;}
+  try{if(typeof storage?.getItem!=='function')return true;return Object.entries(journalPrefixes).some(([kind,prefix])=>kind!==except&&storage.getItem(prefix+entry.owner)!==null)||except!=='records'&&['vision_accounts','legalkey','northreach','amplify','umber','smartketing'].some(firm=>storage.getItem('company-archive:'+entry.owner+':'+firm)!==null||storage.getItem('company-merge:'+firm+':unara-crm-merge-v2:'+entry.owner)!==null);}catch{return true;}
  }
  const activeCompanyController=()=>adminPanel==='services'?companyServices:adminPanel==='catalog'?companyAdmin:adminPanel==='operations'?companyOperations:companyRecords;
  const companySurfaceBusy=()=>section==='company_admin'&&activeCompanyController()?.getState().busy===true;
