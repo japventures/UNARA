@@ -13,11 +13,11 @@ export function renderProjectServices({document,project,templates=[],instances=[
  const local={firm:view.firm||'all',addOpen:typeof onAdd==='function'&&view.addOpen===true,draft:{firm_key:'',template_id:'',state:'',start_on:'',...view.draft},edits:structuredClone(view.edits||{})};
  const remember=()=>onViewChange?.(structuredClone(local));
  const root=el('section',{class:'unara-project-services','aria-label':'Servicios del proyecto'});
- const header=el('header',{class:'ps-header'},el('div',{},el('h2',{text:'Servicios'}),el('p',{text:'Elige una empresa y un servicio del catálogo.',class:'ps-muted'})),el('div',{class:'ps-header-actions'},button('Editar proyecto',onEditProject),button('Configurar catálogo',typeof onCatalog==='function'?()=>onCatalog(null):undefined),button('Agregar servicio',typeof onRequestAdd==='function'?onRequestAdd:typeof onAdd==='function'?()=>{local.addOpen=!local.addOpen;remember();addPanel.hidden=!local.addOpen;company.focus();}:undefined,'ps-primary')));root.append(header);
+ const header=el('header',{class:'ps-header'},el('div',{},el('h2',{text:'Servicios'}),el('p',{text:'Elige una empresa y un servicio del catálogo.',class:'ps-muted'})),el('div',{class:'ps-header-actions'},button('Editar proyecto',onEditProject),button('Configurar catálogo',typeof onCatalog==='function'?()=>onCatalog(null):undefined),button('Agregar servicio',typeof onRequestAdd==='function'?onRequestAdd:typeof onAdd==='function'?toggleAddPanel:undefined,'ps-primary')));root.append(header);
  if(message)root.append(el('p',{role:'status',class:'ps-message',text:message}));
  const folders=el('nav',{'aria-label':'Filtrar servicios por empresa',class:'ps-folders'}),list=el('div',{class:'ps-list'});
  const own=services.filter(s=>s.project_id===project.id&&s.firm_key!=='casa_norte'),ownInstances=new Map(instances.map(x=>[x.service_id,x]));
- for(const[key,label]of [['all','Todos'],...Object.entries(VISIBLE_FIRMS)]){const allowed=key==='all'||Object.hasOwn(availableFirms,key),n=button(label,allowed?()=>{local.firm=key;remember();renderList();for(const b of folders.children)b.setAttribute('aria-pressed',String(b===n));}:undefined,'ps-folder');if(!allowed)n.title=label+' · Sin acceso';n.setAttribute('aria-pressed',String(local.firm===key));n.setAttribute('aria-label',label);n.title=label;const mark=createCompanyFolderMark(document,key);if(mark){n.replaceChildren(mark);if(key!=='umber')n.append(el('span',{text:label}));}folders.append(n);}
+ for(const[key,label]of [['all','Todos'],...Object.entries(VISIBLE_FIRMS)]){const allowed=key==='all'||Object.hasOwn(availableFirms,key),n=button(label,allowed?()=>{local.firm=key;remember();renderList();for(const b of folders.children)b.setAttribute('aria-pressed',String(b===n));}:undefined,'ps-folder');n.title=allowed?label:label+' · Sin acceso';n.setAttribute('aria-pressed',String(local.firm===key));n.setAttribute('aria-label',n.title);const mark=createCompanyFolderMark(document,key);if(mark){n.replaceChildren(mark);if(key!=='umber')n.append(el('span',{text:label}));}folders.append(n);}
  const addPanel=el('section',{class:'ps-add-panel',hidden:!local.addOpen,'aria-label':'Agregar un servicio del catálogo'}),form=el('form',{class:'ps-add-form'});form.noValidate=true;
  const field=(label,node)=>el('label',{class:'ps-field'},el('span',{text:label}),node);
  const company=el('select',{'aria-label':'Empresa del servicio',disabled:busy}),template=el('select',{'aria-label':'Servicio del catálogo',disabled:true});company.append(el('option',{value:'',text:'Selecciona una empresa'}));for(const[key,name]of Object.entries(VISIBLE_FIRMS))company.append(el('option',{value:key,text:SHORT[key]+' · '+name,disabled:!Object.hasOwn(availableFirms,key)}));company.value=local.draft.firm_key;
@@ -25,6 +25,21 @@ export function renderProjectServices({document,project,templates=[],instances=[
  const start=el('input',{type:'date','aria-label':'Fecha de inicio del servicio',value:local.draft.start_on,disabled:busy});
  const preview=el('div',{class:'ps-preview'}),feedback=el('p',{role:'alert',class:'ps-error',hidden:true}),submit=el('button',{type:'submit',class:'ps-primary',text:'Agregar al proyecto',disabled:busy});
  const configure=button('Configurar esta plantilla',typeof onCatalog==='function'?()=>onCatalog(template.value||null):undefined,'ps-text-button');configure.hidden=true;
+ function toggleAddPanel(){
+  local.addOpen=!local.addOpen;
+  if(local.addOpen){
+   const firm=Object.hasOwn(availableFirms,local.firm)?local.firm:'';
+   if(local.draft.firm_key!==firm){
+    local.draft.firm_key=firm;
+    local.draft.template_id='';
+   }
+   company.value=firm;
+   syncTemplateOptions();
+  }
+  addPanel.hidden=!local.addOpen;
+  remember();
+  if(local.addOpen)company.focus();
+ }
  function syncTemplateOptions(){const options=templates.filter(x=>x.active!==false&&x.firm_key===company.value);template.replaceChildren(el('option',{value:'',text:options.length?'Selecciona un servicio':'No hay servicios configurados'}),...options.map(x=>el('option',{value:x.id,text:x.title+(x.published?'':' · Borrador')})));template.value=options.some(x=>x.id===local.draft.template_id)?local.draft.template_id:'';local.draft.template_id=template.value;template.disabled=busy||!options.length;syncPreview();}
  function syncPreview(){const selected=templates.find(x=>x.id===template.value);preview.replaceChildren();configure.hidden=!selected;if(selected){const n=counts(selected);preview.append(el('strong',{text:selected.code+' · '+selected.title}),el('p',{text:n.stages+' etapas · '+n.tasks+' tareas · '+formatServiceDuration(selected.duration_days)}));if(!selected.published)preview.append(el('p',{class:'ps-muted',text:'Esta base está en borrador. Revísala y publícala en Configuración antes de agregarla al proyecto.'}));preview.append(el('p',{class:'ps-muted',text:'Las fechas se calculan sólo cuando están configurados el inicio y los plazos de cada etapa y tarea.'}));}submit.disabled=busy||!selected?.published;feedback.hidden=true;}
  company.addEventListener('change',()=>{if(!Object.hasOwn(availableFirms,company.value))return;local.draft.firm_key=company.value;local.draft.template_id='';syncTemplateOptions();remember();});template.addEventListener('change',()=>{local.draft.template_id=template.value;syncPreview();remember();});state.addEventListener('change',()=>{local.draft.state=state.value;feedback.hidden=true;remember();});start.addEventListener('change',()=>{local.draft.start_on=start.value;remember();});
@@ -34,7 +49,7 @@ export function renderProjectServices({document,project,templates=[],instances=[
   if(!rows.length){list.append(el('div',{class:'ps-empty'},el('h3',{text:'Todavía no hay servicios en esta selección'}),el('p',{text:'Agrega los servicios contratados o déjalos por definir.'})));return;}
   for(const service of rows){const instance=ownInstances.get(service.id),templateSource=instance?.snapshot||templates.find(x=>x.id===service.template_id),stateLabel=instance?.state||(service.active?'active':'inactive'),serviceStages=stages.filter(x=>x.service_id===service.id),serviceRows=serviceTasks({services,stages,tasks},service.id),p=progress(serviceRows);
    const card=el('article',{class:'ps-service-card'},el('div',{class:'ps-service-heading'},el('div',{},el('p',{class:'ps-kicker',text:FIRMS[service.firm_key]}),el('h3',{text:service.title})),el('span',{class:'ps-state ps-state--'+stateLabel,text:STATES[stateLabel]||'Inactivo · alcance sin definir'})),el('p',{class:'ps-muted',text:serviceStages.length+' etapas · '+serviceRows.length+' tareas'+(p.percent===null?'':' · '+p.percent+'% completado')}));
-   const dates=[service.start_on,service.end_on].filter(Boolean).join(' → ');card.append(el('p',{class:'ps-muted',text:dates||'Sin programación de fechas'}));
+   const dates=[service.start_on && 'Inicio '+service.start_on,service.end_on && 'Fin '+service.end_on].filter(Boolean).join(' · ');card.append(el('p',{class:'ps-muted',text:dates||'Sin programación de fechas'}));
    const controls=el('div',{class:'ps-service-actions'},button('Ver tareas',typeof onTasks==='function'?()=>onTasks(service.id):undefined,'ps-text-button'));
    if(typeof onManageService==='function')controls.append(button('✎ Editar servicio',(typeof canManageService!=='function'||canManageService(service)===true)?()=>onManageService(service):undefined,'ps-text-button'));
    else if(instance&&templateSource){const details=el('details',{class:'ps-manage'}),summary=el('summary',{class:'ps-edit-service'},el('span',{'aria-hidden':'true',text:'✎'}),el('span',{text:'Editar servicio'}));details.append(summary);const edit=local.edits[service.id]||{state:stateLabel,start_on:service.start_on||'',revision:service.revision};local.edits[service.id]=edit;

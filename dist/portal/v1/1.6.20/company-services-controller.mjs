@@ -45,9 +45,21 @@ export function createCompanyServicesController({client,storage,getContext,onCha
   const draft=drafts.get(state.selected)||{id:old.id,project_id:old.project_id,template_id:old.template_id,state:old.state,start_on:old.start_on||'',baseline:baseline(old,state.snapshot.projects.find(p=>p.id===old.project_id))};drafts.set(state.selected,draft);
   const form=el('form'),field=(title,control)=>el('label',{},el('span',{text:title}),control),disable=!writable();
   const choice=(name,rows,value,locked=false)=>{const control=el('select',{name,required:true,disabled:disable||locked});control.append(el('option',{value:'',text:'Seleccionar'}));for(const row of rows)control.append(el('option',{value:row.id,text:row.title}));control.value=value;control.addEventListener('change',handler(()=>{draft[name]=control.value;if(name==='project_id')draft.baseline=baseline(null,state.snapshot.projects.find(p=>p.id===draft.project_id));}));return control;};
-  if(state.creating){form.append(field('Project',choice('project_id',state.snapshot.projects.filter(p=>p.can_attach),draft.project_id)),field('Service template',choice('template_id',state.snapshot.templates,draft.template_id)));}else form.append(el('h3',{text:old.title}),el('p',{text:old.stage_count+' etapas · '+old.task_count+' tareas'}));
+  const submit=el('button',{type:'submit',text:'Guardar servicio',disabled:disable});
+  if(state.creating){
+   const projects=state.snapshot.projects.filter(p=>p.can_attach);
+   const templates=state.snapshot.templates;
+   const project=choice('project_id',projects,draft.project_id,!projects.length);
+   const template=choice('template_id',templates,draft.template_id,!templates.length);
+   form.append(field('Proyecto',project),field('Plantilla de servicio',template));
+   if(!templates.length)form.append(el('p',{role:'status',text:'No hay plantillas disponibles para '+FIRMS[captured.firm]+'. Revisa el catálogo de esta empresa y pulsa Actualizar.'}));
+   if(!projects.length)form.append(el('p',{role:'status',text:'No hay proyectos disponibles para agregar este servicio.'}));
+   const updateSubmit=()=>{submit.disabled=disable||!project.value||!template.value;};
+   form.addEventListener('change',handler(updateSubmit));
+   updateSubmit();
+  }else form.append(el('h3',{text:old.title}),el('p',{text:old.stage_count+' etapas · '+old.task_count+' tareas'}));
   const stateInput=el('select',{name:'state',disabled:disable});for(const[value,label]of[['undecided','Not selected'],['contracted','Contracted'],['active','Active']])stateInput.append(el('option',{value,text:label}));stateInput.value=draft.state;stateInput.addEventListener('change',handler(()=>{draft.state=stateInput.value;}));
-  const start=el('input',{type:'date',value:draft.start_on,min:'0001-01-01',max:'9999-12-31',disabled:disable||old?.materialized===true});start.addEventListener('change',handler(()=>{draft.start_on=start.value;}));form.append(field('Status',stateInput),field('Start date',start),el('button',{type:'submit',text:'Guardar servicio',disabled:disable}));form.addEventListener('submit',handler(event=>{event.preventDefault();void save(copy(draft));}));root.append(form);return root;
+  const start=el('input',{type:'date',value:draft.start_on,min:'0001-01-01',max:'9999-12-31',disabled:disable||old?.materialized===true});start.addEventListener('change',handler(()=>{draft.start_on=start.value;}));form.append(field('Status',stateInput),field('Fecha de inicio',start),submit);form.addEventListener('submit',handler(event=>{event.preventDefault();if(!submit.disabled)void save(copy(draft));}));root.append(form);return root;
  }
  return Object.freeze({open(){if(adopt()){instanceTarget=null;void load();}},openInstance,load,render,reset,getState(){const active=adopt()&&current();return{phase:active?state.phase:'idle',projectId:active?instanceTarget?.projectId||null:null,serviceId:active?instanceTarget?.serviceId||null:null,authorized:active&&state.scope!==null,permissionFingerprint:active?state.scope?.permission_fingerprint??null:null,pending:active&&(Boolean(pending)||storageFault),pendingFirm:active?pending?.firm_key??null:null,busy:active&&busy};},dispose(){if(disposed)return;reset();disposed=true;}});
 }

@@ -455,8 +455,9 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(section==='services'){
    const activeFirm=serviceViews.get(projectId)?.firm&&serviceViews.get(projectId).firm!=='all'?serviceViews.get(projectId).firm:firmKey;const managementFirm=activeFirm?(admins.includes(activeFirm)?activeFirm:null):firmsForProject().map(w=>w.firm_key).find(key=>admins.includes(key));
    content.append(renderProjectServices({document,project:selectedProject,...details,allowedFirmKeys:visibleFirms(),view:serviceViews.get(projectId)||{},busy:surfaceBusy,
+    message:!activeFirm&&admins.length?'Selecciona la pestaña de una empresa para agregar un servicio.':'',
     onViewChange:next=>{serviceViews.set(projectId,next);notify();},onTasks:openServiceTasks,
-    onCatalog:managementFirm?()=>openCompanyAdmin(managementFirm,'catalog'):undefined,onRequestAdd:managementFirm?()=>openCompanyAdmin(managementFirm,'services'):undefined,
+    onCatalog:managementFirm?()=>openCompanyAdmin(managementFirm,'catalog'):undefined,onRequestAdd:activeFirm&&admins.includes(activeFirm)?()=>openCompanyAdmin(activeFirm,'services'):undefined,
     canManageService:service=>admins.includes(service.firm_key),onEditProject:managementFirm?()=>openCompanyAdmin(managementFirm,'operations'):undefined,onManageService:openServiceInstance}));return root;
   }
   if(section==='tasks'){
