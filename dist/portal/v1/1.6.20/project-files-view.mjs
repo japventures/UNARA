@@ -240,7 +240,11 @@ export function renderProjectFilesView(initial = {}) {
     header.append(intro, make('p', 'pfv-intro', 'Organiza los archivos por carpeta y decide qué puede ver el cliente.'));
     root.append(header);
     const folderList = folders();
-    if (!folderList.some(folder => folder.key === selected && folder.canRead === true)) selected = folderList.find(folder => folder.canRead === true)?.key || selected;
+    if (!folderList.some(folder => folder.key === selected && folder.canRead === true)) {
+      const nextFolder = folderList.find(folder => folder.canRead === true);
+      if (nextFolder) selected = nextFolder.key;
+      query = '';
+    }
     const visibleFiles = authorizedFiles();
     const grid = make('nav', 'pfv-folders');
     grid.setAttribute('aria-label', 'Carpetas del proyecto');
