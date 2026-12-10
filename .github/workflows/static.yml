@@ -11,20 +11,30 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    outputs:
+      artifact_name: ${{ steps.package_name.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - id: package_name
+        run: echo "name=github-pages-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: ${{ steps.package_name.outputs.name }}
+          path: dist
   deploy:
+    needs: prepare
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-          path: dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact_name: ${{ needs.prepare.outputs.artifact_name }}
