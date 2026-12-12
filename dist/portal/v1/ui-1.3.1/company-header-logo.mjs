@@ -1,11 +1,11 @@
 // Official existing artwork only; presentation never grants company access.
 const BRANDS=Object.freeze({
- vision_accounts:{name:'Vision Accounts',src:'/logos/normalized-vision-accounts.svg'},
- legalkey:{name:'LegalKey',src:'/logos/normalized-legal-key.svg'},
- northreach:{name:'Northreach',src:'/logos/normalized-northreach.svg'},
- amplify:{name:'Amplify',src:'/logos/normalized-amplify.svg'},
+ vision_accounts:{name:'Vision Accounts',src:'/logos/vision-accounts.png'},
+ legalkey:{name:'LegalKey',src:'/logos/legal-key.png'},
+ northreach:{name:'Northreach',src:'/logos/northreach.png'},
+ amplify:{name:'Amplify',src:'/logos/amplify.png'},
  smartketing:{name:'Smartketing',src:new URL('../1.3.2/smartketing.png',import.meta.url).href},
- umber:{name:'UMBER',src:'/logos/normalized-umber.svg'}
+ umber:{name:'UMBER',src:'/logos/umber.png'}
 });
 export function createHeaderCompanyLogo(document,key){
  if(!document?.createElement)throw TypeError('Falta el documento del encabezado.');
