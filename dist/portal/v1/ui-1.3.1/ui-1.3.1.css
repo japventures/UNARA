@@ -72,3 +72,6 @@ body.unara-portal-app .unara-shell-main .unara-shell-topbar{background:var(--ui-
  .unara-shell-main .unara-context-navigation:has([data-context-kind=overview]){display:block}
  .unara-shell-main .unara-context-navigation:has([data-context-kind=overview]) time{display:none}
 }
+
+.unara-rail-footer:has(> .unara-rail-version){gap:0;padding-top:8px}
+.unara-rail-version{display:block;color:#53595d;font-size:.6875rem;font-weight:500;line-height:1.25;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}

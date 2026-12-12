@@ -50,7 +50,10 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  const companySlot=el('fieldset',{class:'unara-company-slot','aria-label':'Empresa y navegación por proyecto'});companySlot.hidden=true;
  const footer=el('div',{class:'unara-rail-footer'}),avatar=el('span',{class:'unara-account-avatar','aria-hidden':'true'}),accountLabel=el('span',{class:'unara-account-label'}),account=button('Abrir menú de cuenta',()=>toggleAccount(),'unara-account');account.append(avatar,accountLabel);account.setAttribute('aria-haspopup','dialog');account.setAttribute('aria-expanded','false');account.setAttribute('aria-controls',id+'-account');
  const railSignout=button('Cerrar sesión',()=>signOut(),'unara-rail-signout');railSignout.setAttribute('title','Cerrar sesión');railSignout.append(icon('signout'));
- footer.append(account,railSignout);rail.append(brand,create,companySlot,nav,footer);
+ const version=doc.querySelector?.('meta[name="unara-design-version"]')?.content?.trim();
+ footer.append(account);
+ if(version)footer.append(el('span',{class:'unara-rail-version',text:'v'+version}));
+ footer.append(railSignout);rail.append(brand,create,companySlot,nav,footer);
  const contextSlot=el('fieldset',{class:'unara-context-slot','aria-label':'Navegación contextual'});contextSlot.hidden=true;
  const title=el('h1',{class:'unara-shell-title',text:'Proyectos'});
  const clientPreviewToggle=button('Vista del cliente',()=>toggleClientPreview(),'unara-client-preview-toggle');clientPreviewToggle.setAttribute('data-client-preview-toggle','');clientPreviewToggle.setAttribute('aria-label','Abrir Vista del cliente en otra pestaña');clientPreviewToggle.hidden=true;
