@@ -1,0 +1,38 @@
+.unara-shell-header > .unara-release-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px clamp(12px, 2.5vw, 32px);
+  background: #eff6f3;
+  color: #153838;
+  border-bottom: 1px solid #ccded8;
+  font: 600 14px/1.4 Inter, Arial, sans-serif;
+}
+.unara-release-notice > span { margin-right: auto; }
+.unara-release-notice > a,
+.unara-release-notice > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  width: auto;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  background: transparent;
+  color: #204f4a;
+}
+.unara-release-notice > a { background: #103b3b; color: #fff; }
+.unara-release-notice > a:hover { background: #235552; }
+.unara-release-notice > button:hover { background: #dfece6; }
+@media (max-width: 680px), (pointer: coarse) {
+  .unara-release-notice > :is(a,button) { min-height: 44px; padding-inline: 8px; }
+}
+@media (max-width: 500px) {
+  .unara-shell-header > .unara-release-notice { gap: 4px 8px; font-size: 13px; }
+  .unara-release-notice > span { flex-basis: 100%; }
+}
