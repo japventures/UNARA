@@ -8,8 +8,8 @@
  display:block;flex:none;min-width:0;max-width:100%;width:100%;height:82%;
  object-fit:contain;object-position:center;transform:none;filter:none
 }
-/* The original Vision artwork has extra transparent space below its baseline. */
-.unara-project-company-brand .unara-company-header-mark[data-company="vision_accounts"]>img{height:122%;transform:translateY(4.6%)}
+/* Balance the two-line Vision wordmark against the taller symbol. */
+.unara-project-company-brand .unara-company-header-mark[data-company="vision_accounts"]>img{height:127%;transform:translateY(-2.5%)}
 .unara-project-company-brand .unara-company-header-mark[data-company="legalkey"]>img{height:76%;filter:brightness(0) opacity(.9)}
 .unara-project-company-brand .unara-company-header-mark[data-company="smartketing"]>img{height:112%}
 .unara-company-header-mark[data-company="smartketing"]{padding:9px 14px}
