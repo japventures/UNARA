@@ -1,4 +1,6 @@
-const STEPS=[['document','Documento'],['signers','Firmantes'],['fields','Colocar firmas'],['review','Revisar']];
+const TYPES=Object.freeze({signature:'Firma completa',initials:'Iniciales',date:'Fecha',text:'Texto'});
+const labelOf=f=>Object.hasOwn(TYPES,f.type)?TYPES[f.type]:'Campo no reconocido';
+const STEPS=[['document','Documento'],['signers','Firmantes'],['fields','Colocar campos'],['review','Revisar']];
 const MAX_BYTES=10*1024*1024,MAX_SIGNERS=10,MAX_FIELDS=100,MAX_PAGES=200;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -13,7 +15,7 @@ const stable=value=>JSON.stringify(value,function(key,v){return v&&typeof v==='o
 const terminalState=value=>!['draft',undefined,null].includes(value);
 let pdfLibraryPromise;
 async function pdfLibrary(){
- if(!pdfLibraryPromise)pdfLibraryPromise=import('../../vendor/pdfjs/pdf.mjs').then(module=>{module.GlobalWorkerOptions.workerSrc=new URL('../../vendor/pdfjs/pdf.worker.mjs',import.meta.url).href;return module;}).catch(error=>{pdfLibraryPromise=null;throw error;});
+ if(!pdfLibraryPromise)pdfLibraryPromise=import('../../vendor/pdfjs/pdf.mjs').then(module=>{module.GlobalWorkerOptions.workerSrc=new URL('./signature-pdf-worker.mjs',import.meta.url).href;return module;}).catch(error=>{pdfLibraryPromise=null;throw error;});
  return pdfLibraryPromise;
 }
 function fileName(value){const name=safeText(value).trim();if(!name||name.length>240||/[\\/\x00-\x1f]/.test(name)||!/\.pdf$/i.test(name))throw Error('Selecciona un archivo con nombre y extensión PDF válidos.');return name;}
@@ -23,14 +25,18 @@ export function mountSignatureWizard(options={}){
  const {root}=options,doc=root?.ownerDocument;
  if(!doc?.createElement)throw TypeError('Falta el contenedor de la solicitud.');
  let props={services:[],documents:[],savedRequests:[],busy:false,providerStatus:{ready:false,mode:null},...options};
- const project=props.project,projectValid=Boolean(project&&UUID.test(project.id||'')&&project.status==='active');
+ const company=props.companyId;
+ const scoped=Boolean(company);
+ const serviceAllowed=s=>s.active===true&&s.project_id===project.id&&(!scoped||s.company_id===company);
+ const docAllowed=d=>d.active===true&&d.project_id===project.id&&(!scoped||d.company_id===company&&props.services.some(s=>serviceAllowed(s)&&s.id===d.service_id));
+ const project=props.project,projectValid=Boolean((!scoped||props.signatureGrant===true&&props.services.some(serviceAllowed))&&project&&UUID.test(project.id||'')&&project.status==='active');
  const el=(tag,attrs={},...children)=>{const n=doc.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const c of children.flat())if(c!=null)n.append(c.nodeType?c:doc.createTextNode(String(c)));return n;};
  let disposed=false,localBusy=false,pendingOperation=null,restoredPendingSend=false,sourceGeneration=0,renderGeneration=0,loadingTask=null,pdfDocument=null,renderTask=null,resizeObserver=null,resizeFrame=null;
  let activeStep='document',currentPage=1,selectedSignerId='',selectedFieldId='',sourceFile=null,sourceDocumentId=null,sourceName='',sourceHash=null,previewBlob=null,pages=[],signers=[],fields=[],saved=null,savedFingerprint=null,requestId=id(),errorMessage='',noticeMessage='',saveUncertain=false;
  const controls=[],editables=[],stepButtons=new Map(),panels=new Map(),urls=new Set(),uncertainRequestIds=new Set();
  const shell=el('section',{class:'unara-signature-wizard','aria-label':'Solicitar firmas'});
  const feedback=el('p',{class:'sw-feedback',role:'alert',hidden:true}),statusLine=el('p',{class:'sw-feedback sw-feedback--notice',role:'status',hidden:true});
- const block=()=>props.busy===true||localBusy||disposed||!projectValid||props.project?.id!==project.id||props.project?.status!=='active';
+ const block=()=>props.busy===true||scoped&&(props.signatureGrant!==true||props.companyId!==company)||localBusy||disposed||!projectValid||props.project?.id!==project.id||props.project?.status!=='active';
  const providerReady=()=>props.providerStatus?.ready===true&&['test','live'].includes(props.providerStatus.mode);
  const frozen=()=>terminalState(saved?.state);
  const sendBlocked=()=>block()||saveUncertain||Boolean(saved&&!['draft','ready'].includes(saved.state));
@@ -51,7 +57,8 @@ export function mountSignatureWizard(options={}){
   if(!pdfDocument||!pages.length||!sourceHash)return 'Sube un PDF o selecciona un documento del proyecto.';
   if(pages.some(page=>page.rotation!==0))return 'Este PDF tiene páginas giradas. Sube una copia con la orientación de sus páginas normalizada antes de colocar firmas.';
   if(!titleValue()||titleValue().length>240)return 'Escribe un nombre para el documento, de hasta 240 caracteres.';
-  if(destination.value&&!props.services.some(s=>s.id===destination.value&&s.project_id===project.id&&s.active===true))return 'Selecciona una carpeta disponible del proyecto.';
+  if(scoped&&(!destination.value||sourceDocumentId&&!props.documents.some(d=>docAllowed(d)&&d.id===sourceDocumentId)))return 'Confirma el documento y el servicio de la empresa.';
+  if(destination.value&&!props.services.some(s=>s.id===destination.value&&serviceAllowed(s)))return 'Selecciona una carpeta disponible del proyecto.';
   return '';
  }
  function signerError(){
@@ -59,6 +66,8 @@ export function mountSignatureWizard(options={}){
   if(signers.length>MAX_SIGNERS)return 'Puedes agregar hasta 10 firmantes por solicitud.';
   const emails=new Set();
   for(const signer of signers){
+   if(signer.external&&(!signer.given?.trim()||!signer.family?.trim()))return 'Completa los nombres y apellidos de cada firmante externo.';
+   if(signer.memberId&&!members().some(m=>m.id===signer.memberId&&m.name===signer.name&&m.email===signer.email))return 'Vuelve a elegir a la persona en el directorio del proyecto.';
    if(!signer.name.trim()||signer.name.trim().length>120)return 'Completa el nombre de cada firmante.';
    const email=signer.email.trim().toLowerCase();
    if(email.length>254||!EMAIL.test(email))return 'Revisa el correo de cada firmante.';
@@ -68,16 +77,17 @@ export function mountSignatureWizard(options={}){
   return '';
  }
  function fieldError(){
+  if(fields.some(f=>!Object.hasOwn(TYPES,f.type)))return 'Revisa los tipos de campo antes de continuar.';
   if(!fields.length)return 'Coloca al menos una firma en el documento.';
-  if(fields.length>MAX_FIELDS)return 'Puedes colocar hasta 100 firmas en este documento.';
-  for(const signer of signers)if(!fields.some(f=>f.signer_id===signer.id))return 'Falta colocar la firma de '+(signer.name.trim()||'una persona')+'.';
+  if(fields.length>MAX_FIELDS)return 'Puedes colocar hasta 100 campos en este documento.';
+  for(const signer of signers)if(!fields.some(f=>f.signer_id===signer.id&&f.type==='signature'))return 'Falta colocar la firma de '+(signer.name.trim()||'una persona')+'.';
   for(const f of fields)if(f.height*(pages[f.page-1]?.height||0)>150.0001)return 'La casilla de firma es demasiado alta. Reduce su tamaño para continuar.';
   for(const f of fields)if(!signers.some(s=>s.id===f.signer_id)||!Number.isInteger(f.page)||f.page<1||f.page>pages.length||![f.x,f.y,f.width,f.height].every(Number.isFinite)||f.x<0||f.y<0||f.width<=0||f.height<=0||f.x+f.width>1.000001||f.y+f.height>1.000001)return 'Revisa la posición de las firmas.';
   return '';
  }
  function validation(){return documentError()||signerError()||fieldError();}
  function payload(){
-  return {title:titleValue(),destination_service_id:destination.value||null,source_document_id:sourceDocumentId||null,source_sha256:sourceHash,filename:sourceName,message:message.value.trim(),signers:signers.map(s=>({id:s.id,name:s.name.trim(),email:s.email.trim().toLowerCase()})),fields:fields.map(f=>({id:f.id,signer_id:f.signer_id,type:'signature',page:f.page,...quantizedBox(f)})),pages:pages.map(p=>({width:p.width,height:p.height,rotation:p.rotation}))};
+  return {title:titleValue(),destination_service_id:destination.value||null,source_document_id:sourceDocumentId||null,source_sha256:sourceHash,filename:sourceName,message:message.value.trim(),signers:signers.map(s=>({id:s.id,name:s.name.trim(),email:s.email.trim().toLowerCase()})),fields:fields.map(f=>({id:f.id,signer_id:f.signer_id,type:f.type,page:f.page,...quantizedBox(f)})),pages:pages.map(p=>({width:p.width,height:p.height,rotation:p.rotation}))};
  }
  function fingerprint(){return JSON.stringify(payload());}
  function savedMatches(row,{allowNewSource=false}={}){
@@ -112,7 +122,7 @@ export function mountSignatureWizard(options={}){
   for(const[key,n]of stepButtons){n.setAttribute('aria-current',activeStep===key?'step':'false');n.disabled=block();}
   providerBadge.textContent=providerReady()?(props.providerStatus.mode==='test'?'Modo de prueba':'Servicio conectado'):'Conexión pendiente';
   providerBadge.className='sw-provider'+(providerReady()&&props.providerStatus.mode==='live'?' sw-provider--ready':'');
-  providerHint.textContent=props.providerStatus?.mode==='test'?'Las solicitudes de prueba no deben usarse como documentos definitivos.':safeText(props.providerStatus?.message);
+  providerHint.textContent=props.providerStatus?.mode==='test'?'En modo de prueba, SignWell redirige los correos al propietario de la cuenta. Los firmantes no reciben la solicitud.':safeText(props.providerStatus?.message);
   providerHint.hidden=!providerHint.textContent;
   const problem=validation();saveButton.disabled=editingBlocked()||Boolean(problem);
   sendButton.textContent=props.providerStatus?.mode==='test'?'Enviar solicitud de prueba':'Enviar solicitud';
@@ -132,7 +142,11 @@ export function mountSignatureWizard(options={}){
   const problem=index>=1?documentError():'',nextProblem=!problem&&index>=2?signerError():'',lastProblem=!problem&&!nextProblem&&index>=3?fieldError():'';
   if(problem||nextProblem||lastProblem){alert(problem||nextProblem||lastProblem);return;}
   activeStep=key;for(const[k,n]of panels)n.hidden=k!==key;alert();refreshState();review();
-  if(key==='fields'){renderSignerChoices();renderFieldList();void drawPage();}
+  if(key==='fields'){
+   if(preferred&&props.documentKind==='contract'&&!saved&&!editingBlocked()&&appliedTo!==currentContract()&&(!fields.length||appliedTo)){
+    corner.value=preferred;applyInitials();
+   }
+   renderSignerChoices();renderFieldList();void drawPage();}
   const heading=panels.get(key).querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus();}
  }
  function requestDto(value){
@@ -192,25 +206,105 @@ export function mountSignatureWizard(options={}){
  shell.append(el('div',{class:'sw-step-bar'},nav,stepCount),feedback,statusLine);
  const title=track(el('input',{type:'text',maxLength:240,'aria-label':'Nombre del documento'}));
  const destination=track(el('select',{'aria-label':'Carpeta de destino del PDF firmado'}));
- const sourceMode=track(el('select',{'aria-label':'Origen del documento'},el('option',{value:'upload',text:'Subir un PDF'}),el('option',{value:'existing',text:'Elegir un PDF del proyecto'})));
- const uploadInput=track(el('input',{type:'file',accept:'.pdf,application/pdf','aria-label':'Subir PDF para firma'}));
- const existingSelect=track(el('select',{'aria-label':'PDF del proyecto'}));
+ const wordEnabled=typeof props.prepareWord==='function';
+ const isWord=name=>/\.docx?$/i.test(name);
+ const sourceMode=track(el('select',{'aria-label':'Origen del documento'},el('option',{value:'upload',text:wordEnabled?'Subir PDF o Word':'Subir un PDF'}),el('option',{value:'existing',text:wordEnabled?'Elegir un documento del proyecto':'Elegir un PDF del proyecto'})));
+ const uploadInput=track(el('input',{type:'file',accept:wordEnabled?'.pdf,.doc,.docx':'.pdf,application/pdf','aria-label':'Subir documento para firma'}));
+ const existingSelect=track(el('select',{'aria-label':'Documento del proyecto'}));
  const fileSummary=el('p',{class:'sw-file-summary',role:'status',text:'Ningún documento seleccionado.'});
- const uploadBox=el('div',{class:'sw-upload-box'},field('Documento PDF',uploadInput,'Hasta 10 MB. Elige un documento sin contraseña.'));
+ const uploadBox=el('div',{class:'sw-upload-box'},field(wordEnabled?'Documento PDF o Word':'Documento PDF',uploadInput,wordEnabled?'Hasta 10 MB. Conserva el original y revisa la copia PDF antes de colocar los campos.':'Hasta 10 MB. Elige un documento sin contraseña.'));
  const existingBox=el('div',{class:'sw-existing-box',hidden:true},field('Documento disponible',existingSelect));
  const message=track(el('textarea',{rows:3,maxLength:2000,'aria-label':'Mensaje para los firmantes'}));
  const documentPanel=el('section',{class:'sw-card'},el('h2',{text:'Documento y destino'}),el('p',{class:'sw-muted',text:'El PDF firmado se guardará en la carpeta que elijas de este proyecto.'}),field('Origen',sourceMode),uploadBox,existingBox,fileSummary,el('div',{class:'sw-two-columns'},field('Nombre del documento',title),field('Guardar PDF firmado en',destination)),field('Mensaje para los firmantes · opcional',message),el('div',{class:'sw-actions'},button('Cambiar proyecto',()=>props.onChangeProject?.(),{enabled:()=>typeof props.onChangeProject==='function'}),button('Continuar',()=>setStep('signers'),{primary:true})));
  panels.set('document',documentPanel);
- const signerRows=el('div',{class:'sw-signers'}),signerPanel=el('section',{class:'sw-card',hidden:true},el('h2',{text:'¿Quiénes deben firmar?'}),el('p',{class:'sw-muted',text:'Agrega nombre y correo. Los firmantes recibirán su enlace sin darse de alta en UNARA.'}),signerRows,button('Agregar firmante',()=>{if(editingBlocked()||signers.length>=MAX_SIGNERS)return;const signer={id:id(),name:'',email:''};signers.push(signer);selectedSignerId=signer.id;renderSigners();renderSignerChoices();changed();signerRows.lastElementChild?.querySelector('input')?.focus();},{editable:true,enabled:()=>signers.length<MAX_SIGNERS}),el('div',{class:'sw-actions'},button('Atrás',()=>setStep('document')),button('Continuar',()=>setStep('fields'),{primary:true})));
+ // This list must already be authorized at the server, never an organization-wide directory.
+ const members=()=>(props.authorizedSigners||[]).filter(m=>m.project_id===project.id&&m.company_id&&m.company_id===props.companyId&&m.active===true&&m.name&&m.email&&m.id);
+ const directory=track(el('select',{'aria-label':'Usuario del proyecto'}));
+ function syncDirectory(){
+  directory.replaceChildren(el('option',{value:'',text:'Selecciona un usuario'}),...members().map(m=>el('option',{value:m.id,text:m.name+' · '+m.email})));
+ }
+ directory.addEventListener('change',()=>{
+  const m=members().find(m=>m.id===directory.value);directory.value='';
+  if(!m||editingBlocked()||signers.length>=MAX_SIGNERS)return;
+  if(signers.some(s=>s.email.trim().toLowerCase()===m.email.trim().toLowerCase())){alert('La persona ya figura en la solicitud.');return;}
+  selectedSignerId=id();signers.push({id:selectedSignerId,memberId:m.id,name:m.name,email:m.email});renderSigners();renderSignerChoices();changed();
+ });
+ const signerRows=el('div',{class:'sw-signers'}),signerPanel=el('section',{class:'sw-card',hidden:true},el('h2',{text:'¿Quiénes deben firmar?'}),el('p',{class:'sw-muted',text:'Agrega el nombre, los apellidos y el correo de cada firmante. No necesitan una cuenta de UNARA.'}),members().length?field('Usuario del proyecto',directory):null,signerRows,button('Agregar firmante',()=>{if(editingBlocked()||signers.length>=MAX_SIGNERS)return;const signer={id:id(),name:'',email:'',given:'',family:'',external:true};signers.push(signer);selectedSignerId=signer.id;renderSigners();renderSignerChoices();changed();signerRows.lastElementChild?.querySelector('input')?.focus();},{editable:true,enabled:()=>signers.length<MAX_SIGNERS}),el('div',{class:'sw-actions'},button('Atrás',()=>setStep('document')),button('Continuar',()=>setStep('fields'),{primary:true})));
  panels.set('signers',signerPanel);
- const signerChoice=track(el('select',{'aria-label':'Firmante para la siguiente firma'}));
+ const fieldType=track(el('select',{'aria-label':'Tipo de campo'},...Object.entries(TYPES).map(([value,text])=>el('option',{value,text}))));
+ const signerChoice=track(el('select',{'aria-label':'Firmante del campo'}));
  const pageLabel=el('span',{class:'sw-page-label',role:'status'}),canvas=el('canvas',{'aria-label':'Vista previa de la página PDF'}),overlay=el('div',{class:'sw-field-overlay'});
  const pageFrame=el('div',{class:'sw-page-frame'},canvas,overlay),previewContainer=el('div',{class:'sw-preview-container'},pageFrame);
  const previewStatus=el('p',{class:'sw-muted',role:'status'}),fieldList=el('div',{class:'sw-field-list'});
  const previousPage=button('Página anterior',()=>{if(currentPage>1){currentPage--;void drawPage();renderFieldList();refreshState();}},{enabled:()=>currentPage>1});
  const nextPage=button('Página siguiente',()=>{if(currentPage<pages.length){currentPage++;void drawPage();renderFieldList();refreshState();}},{enabled:()=>currentPage<pages.length});
- const addField=button('Agregar firma',()=>addSignature(),{primary:true,editable:true,enabled:()=>Boolean(pdfDocument)&&signers.length>0&&fields.length<MAX_FIELDS});
- const fieldsPanel=el('section',{class:'sw-placement',hidden:true},el('div',{class:'sw-card sw-placement-toolbar'},el('h2',{text:'Coloca las firmas'}),el('p',{class:'sw-muted',text:'Agrega la firma de cada persona y arrástrala a su lugar en la página. También puedes moverla con las flechas del teclado.'}),el('div',{class:'sw-place-actions'},field('Firmante',signerChoice),addField),el('div',{class:'sw-page-navigation'},previousPage,pageLabel,nextPage)),el('div',{class:'sw-placement-grid'},el('div',{class:'sw-card sw-preview-card'},previewStatus,previewContainer),el('aside',{class:'sw-card sw-signature-list','aria-label':'Firmas colocadas'},el('h3',{text:'Firmas del documento'}),fieldList)),el('div',{class:'sw-actions'},button('Atrás',()=>setStep('signers')),button('Revisar solicitud',()=>setStep('review'),{primary:true})));
+ const addField=button('Agregar campo',()=>addSignature(),{primary:true,editable:true,enabled:()=>Boolean(pdfDocument)&&signers.length>0&&fields.length<MAX_FIELDS});
+ // Contract presets store only the preferred corner, scoped to the current user and company.
+ const prefKey=UUID.test(props.actorId||'')&&company?'unara.contract-initials.v1.'+props.actorId+'.'+company:null;
+ const sides=['left','right'];
+ let preferred='';
+ try{const value=prefKey&&doc.defaultView.localStorage.getItem(prefKey);if(sides.includes(value))preferred=value;}catch{}
+ const corner=track(el('select',{'aria-label':'Esquina de las iniciales'},
+  el('option',{value:'right',text:'Inferior derecha'}),el('option',{value:'left',text:'Inferior izquierda'})));
+ corner.value=preferred||'right';
+ const remember=track(el('input',{type:'checkbox',checked:Boolean(preferred)}));
+ const info=el('p',{class:'sw-muted',role:'status'});
+ const fieldKey=f=>f.signer_id+'|'+f.page;
+ const autoIds=new Set();
+ let appliedTo='';
+ const currentContract=()=>requestId+'|'+sourceHash+'|'+signers.map(s=>s.id).join(',');
+ function applyInitials(){
+  if(editingBlocked()||!pdfDocument||!sides.includes(corner.value)||!signers.length)return;
+  const keep=fields.filter(f=>!autoIds.has(f.id));
+  const covered=new Set(keep.filter(f=>f.type==='initials').map(fieldKey));
+  const missing=signers.filter(s=>!keep.some(f=>f.signer_id===s.id&&f.type==='signature')).length;
+  const pending=[];
+  const fail=msg=>{info.textContent=msg;alert(msg);};
+  for(const [index,p] of pages.entries()){
+   const page=index+1;
+   const taken=keep.filter(f=>f.page===page);
+   const w=70,h=25,gap=8,margin=18;
+   const cols=Math.floor((p.width-2*margin+gap)/(w+gap));
+   for(const signer of signers){
+    if(covered.has(fieldKey({page,signer_id:signer.id})))continue;
+    if(keep.length+pending.length+1+missing>MAX_FIELDS)return fail('Se superaría el límite de '+MAX_FIELDS+' campos incluidas las firmas. No se aplicaron cambios.');
+    let slot=null;
+    for(let i=0;i<cols*2;i++){
+     const dx=margin+i%cols*(w+gap),dy=margin+Math.floor(i/cols)*(h+gap);
+     if(dy+h+margin>p.height)break;
+     const f={signer_id:signer.id,page,type:'initials',x:round((corner.value==='left'?dx:p.width-dx-w)/p.width),y:round((p.height-dy-h)/p.height),width:round(w/p.width),height:round(h/p.height)};
+     if(!taken.some(g=>f.x<g.x+g.width&&g.x<f.x+f.width&&f.y<g.y+g.height&&g.y<f.y+f.height)){slot=f;break;}
+    }
+    if(!slot)return fail('No hay espacio suficiente al pie de la página '+page+'. Coloca las iniciales manualmente.');
+    slot.id=id();pending.push(slot);taken.push(slot);
+   }
+  }
+  fields=keep.concat(pending);autoIds.clear();for(const f of pending)autoIds.add(f.id);
+  appliedTo=currentContract();selectedFieldId='';renderFieldList();renderOverlays();changed();
+  info.textContent='Iniciales en '+pages.length+' pág. para '+signers.length+' firmante(s). Revisa los pies de página y coloca las firmas completas.';
+ }
+ function clearAuto(){
+  if(editingBlocked())return;
+  fields=fields.filter(f=>!autoIds.has(f.id));autoIds.clear();appliedTo=currentContract();selectedFieldId='';
+  renderFieldList();renderOverlays();changed();info.textContent='Se quitaron las iniciales automáticas de este documento.';
+ }
+ function savePreference(){
+  if(!prefKey||editingBlocked())return;
+  try{
+   if(remember.checked)doc.defaultView.localStorage.setItem(prefKey,corner.value);
+   else doc.defaultView.localStorage.removeItem(prefKey);
+   preferred=remember.checked?corner.value:'';
+   info.textContent=preferred?'Preferencia guardada para los próximos contratos en este navegador.':'Se quitó la preferencia de este navegador.';
+  }catch{remember.checked=Boolean(preferred);alert('No se pudo guardar la preferencia en este navegador.');}
+ }
+ remember.addEventListener('change',savePreference);
+ corner.addEventListener('change',()=>{if(remember.checked)savePreference();});
+ const preset=el('section',{class:'sw-initials'},el('strong',{text:'Iniciales en todas las páginas'}),
+  el('div',{class:'sw-place-actions'},field('Esquina para los firmantes',corner),
+   button('Aplicar a todos',applyInitials,{editable:true}),
+   button('Quitar automáticas',clearAuto,{editable:true,enabled:()=>fields.some(f=>autoIds.has(f.id))})),
+  prefKey&&props.documentKind==='contract'?el('label',{class:'sw-remember'},remember,'Aplicar automáticamente a nuevos contratos de esta empresa en este navegador'):null,info);
+ const fieldsPanel=el('section',{class:'sw-placement',hidden:true},el('div',{class:'sw-card sw-placement-toolbar'},el('h2',{text:'Firma y otros campos'}),el('p',{class:'sw-muted',text:'Elige una persona y un campo. Arrástralo a su lugar o usa las flechas del teclado. Cada firmante necesita una firma completa.'}),el('div',{class:'sw-place-actions'},field('Firmante',signerChoice),field('Tipo de campo',fieldType),addField),preset,el('div',{class:'sw-page-navigation'},previousPage,pageLabel,nextPage)),el('div',{class:'sw-placement-grid'},el('div',{class:'sw-card sw-preview-card'},previewStatus,previewContainer),el('aside',{class:'sw-card sw-signature-list','aria-label':'Campos colocados'},el('h3',{text:'Campos del documento'}),fieldList)),el('div',{class:'sw-actions'},button('Atrás',()=>setStep('signers')),button('Revisar solicitud',()=>setStep('review'),{primary:true})));
  panels.set('fields',fieldsPanel);
  const reviewBody=el('div',{class:'sw-review-body'}),saveHint=el('p',{class:'sw-muted',role:'status'}),sendHint=el('p',{class:'sw-muted'});
  const saveButton=button('Guardar borrador',()=>void saveDraft(),{editable:true});
@@ -223,23 +317,24 @@ export function mountSignatureWizard(options={}){
  shell.append(history);root.replaceChildren(shell);
  function selectDestination(value){if(value&&![...destination.options].some(o=>o.value===value))destination.append(el('option',{value,text:'Carpeta ya no disponible',disabled:true}));destination.value=value;}
  function syncSources(){
+  syncDirectory();
   const selected=destination.value;
-  destination.replaceChildren(el('option',{value:'',text:'General del proyecto'}),...(props.services||[]).filter(s=>s.project_id===project.id&&s.active===true).map(s=>el('option',{value:s.id,text:s.title||'Servicio'})));
-  selectDestination(selected);
+  destination.replaceChildren(...(scoped?[]:[el('option',{value:'',text:'General del proyecto'})]),...(props.services||[]).filter(serviceAllowed).map(s=>el('option',{value:s.id,text:s.title||'Servicio'})));
+  selectDestination(selected||(scoped?destination.options[0]?.value||'':''));
   const sourceSelection=existingSelect.value;
-  existingSelect.replaceChildren(el('option',{value:'',text:'Selecciona un PDF'}),...(props.documents||[]).filter(row=>row.project_id===project.id&&row.active===true&&row.media_type==='application/pdf'&&Number(row.size_bytes)>0&&Number(row.size_bytes)<=MAX_BYTES).map(row=>el('option',{value:row.id,text:row.title||row.file_name||'Documento'})));
+  existingSelect.replaceChildren(el('option',{value:'',text:'Selecciona un documento'}),...(props.documents||[]).filter(row=>docAllowed(row)&&(row.media_type==='application/pdf'||(wordEnabled&&isWord(row.file_name)&&['application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'].includes(row.media_type)))&&Number(row.size_bytes)>0&&Number(row.size_bytes)<=MAX_BYTES).map(row=>el('option',{value:row.id,text:row.title||row.file_name||'Documento'})));
   if([...existingSelect.options].some(o=>o.value===sourceSelection))existingSelect.value=sourceSelection;
  }
  sourceMode.addEventListener('change',()=>{uploadBox.hidden=sourceMode.value!=='upload';existingBox.hidden=sourceMode.value!=='existing';});
  uploadInput.addEventListener('change',()=>{const file=uploadInput.files?.[0];if(file)void loadSource(file,null);});
- existingSelect.addEventListener('change',()=>{const row=(props.documents||[]).find(item=>item.id===existingSelect.value&&item.project_id===project.id&&item.active===true);if(row)void loadExisting(row);});
+ existingSelect.addEventListener('change',()=>{const row=(props.documents||[]).find(item=>item.id===existingSelect.value&&docAllowed(item));if(row)void loadExisting(row);});
  for(const n of [title,destination,message])n.addEventListener('input',changed);
  destination.addEventListener('change',changed);
  signerChoice.addEventListener('change',()=>{selectedSignerId=signerChoice.value;});
  function resetSaved(){saved=null;savedFingerprint=null;requestId=id();saveUncertain=false;restoredPendingSend=false;}
  async function clearPdf(){
   renderGeneration++;renderTask?.cancel?.();renderTask=null;
-  const pending=loadingTask,old=pdfDocument;loadingTask=null;pdfDocument=null;sourceHash=null;previewBlob=null;pages=[];fields=[];selectedFieldId='';
+  appliedTo='';autoIds.clear();info.textContent='';const pending=loadingTask,old=pdfDocument;loadingTask=null;pdfDocument=null;sourceHash=null;previewBlob=null;pages=[];fields=[];selectedFieldId='';
   if(pending)try{await pending.destroy();}catch{}
   if(old)try{await old.destroy();}catch{}
  }
@@ -266,11 +361,23 @@ export function mountSignatureWizard(options={}){
   if(editingBlocked())return;
   const ticket=++sourceGeneration;localBusy=true;alert();announce('Abriendo PDF…');refreshState();
   try{
+   await clearPdf();if(disposed||ticket!==sourceGeneration)return;resetSaved();sourceFile=null;sourceDocumentId=null;sourceName='';fileSummary.textContent='Preparando documento…';
+   const originalName=existingRow?.file_name||file?.name;
+   if(existingRow?.service_id&&[...destination.options].some(o=>o.value===existingRow.service_id))destination.value=existingRow.service_id;
+   if(isWord(originalName)){
+    if(!wordEnabled||restore||scoped&&!props.services.some(s=>serviceAllowed(s)&&s.id===destination.value)||!file?.size||file.size>MAX_BYTES)throw Error('No se pudo preparar este Word.');
+    announce('Preparando una copia PDF…');
+    const pdf=await props.prepareWord({file,originalName,documentId:existingRow?.id||null,projectId:project.id,companyId:props.companyId,serviceId:existingRow?.service_id||destination.value||null});
+    if(disposed||ticket!==sourceGeneration)return;
+    if(!(pdf instanceof File)||pdf.type!=='application/pdf')throw Error('Falta la copia PDF. Revisa el documento original.');
+    file=pdf;existingRow=null;
+   }
    const name=fileName(existingRow?.file_name||file?.name);
    if(file.type&&file.type!=='application/pdf'&&file.type!=='application/octet-stream')throw Error('Selecciona un archivo PDF.');
-   await clearPdf();if(disposed||ticket!==sourceGeneration)return;
-   resetSaved();sourceFile=existingRow?null:file;sourceDocumentId=existingRow?.id||null;
+   if(disposed||ticket!==sourceGeneration)return;
+   sourceFile=existingRow?null:file;sourceDocumentId=existingRow?.id||null;
    await readPdf(file,name,ticket);if(disposed||ticket!==sourceGeneration)return;
+   if(isWord(originalName)){sourceMode.value='upload';uploadBox.hidden=false;existingBox.hidden=true;existingSelect.value='';announce('Copia PDF preparada. Comprueba el formato antes de enviar.');}
    if(existingRow?.service_id&&[...destination.options].some(o=>o.value===existingRow.service_id))destination.value=existingRow.service_id;
    if(restore){
     title.value=safeText(restore.title);message.value=safeText(restore.message);selectDestination(restore.destination_service_id||'');signers=clone(restore.signers||[]);selectedSignerId=signers[0]?.id||'';
@@ -288,7 +395,7 @@ export function mountSignatureWizard(options={}){
   finally{if(!disposed&&ticket===sourceGeneration){localBusy=false;refreshState();}}
  }
  async function loadExisting(row,restore=null){
-  if(editingBlocked()||typeof props.onLoadDocument!=='function')return;
+  if(editingBlocked()||!docAllowed(row)||typeof props.onLoadDocument!=='function')return;
   localBusy=true;alert();announce('Consultando documento…');refreshState();
   try{const blob=await props.onLoadDocument(row);if(disposed)return;localBusy=false;await loadSource(blob,row,{restore});}
   catch(error){if(!disposed){alert(safeText(error?.message)||'No se pudo abrir el PDF del proyecto.');announce();}}
@@ -299,25 +406,41 @@ export function mountSignatureWizard(options={}){
   if(!signers.length)signerRows.append(el('p',{class:'sw-empty',text:'Todavía no has agregado firmantes.'}));
   for(const[index,signer]of signers.entries()){
    const name=track(el('input',{type:'text',value:signer.name,maxLength:120,'aria-label':'Nombre del firmante '+(index+1)})),email=track(el('input',{type:'email',value:signer.email,maxLength:254,autocomplete:'email','aria-label':'Correo del firmante '+(index+1)}));
-   name.addEventListener('input',()=>{signer.name=name.value;renderSignerChoices();renderOverlays();changed();});
+   const family=track(el('input',{type:'text',value:signer.family||'',maxLength:120,'aria-label':'Apellidos del firmante '+(index+1)}));
+   if(signer.external)name.value=signer.given||'';
+   if(signer.memberId)name.readOnly=email.readOnly=true;
+   for(const input of [name,family])input.addEventListener('input',()=>{
+    if(signer.external){signer.given=name.value;signer.family=family.value;signer.name=[signer.given.trim(),signer.family.trim()].join(' ');}
+    else signer.name=name.value;
+    renderSignerChoices();renderOverlays();renderFieldList();changed();
+   });
    email.addEventListener('input',()=>{signer.email=email.value;changed();});
    const remove=button('Quitar',()=>{signers=signers.filter(s=>s.id!==signer.id);fields=fields.filter(f=>f.signer_id!==signer.id);selectedSignerId=signers[0]?.id||'';selectedFieldId='';renderSigners();renderSignerChoices();renderFieldList();renderOverlays();changed();},{editable:true,className:'sw-button--quiet'});
-   signerRows.append(el('article',{class:'sw-signer-row'},el('span',{class:'sw-signer-number',text:index+1}),field('Nombre',name),field('Correo electrónico',email),remove));
+   signerRows.append(el('article',{class:'sw-signer-row'},el('span',{class:'sw-signer-number',text:index+1}),field(signer.external?'Nombres':'Nombre',name),signer.external?field('Apellidos',family):null,field('Correo electrónico',email),remove));
   }
   refreshState();
  }
  function renderSignerChoices(){const current=selectedSignerId||signerChoice.value;signerChoice.replaceChildren(...signers.map((s,index)=>el('option',{value:s.id,text:s.name.trim()||'Firmante '+(index+1)})));selectedSignerId=signers.some(s=>s.id===current)?current:signers[0]?.id||'';signerChoice.value=selectedSignerId;}
  function addSignature(){
   if(editingBlocked()||!pdfDocument||!selectedSignerId||fields.length>=MAX_FIELDS)return;
-  const page=pages[currentPage-1],width=clamp(144/page.width,.08,.6),height=clamp(36/page.height,.025,.18),f={id:id(),signer_id:selectedSignerId,page:currentPage,type:'signature',x:round((1-width)/2),y:round((1-height)/2),width:round(width),height:round(height)};
+  const type=fieldType.value;
+  if(!Object.hasOwn(TYPES,type))return;
+  const page=pages[currentPage-1],width=clamp(({signature:144,initials:70,date:100,text:190})[type]/page.width,.08,.6),height=clamp((type==='signature'?36:25)/page.height,.025,.18),f={id:id(),signer_id:selectedSignerId,page:currentPage,type,x:round((1-width)/2),y:round((1-height)/2),width:round(width),height:round(height)};
+  for(let k=0;k<20;k++){
+   const y=round((f.y+k*(f.height+.015))%(1-f.height));
+   if(!fields.some(g=>g.page===f.page&&y<g.y+g.height&&g.y<y+f.height&&f.x<g.x+g.width&&g.x<f.x+f.width)){f.y=y;break;}
+  }
   fields.push(f);selectedFieldId=f.id;renderFieldList();renderOverlays();changed();overlay.querySelector('[data-field-id="'+f.id+'"]')?.focus();
  }
  function fieldName(f){const index=signers.findIndex(s=>s.id===f.signer_id);return signers[index]?.name.trim()||'Firmante '+(index+1);}
- function updateBox(node,f){node.style.left=(f.x*100)+'%';node.style.top=(f.y*100)+'%';node.style.width=(f.width*100)+'%';node.style.height=(f.height*100)+'%';}
+ function updateBox(node,f){const w=f.width*overlay.clientWidth;
+  const number=signers.findIndex(s=>s.id===f.signer_id)+1;
+  node.textContent=w<64?({signature:'F',initials:'I',date:'D',text:'T'})[f.type]+number:w<135?labelOf(f)+' · '+number:labelOf(f)+' · '+fieldName(f).split(' ')[0];
+  node.style.left=(f.x*100)+'%';node.style.top=(f.y*100)+'%';node.style.width=(f.width*100)+'%';node.style.height=(f.height*100)+'%';}
  function renderOverlays(){
   overlay.replaceChildren();
   for(const f of fields.filter(field=>field.page===currentPage)){
-   const n=el('button',{type:'button',class:'sw-signature-box'+(f.id===selectedFieldId?' is-selected':''),text:'Firma · '+fieldName(f),'aria-label':'Firma de '+fieldName(f)+', página '+f.page+'. Arrastra o usa las flechas para moverla.'});n.dataset.fieldId=f.id;n.disabled=editingBlocked();updateBox(n,f);
+   const n=el('button',{type:'button',class:'sw-signature-box'+(f.id===selectedFieldId?' is-selected':''),text:labelOf(f)+' · '+fieldName(f),title:labelOf(f)+' · '+fieldName(f),'aria-label':labelOf(f)+' de '+fieldName(f)+', página '+f.page+'. Arrastra o usa las flechas para moverla.'});n.dataset.fieldId=f.id;n.disabled=editingBlocked();updateBox(n,f);
    n.addEventListener('click',event=>{event.stopPropagation();selectedFieldId=f.id;renderFieldList();for(const item of overlay.children)item.classList.toggle('is-selected',item.dataset.fieldId===f.id);});
    n.addEventListener('keydown',event=>{
     if(editingBlocked())return;
@@ -340,14 +463,14 @@ export function mountSignatureWizard(options={}){
   fieldList.replaceChildren();
   if(!fields.length){fieldList.append(el('p',{class:'sw-empty',text:'Agrega la firma de cada persona usando el botón de arriba.'}));return;}
   for(const f of fields){
-   const row=el('article',{class:'sw-field-row'+(selectedFieldId===f.id?' is-selected':'')},el('div',{class:'sw-field-row-heading'},button(fieldName(f),()=>{currentPage=f.page;selectedFieldId=f.id;selectedSignerId=f.signer_id;renderSignerChoices();renderFieldList();void drawPage();},{className:'sw-button--quiet'}),el('small',{text:'Página '+f.page})));
+   const row=el('article',{class:'sw-field-row'+(selectedFieldId===f.id?' is-selected':'')},el('div',{class:'sw-field-row-heading'},button(labelOf(f)+' · '+fieldName(f),()=>{currentPage=f.page;selectedFieldId=f.id;selectedSignerId=f.signer_id;renderSignerChoices();renderFieldList();void drawPage();},{className:'sw-button--quiet'}),el('small',{text:'Página '+f.page})));
    const controlsBox=el('details',{class:'sw-position-details'},el('summary',{text:'Posición y tamaño'})),grid=el('div',{class:'sw-position-grid'});
    for(const[key,label]of [['x','Izquierda %'],['y','Arriba %'],['width','Ancho %'],['height','Alto %']]){
     const input=track(el('input',{type:'number',step:'0.1',min:key==='width'||key==='height'?'1':'0',max:key==='height'?String(Math.floor(Math.min(1,150/pages[f.page-1].height)*1000)/10):'100',value:String(Math.round(f[key]*1000)/10),'aria-label':label+' de la firma de '+fieldName(f)}));
     input.addEventListener('change',()=>{if(editingBlocked())return;const value=Number(input.value)/100;if(!Number.isFinite(value)){input.value=String(Math.round(f[key]*1000)/10);return;}const maximum=key==='height'?Math.min(1,150/pages[f.page-1].height):1;f[key]=round(clamp(value,key==='width'||key==='height'?.01:0,maximum));f.width=round(Math.min(f.width,1-f.x));f.height=round(Math.min(f.height,1-f.y));if(f.width<.01){f.width=.01;f.x=.99;}if(f.height<.01){f.height=.01;f.y=.99;}selectedFieldId=f.id;renderOverlays();changed();input.value=String(Math.round(f[key]*1000)/10);});
     grid.append(field(label,input));
    }
-   controlsBox.append(grid);row.append(controlsBox,button('Quitar firma',()=>{fields=fields.filter(row=>row.id!==f.id);selectedFieldId='';renderFieldList();renderOverlays();changed();},{editable:true,className:'sw-button--quiet'}));fieldList.append(row);
+   controlsBox.append(grid);row.append(controlsBox,button('Quitar campo',()=>{fields=fields.filter(row=>row.id!==f.id);selectedFieldId='';renderFieldList();renderOverlays();changed();},{editable:true,className:'sw-button--quiet'}));fieldList.append(row);
   }
   refreshState();
  }
@@ -361,15 +484,15 @@ export function mountSignatureWizard(options={}){
    canvas.width=Math.floor(viewport.width*pixelRatio);canvas.height=Math.floor(viewport.height*pixelRatio);canvas.style.width='100%';canvas.style.height='100%';pageFrame.style.width=viewport.width+'px';pageFrame.style.height=viewport.height+'px';
    const context=canvas.getContext('2d');if(!context)throw Error('No se pudo preparar la vista previa.');
    const task=page.render({canvas,canvasContext:context,viewport,transform:pixelRatio!==1?[pixelRatio,0,0,pixelRatio,0,0]:null});renderTask=task;await task.promise;if(disposed||ticket!==renderGeneration)return;
-   renderTask=null;previewStatus.textContent='Arrastra las firmas dentro de la página.';renderOverlays();refreshState();
+   renderTask=null;previewStatus.textContent='Arrastra los campos dentro de la página.';renderOverlays();refreshState();
   }catch(error){if(!disposed&&ticket===renderGeneration&&error?.name!=='RenderingCancelledException'){previewStatus.textContent='No se pudo mostrar esta página. Vuelve a elegirla o revisa el PDF.';}}
  }
  function review(){
   if(!reviewBody)return;
   const selectedDestination=[...destination.options].find(o=>o.value===destination.value)?.textContent||'General del proyecto';
   const details=el('dl',{class:'sw-review-details'});
-  for(const[label,value]of [['Proyecto',project.title],['Documento',titleValue()||'Sin nombre'],['Archivo',sourceName||'Sin archivo'],['Destino',selectedDestination],['Páginas',pages.length||'—'],['Firmantes',signers.length],['Firmas colocadas',fields.length]])details.append(el('dt',{text:label}),el('dd',{text:value}));
-  const recipients=el('ul',{class:'sw-review-recipients'});for(const signer of signers)recipients.append(el('li',{},el('strong',{text:signer.name.trim()||'Sin nombre'}),el('span',{text:signer.email.trim()||'Sin correo'}),el('small',{text:fields.filter(f=>f.signer_id===signer.id).length+' firma(s)'})));
+  for(const[label,value]of [['Proyecto',project.title],['Documento',titleValue()||'Sin nombre'],['Archivo',sourceName||'Sin archivo'],['Destino',selectedDestination],['Páginas',pages.length||'—'],['Firmantes',signers.length],['Campos colocados',fields.length]])details.append(el('dt',{text:label}),el('dd',{text:value}));
+  const recipients=el('ul',{class:'sw-review-recipients'});for(const signer of signers)recipients.append(el('li',{},el('strong',{text:signer.name.trim()||'Sin nombre'}),el('span',{text:signer.email.trim()||'Sin correo'}),el('small',{text:fields.filter(f=>f.signer_id===signer.id).map(labelOf).join(' · ')})));
   reviewBody.replaceChildren(details,el('h3',{text:'Personas que recibirán el documento'}),recipients);
   if(message.value.trim())reviewBody.append(el('h3',{text:'Mensaje'}),el('p',{class:'sw-message-preview',text:message.value.trim()}));
  }
@@ -399,7 +522,7 @@ export function mountSignatureWizard(options={}){
   let material=blob;
   localBusy=true;alert();announce('Recuperando preparación…');refreshState();const ticket=++sourceGeneration;
   try{
-   if(!material&&snapshot.sourceDocumentId){const row=(props.documents||[]).find(d=>d.id===snapshot.sourceDocumentId&&d.project_id===project.id&&d.active===true);if(row&&typeof props.onLoadDocument==='function')material=await props.onLoadDocument(row);}
+   if(!material&&snapshot.sourceDocumentId){const row=(props.documents||[]).find(d=>d.id===snapshot.sourceDocumentId&&docAllowed(d));if(row&&typeof props.onLoadDocument==='function')material=await props.onLoadDocument(row);}
    if(disposed||ticket!==sourceGeneration)return;
    if(material){
     await readPdf(material,fileName(snapshot.sourceFile?.name||snapshot.sourceName),ticket);if(disposed||ticket!==sourceGeneration)return;
@@ -430,6 +553,7 @@ export function mountSignatureWizard(options={}){
   getDraftState(){if(disposed)return null;return {project_id:project.id,activeStep,currentPage,selectedSignerId,selectedFieldId,sourceFile,sourceBlob:previewBlob,sourceDocumentId,sourceName,sourceHash,pages:clone(pages),sourceMode:sourceMode.value,title:title.value,destinationServiceId:destination.value,message:message.value,signers:clone(signers),fields:clone(fields),saved:saved?clone(saved):null,savedFingerprint,requestId,saveUncertain,pendingOperation:pendingOperation|| (restoredPendingSend?'send':null),pendingSendUnknown:restoredPendingSend,uncertainRequestIds:[...uncertainRequestIds]};},
   setState(next={}){
    if(disposed)return;
+   if(scoped&&next.companyId&&next.companyId!==company)throw Error('Cierra la solicitud antes de cambiar de empresa.');
    if(next.project&&next.project.id!==project.id)throw Error('Cierra la solicitud antes de cambiar de proyecto.');
    props={...props,...next};syncSources();reconcileCurrent();renderRequests();refreshState();
   },
