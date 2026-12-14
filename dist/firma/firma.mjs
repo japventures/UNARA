@@ -3,10 +3,10 @@ import {createSelfSecurityTransport} from '../portal/v1/1.5.38/self-security-tra
 import {createClient} from '../portal/v1/1.0.1/vendor/supabase-js-2.119.2.mjs';
 const $=s=>document.querySelector(s), frame=$('#stage'), open=$('#open'), msg=$('#msg'), result=$('#result');
 const refresh=$('#refresh'), login=$('#login'), closeButton=$('#close'), intro=$('#intro');
-let client,channel,watch,attempt=0;
+let client,listener,watch,attempt=0;
 function clearFrame(){
   clearTimeout(watch);frame.onload=null;
-  channel?.close();channel=null;frame.hidden=true;frame.removeAttribute('src');
+  if(listener)removeEventListener('message',listener);listener=null;frame.hidden=true;frame.removeAttribute('src');
   closeButton.hidden=true;intro.hidden=false;$('main').classList.remove('wide');
 }
 function reset(){
@@ -61,19 +61,28 @@ async function update(action){
    if(action!=='open'||!['sent','partially_signed'].includes(data.state))throw Error();
    const url=safeURL(data.url);
    intro.hidden=true;frame.hidden=false;closeButton.hidden=false;$('main').classList.add('wide');
-   const pipe=new MessageChannel();channel=pipe.port1;
-   channel.onmessage=({data:event})=>{
-     if(serial!==attempt)return;
-     if(event==='bound'){channel.postMessage(url);return;}
-     if(event==='ready'){clearTimeout(watch);return;}
-     if(event==='completed'){
-       stop('El visor indica que terminaste. Verifica el estado para confirmar que se guardó el PDF.');return;
-     }
-     stop(event==='closed'?'Cerraste la revisión.':'No se pudo abrir el visor. Verifica el estado.');
+   // Keep remote code on the provider origin. Never grant it the portal's storage.
+   const origins=['https://www.signwell.com','https://signwell.com'];
+   listener=event=>{
+    if(serial!==attempt||event.source!==frame.contentWindow||!origins.includes(event.origin))return;
+    switch(event.data?.type){
+     case 'SW-document.documentLoaded':clearTimeout(watch); break;
+     case 'SW-document.completed':update('refresh');break;
+     case 'SW-document.closed':stop('Cerraste la revisión.');break;
+     case 'SW-document.error':stop('No se pudo abrir el visor. Verifica el estado.');break;
+    }
+   };
+   addEventListener('message',listener);
+   frame.onload=()=>{
+    if(serial!==attempt)return;
+    clearTimeout(watch);
+    const payload={isEmbedded:true,isEmbeddedModal:false,isLargeDevice:matchMedia('(min-width: 769px)').matches,
+      allowRedirect:false,iframeRedirect:false,allowShareLink:false,allowCC:false,allowClose:true,allowDownload:true,
+      showHeader:true,signatureDefaultName:true};
+    frame.contentWindow.postMessage({type:'SW-Embedder-SetAttr',payload},new URL(url).origin);
    };
    watch=setTimeout(()=>{if(serial===attempt)stop('El visor tardó demasiado. Verifica el estado.');},30000);
-   frame.onload=()=>{if(serial===attempt)frame.contentWindow.postMessage('unara:connect','*',[pipe.port2]);};
-   frame.src='visor.html';
+   frame.src=url;
  }catch{
    if(serial!==attempt)return;
    stop('No se pudo verificar la solicitud. Comprueba el estado antes de continuar.');
