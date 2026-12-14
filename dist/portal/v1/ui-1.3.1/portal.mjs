@@ -1970,6 +1970,26 @@ function saveNewProject(input,intent){
 function focusHeading(){const heading=root.querySelector('h1,h2');if(heading){heading.tabIndex=-1;heading.focus();}}
 const ADMIN_SECTIONS=[['overview','Home'],['services','Servicios'],['processes','Tareas'],['documents','Archivos'],['notes','Notas']];
 function adminGo(section,id=serviceId){if(authChecking||clientPreview||busy)return;serviceEditContext=null;serviceTaskEditContext=null;adminSection=section;serviceId=id;message='';render();focusHeading();}
+// Return from the signing page in this tab only. Use the gallery's normal access checks.
+let signatureReturnChecked=false;
+function consumeSignatureReturn(){
+ if(signatureReturnChecked||!canManageCompany()||authChecking||busy||profileSaving)return false;
+ const win=outerRoot.ownerDocument?.defaultView;
+ if(win?.location?.hash!=='#proyecto-firma')return false;
+ signatureReturnChecked=true;
+ let target;
+ try{
+  const key='unara:signature-return';
+  target=JSON.parse(win.sessionStorage.getItem(key));
+  win.sessionStorage.removeItem(key);
+  win.history.replaceState(win.history.state,'',win.location.pathname+win.location.search);
+ }catch{return false}
+ const elapsed=Date.now()-target?.at;
+ if(!target||target.owner!==state.user?.id||!Number.isFinite(elapsed)||elapsed<0||elapsed>120000||
+    !sourceData.projects.some(p=>p.id===target.id&&p.status==='active'))return false;
+ openAdminProject(target.id);
+ return true;
+}
 function openAdminProject(id){
  if(authChecking||busy||profileSaving||!canManageCompany()||!sourceData.projects.some(p=>p.id===id&&p.status==='active'))return;
  const firm=pendingCompanyKey,section=pendingProjectSection;setProjectContext(id);pendingCompanyKey=null;pendingProjectSection=null;
@@ -2103,6 +2123,7 @@ function renderPortalContent(){
  if(!projectId){
   const active=data.projects.filter(p=>p.status==='active');
   if(adminHomeView==='home'){
+   if(companyKey==='portfolio'&&consumeSignatureReturn())return;
    if(companyKey==='vision_accounts'){renderCurrentVision();lockCompanyProjectPicker();return;}
    if(companyKey!=='portfolio'){
     root.append(renderWorkspaceHome({document:root.ownerDocument,data,companyLabel:FIRMS[companyKey],nowDate:today(),busy,onOpenProject:openAdminProject,onTask:openHomeTask,onAllTasks:()=>openWorkspace({firm:companyKey}),onProgress:()=>goGlobal('timeline'),onFiles:()=>goGlobal('documents')}));return;
