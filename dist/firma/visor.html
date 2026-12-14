@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://static.signwell.com/assets/embedded.js 'sha256-IzXyrIlNM/tL7Dx4nYHnn1MrgMIivwcGCGnhSObwj6E='; style-src 'unsafe-inline'; frame-src https://www.signwell.com https://signwell.com; base-uri 'none'; form-action 'none'"><title>UNARA · Documento</title><style>body,html,#documento{margin:0;width:100%;height:100%}</style></head><body><div id="documento"></div><script>addEventListener('message',async function receive(e){
+ if(self===parent || self.origin!=='null')return;
+ if(e.data!=='unara:connect'||e.source!==parent||e.origin!=='https://unara.mx'||!e.ports[0])return;
+ removeEventListener('message',receive);
+ const port=e.ports[0],notify=m=>port.postMessage(m);
+ try{
+   await new Promise((done,fail)=>{
+     const sdk=document.createElement('script');sdk.src='https://static.signwell.com/assets/embedded.js';
+     sdk.onload=done;sdk.onerror=fail;document.head.appendChild(sdk);
+   });
+ }catch{notify('error');return}
+ port.onmessage=message=>{
+ port.onmessage=null;
+ try{
+   const u=new URL(message.data);
+   if(!['https://www.signwell.com','https://signwell.com'].includes(u.origin)||u.username||u.password)throw Error();
+   const service=new SignWellEmbed({url:u.href,containerId:'documento',allowRedirect:false,events:{
+    documentLoaded:()=>notify('ready'),error:()=>notify('error'),completed:()=>notify('completed'),closed:()=>notify('closed')}});
+   service.open();
+ }catch{notify('error')}
+ };
+ notify('bound');
+});</script></body></html>

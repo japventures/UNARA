@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://vgksadeprdrrvllknqul.supabase.co; style-src 'self'; img-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>UNARA · Firma electrónica</title><link rel="stylesheet" href="firma.css"></head><body>
+<header><img src="unara.png" alt="UNARA"><span>Firma electrónica</span></header>
+<main class="wrap"><span class="tag">Prueba interna</span>
+<div id="intro"><h1>Revisa y firma tu documento</h1><p>Usa tu sesión del portal para acceder a la prueba privada.</p>
+<section class="paper"><h2>Firma dentro de UNARA</h2>
+<p id="msg" role="status">Verificando tu acceso…</p>
+<div class="grid" id="fields" hidden><b><span>01</span> Iniciales</b><b><span>02</span> Fecha</b><b><span>03</span> Firma completa</b></div>
+<aside id="note" hidden>Datos ficticios · Sin invitaciones por correo. Al completar la prueba se guardará una copia en el proyecto.</aside>
+<a class="action" id="login" href="/portal/" target="_blank" rel="noopener" hidden>Abrir portal</a>
+<button type="button" id="open" hidden>Revisar documento →</button> <button type="button" id="refresh" hidden>Verificar estado</button></section></div>
+<iframe id="stage" hidden title="Documento para firma" sandbox="allow-scripts allow-forms allow-downloads" referrerpolicy="no-referrer"></iframe>
+<button type="button" id="close" hidden>Cerrar revisión</button><p id="result" role="status" tabindex="-1"></p>
+<footer class="bar"><span>UNARA · Datos de prueba</span><a href="/portal/">Volver al portal</a></footer></main><script type="module" src="firma.mjs"></script></body></html>
