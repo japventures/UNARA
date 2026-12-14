@@ -1,13 +1,28 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://vgksadeprdrrvllknqul.supabase.co; style-src 'self'; img-src 'self'; frame-src https://www.signwell.com https://signwell.com; object-src 'none'; base-uri 'none'; form-action 'none'"><title>UNARA · Firma electrónica</title><link rel="stylesheet" href="firma.css"></head><body>
-<header><img src="unara.png" alt="UNARA"><span>Firma electrónica</span></header>
-<main class="wrap"><span class="tag">Prueba interna</span>
-<div id="intro"><h1>Revisa y firma tu documento</h1><p>Usa tu sesión del portal para acceder a la prueba privada.</p>
-<section class="paper"><h2>Firma dentro de UNARA</h2>
-<p id="msg" role="status">Verificando tu acceso…</p>
-<div class="grid" id="fields" hidden><b><span>01</span> Iniciales</b><b><span>02</span> Fecha</b><b><span>03</span> Firma completa</b></div>
-<aside id="note" hidden>Datos ficticios · Solo para tu cuenta. Al completar la prueba se guardará una copia en el proyecto.</aside>
-<a class="action" id="login" href="/portal/" target="_blank" rel="noopener" hidden>Abrir portal</a>
-<button type="button" id="open" hidden>Revisar documento →</button> <button type="button" id="refresh" hidden>Verificar estado</button></section></div>
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://vgksadeprdrrvllknqul.supabase.co; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://www.signwell.com https://signwell.com; object-src 'none'; base-uri 'none'; form-action 'none'"><title>UNARA · Firma electrónica</title><link rel="stylesheet" href="firma.css?v=4"></head><body>
+<svg width="0" height="0" class="icons" aria-hidden="true"><defs>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+<symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l4 2"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h7l5 5v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM14 2v5h5M9 12h6M9 16h4"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</defs></svg>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M4 36V4h12v32M24 36V4h12v32M4 23h32" stroke="#c6a77e" stroke-width="3" stroke-linejoin="miter"/></svg>UNARA</div><span><svg><use href="#lock"/></svg>Firma electrónica</span></header>
+<main>
+<article id="panel" class="plain">
+<div class="body"><div class="seal" aria-hidden="true"><svg><use id="status" href="#time"/></svg></div>
+<div role="status" aria-live="polite" aria-atomic="true">
+<h1>Firma electrónica</h1><p id="desc">Verificando tu acceso…</p></div>
+<div class="row" hidden><svg aria-hidden="true"><use href="#file"/></svg><div><h2>Calendario de obra</h2><span id="meta">Homer · PDF</span></div></div>
+<div class="actions">
+<button class="primary" id="view" hidden>Ver documento</button>
+<button class="primary" id="open" hidden>Revisar documento</button>
+<a class="primary" id="login" href="/portal/" target="_blank" rel="noopener" hidden>Abrir portal</a>
+<button class="text" id="refresh" hidden>Verificar estado</button>
+<button class="text" id="project" hidden>Ir al proyecto</button>
+</div><p id="notice" role="status"></p></div>
+<div class="scene" aria-hidden="true"><div class="sheet"><img src="calendario.svg" alt=""></div></div>
+</article>
 <iframe id="stage" hidden title="Documento para firma" sandbox="allow-scripts allow-forms allow-same-origin allow-downloads" referrerpolicy="no-referrer"></iframe>
-<button type="button" id="close" hidden>Cerrar revisión</button><p id="result" role="status" tabindex="-1"></p>
-<footer class="bar"><span>UNARA · Datos de prueba</span><a href="/portal/">Volver al portal</a></footer></main><script type="module" src="firma.mjs?v=3"></script></body></html>
+<button type="button" id="close" class="text" hidden>Cerrar revisión</button>
+<footer><div class="legend">Prueba interna <i>·</i> Datos de prueba</div><a href="/portal/">Volver al portal</a></footer>
+</main><script type="module" src="firma.mjs?v=4"></script></body></html>
