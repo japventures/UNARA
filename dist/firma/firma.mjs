@@ -25,6 +25,8 @@ function loginRequired(){
 function safeURL(raw){
  const u=new URL(raw);
  if(!['https://www.signwell.com','https://signwell.com'].includes(u.origin)||u.username||u.password||u.pathname==='/')throw Error();
+ // The provider requires this marker in embedded mode, as in its official SDK.
+ u.searchParams.set('signwell_embedded_iframe','1');
  return u.href;
 }
 async function update(action){
