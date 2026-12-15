@@ -54,8 +54,12 @@ export function renderCompanyOperations({document,firmKey=null,state={},draft=nu
   if(old?.editability.reason)form.append(el('p',{text:old.editability.reason}));
   form.append(el('p',{text:'El estado y las dependencias conservan sus controles actuales; este formulario edita los datos de la tarea.'}));
  }else{
-  selectField('Modalidad Northreach',model.development_route??'',[['','Por definir'],['shovel_ready','Shovel Ready'],['from_scratch','Desde cero']],v=>{model.development_route=v||null;});
-  selectField('Destino del inmueble',model.disposition,[['undecided','Por decidir'],['sell','Vender'],['retain','Conservar']],v=>{model.disposition=v;});
+  const routeField=selectField('Modalidad Northreach',model.development_route??'',[['','Por definir'],['shovel_ready','Shovel Ready'],['from_scratch','Desde cero']],v=>{model.development_route=v||null;});
+  const dispositionField=selectField('Destino del inmueble',model.disposition,[['undecided','Por decidir'],['sell','Vender'],['retain','Conservar']],v=>{model.disposition=v;});
+  const property=el('details',{class:'co-property'});
+  property.open=['northreach','amplify'].includes(firmKey)||model.development_route!=null||model.disposition!=='undecided';
+  property.append(el('summary',{text:'Datos del inmueble'}),el('div',{class:'co-property-fields'},routeField.parentElement,dispositionField.parentElement));
+  title.parentElement.classList.add('co-title');
   let clientSelect,contactSelect;
   const refreshBinding=()=>{const selecting=model.bindingMode==='select';if(clientSelect)clientSelect.disabled=disabled||!selecting;if(contactSelect){contactSelect.disabled=disabled||!selecting;const choice=snapshot.client_choices.find(c=>c.raw_client_id===model.rawClientId);contactSelect.replaceChildren(option('','Sin contacto'),...(choice?.contacts??[]).map(c=>option(c.raw_contact_id,c.label)));contactSelect.value=model.rawContactId??'';}};
   if(old)selectField('Cliente y contacto',model.bindingMode,[['keep','Conservar relación actual'],['select','Seleccionar otra relación disponible']],v=>{model.bindingMode=v;refreshBinding();});
@@ -71,7 +75,6 @@ export function renderCompanyOperations({document,firmKey=null,state={},draft=nu
   };
   let addContact;
   if(!old&&typeof onProjectRecord==='function'){
-   title.parentElement.classList.add('co-title');
    const open=kind=>{remember();onProjectRecord(kind);};
    const addClient=button('+ Crear cliente',()=>open('client'));
    addContact=button('+ Agregar contacto',()=>open('contact'));
@@ -84,6 +87,7 @@ export function renderCompanyOperations({document,firmKey=null,state={},draft=nu
   }
   contactSelect.parentElement.append(contactHint);updateContactHint();
   form.addEventListener('change',updateContactHint);
+  form.append(property);
   if(old)form.append(el('p',{text:'Conservar relación actual mantiene los identificadores de cliente y contacto del proyecto.'}));
   if(!snapshot.client_choices.length&&(old||typeof onProjectRecord!=='function'))form.append(el('p',{text:old?'No hay otras relaciones disponibles. Puedes conservar la relación actual.':'No hay clientes disponibles para crear un proyecto con este permiso.'}));
  }

@@ -17,6 +17,7 @@ import {buildProjectTaskModel,groupProjectTaskRows,projectTaskCounts,reconcilePr
  * A terminal No aplica row appears under Completadas, separately counted/labeled;
  * it never becomes a completed task or inflates completion percentages.
  */
+let workspaceSerial=0;
 export function renderProjectTaskWorkspace({document:doc,project,services=[],stages=[],tasks=[],operationalTasks=[],firmKey=null,allowedFirmKeys=null,nowDate,view={},busy=false,blocked=false,pending=false,message='',canCreate=false,onCreate,onRefresh,isCurrent,onViewChange,canChangeServiceStatus,canChangeOperationalStatus,canEditServiceTask,canEditOperationalTask,onSaveServiceStatus,onSaveOperationalStatus,onEditServiceTask,onEditOperationalTask}={}){
  if(!doc?.createElement)throw TypeError('Falta el documento para mostrar las tareas del proyecto.');
  const el=(tag,props={},...children)=>{const node=doc.createElement(tag);for(const[key,value]of Object.entries(props)){if(key==='text')node.textContent=String(value??'');else if(key==='class')node.className=value;else if(key in node)node[key]=value;else node.setAttribute(key,String(value));}for(const child of children.flat())if(child!==null&&child!==undefined)node.append(child.nodeType?child:doc.createTextNode(String(child)));return node;};
@@ -25,6 +26,8 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
  const locked=busy||blocked||Boolean(pending)||!project?.id;
  const permit=(fn,...args)=>{try{return typeof fn==='function'&&fn(...args)===true;}catch{return false;}};
  const button=(label,fn,{disabled=false,key='',className=''}={})=>{const b=el('button',{type:'button',class:'ptw-button'+(className?' '+className:''),disabled:disabled||typeof fn!=='function','aria-disabled':String(disabled||typeof fn!=='function'),text:label,...(key?{'data-focus-key':key}:{})});b.addEventListener('click',()=>{if(!b.disabled&&live())fn();});return b;};
+ const idPrefix='ptw-'+(++workspaceSerial)+'-';
+ const icon=open=>el('span',{class:'ptw-sign','aria-hidden':'true',text:open?'−':'+'});
  const clone=value=>structuredClone(value);
  const local={tab:view.tab==='completed'?'completed':'active',source:['all','services','independent'].includes(view.source)?view.source:'all',query:typeof view.query==='string'?view.query:'',showSubtasks:view.showSubtasks!==false,expandedGroups:{...view.expandedGroups},expandedStages:{...view.expandedStages},statusDrafts:clone(view.statusDrafts||{})};
  const remember=()=>{if(typeof onViewChange==='function'&&live())onViewChange(clone(local));};
@@ -37,7 +40,7 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
  const search=el('input',{type:'search',name:'project_task_query',value:local.query,maxLength:240,placeholder:'Buscar tarea, servicio o responsable','aria-label':'Buscar tareas',disabled:busy,'data-focus-key':'project-tasks:query'});
  const sources=el('nav',{class:'ptw-sources','aria-label':'Origen de las tareas'}),sourceButtons=new Map();
  for(const[key,label]of [['all','Todas'],['services','De servicios'],['independent','Independientes']]){const b=button(label,()=>{local.source=key;paint();remember();},{disabled:busy,key:'project-tasks:source:'+key});b.setAttribute('data-task-source',key);sourceButtons.set(key,b);sources.append(b);}
- const toggleAll=button('',()=>{local.showSubtasks=!local.showSubtasks;local.expandedGroups={};local.expandedStages={};paint();remember();},{disabled:busy,key:'project-tasks:subtasks:all'});toggleAll.setAttribute('data-subtasks-toggle','all');
+ const toggleAll=button('',()=>{local.showSubtasks=toggleAll.getAttribute('aria-expanded')!=='true';local.expandedGroups={};local.expandedStages={};paint();remember();},{disabled:busy,key:'project-tasks:subtasks:all'});toggleAll.setAttribute('data-subtasks-toggle','all');
  root.append(el('div',{class:'ptw-toolbar'},sources,el('label',{class:'ptw-search'},el('span',{class:'ptw-visually-hidden',text:'Buscar tareas'}),search),toggleAll));
  const count=el('p',{class:'ptw-count',role:'status','aria-live':'polite'}),list=el('div',{class:'ptw-groups'});root.append(count,list);
  const expandedGroup=key=>Object.hasOwn(local.expandedGroups,key)?local.expandedGroups[key]===true:local.showSubtasks;
@@ -49,21 +52,49 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
   const rows=filtered(),counts=projectTaskCounts(rows),selected=rows.filter(row=>local.tab==='active'?!['completed','not_applicable'].includes(row.task.status):['completed','not_applicable'].includes(row.task.status));
   for(const[key,b]of tabButtons){b.setAttribute('aria-current',local.tab===key?'page':'false');b.textContent=key==='active'?'Activas ('+counts.active+')':'Completadas ('+counts.completed+')';if(key==='completed')b.title=counts.completed+' completadas · '+counts.notApplicable+' no aplica';}
   for(const[key,b]of sourceButtons)b.setAttribute('aria-pressed',String(local.source===key));
-  toggleAll.textContent=local.showSubtasks?'Ocultar subtareas':'Mostrar subtareas';toggleAll.setAttribute('aria-expanded',String(local.showSubtasks));
+  const groups=groupProjectTaskRows(selected),servicesShown=groups.filter(g=>g.domain==='service');
+  const allOpen=servicesShown.length>0&&servicesShown.every(g=>expandedGroup(g.key)&&g.stages.every(s=>expandedStage(s.key)));
+  toggleAll.hidden=busy||!servicesShown.length;
+  toggleAll.replaceChildren(icon(allOpen),doc.createTextNode(allOpen?'Ocultar todas las subtareas':'Mostrar todas las subtareas'));
+  toggleAll.setAttribute('aria-expanded',String(allOpen));
   count.textContent=local.tab==='active'?counts.active+' activas · '+counts.completed+' completadas · '+counts.notApplicable+' no aplica':counts.completed+' completadas · '+counts.notApplicable+' no aplica';
   list.replaceChildren();
   if(busy){list.append(el('p',{class:'ptw-empty',role:'status',text:'Actualizando las tareas autorizadas…'}));return;}
   if(!selected.length){list.append(el('div',{class:'ptw-empty'},el('h3',{text:local.tab==='active'?'No hay tareas activas en esta selección':'No hay tareas cerradas en esta selección'}),el('p',{text:'Puedes cambiar el origen o la búsqueda.'})));return;}
   const allGroups=new Map(groupProjectTaskRows(rows).map(group=>[group.key,group]));
-  for(const group of groupProjectTaskRows(selected)){
+  let panelIndex=0;
+  for(const group of groups){
    const full=allGroups.get(group.key),wrapper=el('section',{class:'ptw-group','data-task-group':group.key}),heading=el('header',{class:'ptw-group-heading'},el('div',{},el('span',{class:'ptw-origin',text:group.domain==='service'?group.origin:'Independientes'}),el('h3',{text:group.label}),el('p',{text:full.counts.active+' activas · '+full.counts.completed+' completadas · '+full.counts.notApplicable+' no aplica'})));
    const body=el('div',{class:'ptw-group-body'});
    if(group.domain==='service'){
     wrapper.setAttribute('data-service-group',group.service.id);
-    const expanded=expandedGroup(group.key),toggle=button(expanded?'Ocultar subtareas':'Mostrar subtareas',()=>{const next=!expandedGroup(group.key);local.expandedGroups[group.key]=next;if(next)for(const stage of full.stages)local.expandedStages[stage.key]=true;paint();remember();},{key:'project-tasks:group:'+group.key});toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('data-subtasks-toggle',group.key);heading.append(toggle);body.hidden=!expanded;
+    const expanded=expandedGroup(group.key);
+    body.id=idPrefix+(++panelIndex);
+    const toggle=button('',()=>{
+     local.expandedGroups[group.key]=!expanded;
+     // Preserve individual stage choices when opening a service again.
+     if(!expanded&&!local.showSubtasks)for(const stage of full.stages){
+      if(!Object.hasOwn(local.expandedStages,stage.key))local.expandedStages[stage.key]=true;
+     }
+     paint();remember();
+    },{key:'project-tasks:group:'+group.key,className:'ptw-service-toggle'});
+    toggle.append(icon(expanded));
+    const action=(expanded?'Cerrar':'Abrir')+' etapas de '+group.label;
+    toggle.setAttribute('aria-label',action);toggle.title=action;
+    toggle.setAttribute('aria-controls',body.id);toggle.setAttribute('aria-expanded',String(expanded));
+    toggle.setAttribute('data-subtasks-toggle',group.key);heading.prepend(toggle);body.hidden=!expanded;
     for(const stage of group.stages){
      const stageRoot=el('section',{class:'ptw-stage','data-stage-group':stage.id}),stageBody=el('div',{class:'ptw-stage-tasks'}),opened=expandedStage(stage.key);
-     const stageToggle=button(stage.title+' · '+stage.rows.length+(stage.rows.length===1?' tarea':' tareas'),()=>{local.expandedStages[stage.key]=!expandedStage(stage.key);paint();remember();},{className:'ptw-stage-toggle',key:'project-tasks:stage:'+stage.key});stageToggle.setAttribute('aria-expanded',String(opened));stageBody.hidden=!opened;
+     stageBody.id=idPrefix+(++panelIndex);
+     const stageToggle=button('',()=>{
+      local.expandedStages[stage.key]=!opened;
+      paint();remember();
+     },{className:'ptw-stage-toggle',key:'project-tasks:stage:'+stage.key});
+     const amount=stage.rows.length;
+     stageToggle.append(icon(opened),el('span',{class:'ptw-stage-name',text:stage.title}),
+      el('span',{class:'ptw-stage-count',text:amount+(amount===1?' subtarea':' subtareas')}));
+     stageToggle.setAttribute('aria-expanded',String(opened));stageToggle.setAttribute('aria-controls',stageBody.id);
+     stageBody.hidden=!opened;
      for(const row of stage.rows)stageBody.append(renderRow(row));stageRoot.append(stageToggle,stageBody);body.append(stageRoot);
     }
    }else for(const row of group.rows)body.append(renderRow(row));
@@ -81,7 +112,7 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
   const dates=row.phase.key==='waiting'
    ? ['Fechas pendientes de la tarea anterior']
    : [task.starts_on?'Inicio '+task.starts_on:null,task.due_on?'Vence '+task.due_on:'Sin vencimiento'];
-  const article=el('article',{class:'ptw-task','data-task-domain':row.domain,'data-task-key':row.key,'data-task-id':task.id},el('div',{class:'ptw-task-copy'},el('span',{class:'ptw-origin',text:row.origin}),el('h4',{text:task.title}),el('p',{class:'ptw-task-meta',text:[...dates,task.assignee_label||task.assignment?.label||(task.assignment?.kind==='client'?'Cliente':'Sin asignar')].filter(Boolean).join(' · ')})),el('span',{class:'ptw-state','data-phase':row.phase.key,text:row.phase.label}));
+  const article=el('article',{class:'ptw-task','data-task-domain':row.domain,'data-task-key':row.key,'data-task-id':task.id},el('div',{class:'ptw-task-copy'},el('span',{class:'ptw-origin',text:legacy?'Subtarea':row.origin}),el('h4',{text:task.title}),el('p',{class:'ptw-task-meta',text:[...dates,task.assignee_label||task.assignment?.label||(task.assignment?.kind==='client'?'Cliente':'Sin asignar')].filter(Boolean).join(' · ')})),el('span',{class:'ptw-state','data-phase':row.phase.key,text:row.phase.label}));
   const select=el('select',{'aria-label':'Estado de '+task.title,'data-focus-key':'project-tasks:'+row.key+':status',disabled:locked||!canStatus||typeof saveCallback!=='function'||reconciled.stale},allowedStatuses.map(([value,label])=>el('option',{value,text:label,disabled:waiting&&!['pending','blocked'].includes(value)})));select.value=draft.status;
   const save=button('Guardar',()=>{if(disabled()||!live())return;const original={...task,revision:draft.revision,status:draft.baseStatus};saveCallback(original,draft.status);},{disabled:disabled(),key:'project-tasks:'+row.key+':save'});
   select.addEventListener('change',()=>{if(select.disabled||!live())return;draft.status=select.value;local.statusDrafts[row.key]={...draft};save.disabled=disabled();save.setAttribute('aria-disabled',String(save.disabled));remember();});

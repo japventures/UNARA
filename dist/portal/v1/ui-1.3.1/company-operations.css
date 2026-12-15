@@ -14,3 +14,9 @@
 .crv.co-inline-record .crv-detail,.crv.co-inline-record form,.crv.co-inline-record .crv-field{min-width:0;max-width:100%}
 .crv.co-inline-record select,.crv.co-inline-record input{max-width:100%;min-width:0}
 .crv.co-inline-record .crv-field select:disabled{color:#193b43;opacity:1}
+
+.unara-company-operations .co-property{grid-column:1/-1;min-width:0;border-top:1px solid #dbe6e4}
+.unara-company-operations .co-property summary{cursor:pointer;padding:14px 0;font-weight:600;color:#24585a;min-height:44px;box-sizing:border-box}
+.unara-company-operations .co-property summary:focus-visible{outline:2px solid #276865;outline-offset:2px}
+.unara-company-operations .co-property-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;padding:0 0 8px}
+@media(max-width:680px){.unara-company-operations .co-property-fields{grid-template-columns:minmax(0,1fr)}}

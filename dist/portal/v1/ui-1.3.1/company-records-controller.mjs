@@ -6,9 +6,9 @@ import {validArchiveIntent} from './archive-data.mjs';
 import {validateMergeReference} from './merge-journal.mjs';
 import {createCompanyArchiveWorkspace} from './company-archive-workspace.mjs';
 import {createCompanyMergeWorkspace} from './company-merge-workspace.mjs';
-import{createCompanyRecordsData,companyRecordsManifestKey,companyRecordsPermissionsEqual,validateCompanyRecordsIntent,CompanyRecordsError}from'./company-records-data.mjs?v=1.3.5';
+import{createCompanyRecordsData,companyRecordsManifestKey,companyRecordsPermissionsEqual,validateCompanyRecordsIntent,CompanyRecordsError}from'./company-records-data.mjs?v=1.3.6';
 import{createCompanyOperationsData}from'./company-operations-data.mjs';
-import{renderCompanyRecords}from'./company-records-view.mjs?v=1.3.5';
+import{renderCompanyRecords}from'./company-records-view.mjs?v=1.3.6';
 import{phoneDraftValues,normalizeClientPhone}from'../1.5.47/phone-input.mjs';
 const clone=v=>JSON.parse(JSON.stringify(v)),plain=v=>!!v&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null),same=(a,b)=>companyRecordsPermissionsEqual(a,b);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,identifier=v=>typeof v==='string'&&UUID.test(v);
@@ -83,7 +83,7 @@ export function createCompanyRecordsController({client,storage,getContext,onChan
    const after=await data.self(s.owner,s.firmKey,()=>current(s));gate(s);if(companyRecordsManifestKey(proof)!==companyRecordsManifestKey(after))throw safeError('stale','El alcance cambió durante la consulta. Actualiza para leer información vigente.');
    state.manifest=after;state.projects=projects;state.documents=documents;state.billing=billing;if(directory){state.directory=directory;if(state.selection){const selected=row(state.selection.kind,state.selection.id);state.selection=selected?{kind:recordKind(selected),id:selected.id,canonicalId:selected.canonical_id||null}:null;}}
    authorized=true;needsFresh=afterApplied;state.status='ready';if(journal)state.message=journal.invalid?'Hay una operación local que no se pudo verificar. No se enviarán cambios nuevos.':'Hay una operación pendiente de confirmación. Consulta su estado antes de guardar otra.';else if(s.panel!=='crm'&&s.projectId===null)state.message='Selecciona un proyecto para consultar sus metadatos.';return true;
-  }catch(error){if(!current(s))return false;authorized=false;needsFresh=true;state.manifest=null;state.directory={clients:[],people:[],links:[]};state.documents=null;state.billing=null;state.projects=[];state.status=afterApplied?'applied_stale':'error';state.message=afterApplied?'El cambio fue confirmado. Falta actualizar la información; no vuelvas a enviarlo.':error instanceof CompanyRecordsError?error.message:'No se pudo cargar la información. Actualiza para reintentar la consulta.';if(error.code==='denied')signal(onDenied,{firmKey:s.firmKey,panel:s.panel});return false;}
+  }catch(error){if(!current(s))return false;authorized=false;needsFresh=true;state.manifest=null;state.directory={clients:[],people:[],links:[]};state.documents=null;state.billing=null;state.projects=[];state.status=afterApplied?'applied_stale':'error';state.message=afterApplied?'El cambio fue confirmado. Falta actualizar la información; no vuelvas a enviarlo.':s.panel==='crm'&&error.code==='invalid_response'?'No se pudo verificar el directorio. Pulsa Actualizar. Si el problema continúa, indica a soporte la empresa seleccionada y la versión del portal.':error instanceof CompanyRecordsError?error.message:'No se pudo cargar la información. Actualiza para reintentar la consulta.';if(error.code==='denied')signal(onDenied,{firmKey:s.firmKey,panel:s.panel});return false;}
   finally{if(current(s)){state.busy=false;emit();}}
  }
  async function load(){const c=sync();if(disposed||!allowed(c)){authorized=false;state.status='error';state.message='Esta sección requiere Admin en la empresa seleccionada.';emit();return false;}if(state.busy||c.busy)return false;state.storageFault=false;restoreJournal(c.owner);return readWorkspace(snapshot());}
