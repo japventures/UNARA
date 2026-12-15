@@ -1,7 +1,7 @@
 import {FIRMS} from '../1.3.0/model.mjs';
 import {createCompanyOperationsData,decodeCompanyOperationsIntent,normalizeCompanyOperationInput,companyOperationBinding,companyOperationReceiptMatches} from './company-operations-data.mjs';
-import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.4';
-import {renderCompanyOperations} from './company-operations-view.mjs?v=1.3.4';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.5';
+import {renderCompanyOperations} from './company-operations-view.mjs?v=1.3.5';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,id=v=>typeof v==='string'&&v.length===36&&UUID.test(v),key=owner=>'unara-company-operations-v1:'+owner,MAX_JOURNAL=262144;
 const fresh=()=>({phase:'idle',scope:null,snapshot:null,screen:'projects',mode:'browse',selectedId:null,message:''});
 /** Dedicated firm-scoped project/task metadata UI. The NEW gateways alone
