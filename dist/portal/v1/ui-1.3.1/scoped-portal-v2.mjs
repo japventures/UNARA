@@ -5,14 +5,14 @@ import {createCompanyServicesController} from './company-services-controller.mjs
 import {createCompanyServicesData} from './company-services-data.mjs';
 import {createCompanyAdminController} from './company-admin-controller.mjs';
 import {createCompanyAdminData} from './company-admin-data.mjs';
-import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.5';
+import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.6';
 import {createCompanyOperationsData} from './company-operations-data.mjs';
-import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.5';
-import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs?v=1.3.5';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.6';
+import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs?v=1.3.6';
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
 import {createTeamV2Data,mergeTeamV2Workspaces,teamV2AccessFingerprint} from './team-v2-data.mjs';
-import {createPortalShell} from './portal-shell.mjs';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.6';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
@@ -22,7 +22,7 @@ import {HOME_TABS} from './home-summary.mjs';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {renderProjectGallery} from './project-gallery.mjs';
 import {renderProjectServices} from './project-services.mjs';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.6';
 import {renderProjectHome} from './project-home.mjs';
 
 // Separate host for scoped members and the empty authenticated shell. It never
@@ -89,7 +89,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  }
  const context=()=>{try{return getContext()||{};}catch{return {};}};
  const current=(captured=entry)=>{const c=context();return !disposed&&captured!==null&&entry===captured&&c.allowed===true&&c.owner===captured.owner&&c.epoch===captured.epoch;};
- const notify=()=>{if(current())onChange();};
+ const notify=()=>{if(renderPass)renderPass.data=null;if(current())onChange();};
  const clearUI=()=>{companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
  function reset(){
   accountPaused=false;accountResumeRead=null;companyMode=false;companyContinuityReload=null;projectHeading=null;instanceContext=null;companyReturn=null;resourceLoadScheduled=false;projectFilesHost?.reset();projectNotesWorkspace?.reset();operationalWorkspace?.reset();resetCompanySurfaces();++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;section='home';requestedFirm=null;homeTab='overview';homeTaskView={firm:'all',due:'all'};overviewTab='summary';pendingCreateKind=null;galleryView={query:'',company:'all',page:1};serviceViews.clear();taskViews.clear();drafts.clear();overviewViews.clear();clearUI();
@@ -149,7 +149,14 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  function resourceBusy(){if(!current())return false;return (section==='files'||section==='overview'&&overviewTab==='files')&&projectFilesHost?.getState().busy===true||(section==='notes'||section==='overview'&&overviewTab==='notes')&&projectNotesWorkspace?.getState().busy===true;}
  function warmProjectFiles(){if(!resourceAllowed()||context().busy||busy||resourceLoadScheduled||projectFilesHost.getState().phase!=='idle')return;const captured=entry,id=projectId;resourceLoadScheduled=true;queueMicrotask(()=>{resourceLoadScheduled=false;if(current(captured)&&projectId===id&&!context().busy&&!busy&&projectFilesHost.getState().phase==='idle')void projectFilesHost.open();});}
  function filesPanel(document){const slot=document.createElement('section');slot.setAttribute('aria-label','Carpetas del proyecto');if(!resourceAllowed()){slot.textContent='No se confirmó el acceso a los archivos de este proyecto.';return slot;}slot.append(projectFilesHost.render(document));if(projectFilesHost.getState().phase==='idle')warmProjectFiles();return slot;}
- const operationalData=()=>operationalWorkspace.datasets();
+ // Resource widgets request the same frozen task snapshot many times. Share it
+ // only during synchronous rendering, never between events or access epochs.
+ let renderPass=null;
+ function operationalData(){
+  const pass=renderPass;
+  if(!pass||!current(pass.entry))return operationalWorkspace.datasets();
+  return pass.data??=operationalWorkspace.datasets();
+ }
  const operationalBusy=()=>operationalWorkspace?.getState().busy===true;
  const navigationBusy=()=>busy||context().busy||companySurfaceBusy()||operationalBusy()||resourceBusy();
  // Background reads must not block a user's own Settings. Writes and uncertain
@@ -235,18 +242,19 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   closeOperational();leaveInstance();section=key;notify();
  }
 
- function firmsForProject(id=projectId){
+ function firmsForProject(id=projectId,data=operationalData()){
   const allowed=new Set(visibleFirms()),keys=new Set((snapshot?.workspaces||[]).filter(w=>allowed.has(w.firm_key)&&w.projects.some(v=>v.id===id)).map(w=>w.firm_key));
-  for(const p of operationalData().projects)if(p.id===id)for(const key of p.firms||[])if(allowed.has(key))keys.add(key);
+  for(const p of data.projects)if(p.id===id)for(const key of p.firms||[])if(allowed.has(key))keys.add(key);
   return [...keys].map(firm_key=>({firm_key}));
  }
  function visibleProjects(){
+  const data=operationalData();
   const directory=new Map((snapshot?.projects||[]).filter(p=>p.status==='active').map(p=>[p.id,{id:p.id,title:p.title,status:'active'}]));
-  for(const p of operationalData().projects)if(p.status==='active'&&Array.isArray(p.firms)&&p.firms.some(key=>visibleFirms().includes(key)))directory.set(p.id,{id:p.id,title:p.title,status:'active'});
-  return [...directory.values()].map(p=>({...p,firms:firmsForProject(p.id).map(w=>w.firm_key)})).filter(p=>p.firms.length>0);
+  for(const p of data.projects)if(p.status==='active'&&Array.isArray(p.firms)&&p.firms.some(key=>visibleFirms().includes(key)))directory.set(p.id,{id:p.id,title:p.title,status:'active'});
+  return [...directory.values()].map(p=>({...p,firms:firmsForProject(p.id,data).map(w=>w.firm_key)})).filter(p=>p.firms.length>0);
  }
  function project(){const value=visibleProjects().find(v=>v.id===projectId)||null;if(value&&entry)projectHeading={owner:entry.owner,epoch:entry.epoch,id:value.id,title:value.title};return value;}
- function projectFirmKeys(){return new Map(visibleProjects().map(p=>[p.id,firmsForProject(p.id).map(w=>w.firm_key)]));}
+ function projectFirmKeys(){return new Map(visibleProjects().map(p=>[p.id,p.firms]));}
  function awaitingOperationalProjects(){const states=operationalData().states;return visibleFirms().some(firm=>!states[firm]||['idle','loading','saving'].includes(states[firm].phase));}
  function reconcile(){
   const firms=visibleFirms();if(!firms.includes(requestedFirm))requestedFirm=null;
@@ -359,6 +367,12 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   queueMicrotask(()=>void readAccountSurface(held));
  }
  function render(document){
+  const previous=renderPass;
+  renderPass={entry,data:null};
+  try{return renderPage(document);}
+  finally{renderPass=previous;if(previous)previous.data=null;}
+ }
+ function renderPage(document){
   resumeAccountSurface();
   if(accountResumeRead&&(!current(accountResumeRead.entry)||section!=='company_admin'||firmKey!==accountResumeRead.firm||adminPanel!==accountResumeRead.panel))accountResumeRead=null;
   if(!document?.createElement)throw new TypeError('Falta el documento.');

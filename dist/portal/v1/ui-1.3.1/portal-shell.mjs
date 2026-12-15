@@ -88,7 +88,7 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  const notificationButton=button('Notificaciones · Conexión pendiente',()=>{});notificationButton.disabled=true;notificationButton.setAttribute('title','Conexión pendiente');notificationButton.append(el('span',{text:'Notificaciones'}),el('small',{text:'Pendiente'}));
  const activityButton=button('Registro de actividad · Conexión pendiente',()=>{});activityButton.disabled=true;activityButton.setAttribute('title','Conexión pendiente');activityButton.append(el('span',{text:'Registro de actividad'}),el('small',{text:'Pendiente'}));
  const accountBusy=()=>state.accountBlocked===true||(typeof state.accountBusy==='boolean'?state.accountBusy:state.busy);
- const settingsButton=button('Settings',()=>{if(accountBusy())return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.textContent='Settings';
+ const settingsButton=button('Settings',()=>{if(accountBusy())return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.append(el('span',{text:'Settings'}),el('small',{text:'Abrir perfil →'}));
  const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(settingsButton,notificationButton,activityButton,accountSignout);
  function closeAccount(restoreFocus=true){if(accountPanel.hidden)return;accountPanel.hidden=true;account.setAttribute('aria-expanded','false');if(restoreFocus&&!disposed&&!account.disabled)account.focus?.();}
  function openAccount(){if(!accountPanel.hidden||disposed||account.disabled||accountBusy()||typeof onAccountNavigate!=='function')return;closeCreate(false);accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
