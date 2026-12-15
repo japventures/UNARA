@@ -14,7 +14,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.4';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.5';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
