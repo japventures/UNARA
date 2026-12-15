@@ -1,7 +1,7 @@
 import {FIRMS} from '../1.3.0/model.mjs';
 /** Presentation only; callbacks require a connected, visible, current mount.
  * Controls are rendered only for real scoped gateways and actual row proofs. */
-export function renderCompanyOperations({document,firmKey=null,state={},draft=null,focusTarget=null,busy=false,blocked=false,canEdit=false,isCurrent,onClose,onReload,onBrowse,onSelect,onNew,onDraft,onDiscard,onSave}={}){
+export function renderCompanyOperations({document,firmKey=null,state={},draft=null,focusTarget=null,busy=false,blocked=false,canEdit=false,isCurrent,onClose,onReload,onBrowse,onSelect,onNew,onProjectRecord,onDraft,onDiscard,onSave}={}){
  if(!document?.createElement)throw TypeError('Falta el documento de administración de empresa.');
  const el=(tag,attrs={},...children)=>{const n=document.createElement(tag);for(const [k,v]of Object.entries(attrs)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const c of children.flat(Infinity))if(c!==null&&c!==undefined)n.append(c.nodeType?c:document.createTextNode(String(c)));return n;};
  const root=el('section',{class:'unara-company-admin unara-company-operations','aria-label':'Proyectos y tareas de empresa','aria-busy':busy?'true':'false'});
@@ -65,12 +65,27 @@ export function renderCompanyOperations({document,firmKey=null,state={},draft=nu
   const contactHint=el('small',{role:'status'});
   const updateContactHint=()=>{
    const client=snapshot.client_choices.find(item=>item.raw_client_id===model.rawClientId);
+   if(addContact)addContact.disabled=disabled||!client;
+   contactSelect.disabled=disabled||model.bindingMode!=='select'||!client?.contacts.length;
    contactHint.textContent=model.bindingMode!=='select'?'':!client?'Selecciona primero el cliente.':client.contacts.length?'':'Este cliente no tiene contactos disponibles en esta empresa.';
   };
+  let addContact;
+  if(!old&&typeof onProjectRecord==='function'){
+   title.parentElement.classList.add('co-title');
+   const open=kind=>{remember();onProjectRecord(kind);};
+   const addClient=button('+ Crear cliente',()=>open('client'));
+   addContact=button('+ Agregar contacto',()=>open('contact'));
+   addClient.disabled=disabled;
+   for(const [select,action] of [[clientSelect,addClient],[contactSelect,addContact]]){
+    const field=select.parentElement;
+    const group=el('div',{class:'co-relation'});
+    field.replaceWith(group);group.append(field,action);
+   }
+  }
   contactSelect.parentElement.append(contactHint);updateContactHint();
   form.addEventListener('change',updateContactHint);
   if(old)form.append(el('p',{text:'Conservar relación actual mantiene los identificadores de cliente y contacto del proyecto.'}));
-  if(!snapshot.client_choices.length)form.append(el('p',{text:old?'No hay otras relaciones disponibles. Puedes conservar la relación actual.':'No hay clientes disponibles para crear un proyecto con este permiso.'}));
+  if(!snapshot.client_choices.length&&(old||typeof onProjectRecord!=='function'))form.append(el('p',{text:old?'No hay otras relaciones disponibles. Puedes conservar la relación actual.':'No hay clientes disponibles para crear un proyecto con este permiso.'}));
  }
  const saveButton=el('button',{type:'submit',class:'ca-primary',text:old?'Guardar cambios':'Crear '+(taskScreen?'tarea':'proyecto'),disabled});
  form.addEventListener('submit',event=>{event.preventDefault();if(disabled||!live()||busy||blocked||!canEdit)return;if(!form.reportValidity())return;announce.textContent='';act(onSave)(structuredClone(model));});

@@ -5,9 +5,9 @@ import {createCompanyServicesController} from './company-services-controller.mjs
 import {createCompanyServicesData} from './company-services-data.mjs';
 import {createCompanyAdminController} from './company-admin-controller.mjs';
 import {createCompanyAdminData} from './company-admin-data.mjs';
-import {createCompanyOperationsController} from './company-operations-controller.mjs';
+import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.4';
 import {createCompanyOperationsData} from './company-operations-data.mjs';
-import {createCompanyRecordsController} from './company-records-controller.mjs';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.4';
 import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs';
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';

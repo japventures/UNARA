@@ -11,7 +11,7 @@ const labelFor=(directory,kind,id)=>directory?.[kind==='client'?'clients':'peopl
 function logicalRows(rows=[]){const result=new Map();for(const row of rows){const key=row.access==='full'?row.canonical_id:row.id;if(!result.has(key)||row.id===key)result.set(key,row);}return [...result.values()];}
 
 /** Pure renderer. All reads, writes, authorization and recovery belong to its controller. */
-export function renderCompanyRecords({document,state,onResumeLifecycle,onFilter,onOpenProject,onArchive,onMerge,onTab,onQuery,onSelect,onNew,onEdit,onDraft,onCancel,onSaveProfile,onOpenLink,onEditRole,onLinkDraft,onSaveLink,onCancelLink,onRefresh,onStatus,onProjectSelect,onBack,onRecordTab}={}){
+export function renderCompanyRecords({document,state,projectEntry=null,onResumeLifecycle,onFilter,onOpenProject,onArchive,onMerge,onTab,onQuery,onSelect,onNew,onEdit,onDraft,onCancel,onSaveProfile,onOpenLink,onEditRole,onLinkDraft,onSaveLink,onCancelLink,onRefresh,onStatus,onProjectSelect,onBack,onRecordTab}={}){
  if(!document?.createElement)throw TypeError('Falta el documento del directorio.');
  const el=(tag,props={},...children)=>{const node=document.createElement(tag);for(const[key,value]of Object.entries(props)){if(key==='text')node.textContent=value;else if(key==='class')node.className=value;else if(key.startsWith('on'))node.addEventListener(key.slice(2),value);else if(key in node)node[key]=value;else node.setAttribute(key,String(value));}for(const child of children.flat())if(child!=null)node.append(child.nodeType?child:document.createTextNode(String(child)));return node;};
  const button=(text,action,{disabled=false,secondary=false,focus=''}={})=>{const node=el('button',{type:'button',text,disabled:disabled||typeof action!=='function',class:secondary?'crv-secondary':'crv-primary',...(focus?{'data-focus-key':focus}:{})});node.addEventListener('click',()=>{if(!node.disabled&&typeof action==='function')action();});return node;};
@@ -23,9 +23,12 @@ export function renderCompanyRecords({document,state,onResumeLifecycle,onFilter,
  const busy=state.busy===true,blocked=busy||state.writeBlocked===true;
  const manifest=state.manifest,canWrite=manifest?.clients_manage_write===true&&manifest.effective_permissions?.includes('clients.manage')&&!blocked;
  const crmPanel=state.panel!=='documents'&&state.panel!=='billing';const root=el('section',{class:'crv'+(crmPanel?' unara-client-directory ucd161 crv162':''),'aria-busy':busy?'true':'false'});
- const title=state.panel==='documents'?'Archivos':state.panel==='billing'?'Billing':state.tab==='contacts'?'Contactos':'Clientes';
- const headerActions=el('div',{class:'ucd-actions'},button('Actualizar',onRefresh,{disabled:busy,secondary:true,focus:'refresh'}));if(crmPanel&&!state.selection&&!state.editor&&!state.linkEditor)headerActions.append(button(state.tab==='contacts'?'Nuevo contacto':'Nuevo cliente',()=>onNew?.(state.tab==='contacts'?'person':'client'),{disabled:!canWrite||Boolean(state.editor)||Boolean(state.linkEditor)||typeof onNew!=='function',focus:'new'}));root.append(el('header',{class:'crv-header'},el('div',{},crmPanel?null:muted(firmName(state.firmKey)),el('h2',{text:title,tabIndex:-1,'data-focus-key':'heading'})),headerActions));
- if(crmPanel&&state.lifecycleUnavailable)root.append(box('El directorio sigue disponible. Actualiza para confirmar los estados de archivo y las acciones de fusión.'));
+ if(projectEntry)root.classList.add('co-inline-record');
+ const title=projectEntry?'Crear proyecto · '+firmName(state.firmKey):state.panel==='documents'?'Archivos':state.panel==='billing'?'Billing':state.tab==='contacts'?'Contactos':'Clientes';
+ const headerActions=el('div',{class:'ucd-actions'},button('Actualizar',onRefresh,{disabled:busy,secondary:true,focus:'refresh'}));if(projectEntry)headerActions.prepend(button('Volver al proyecto',projectEntry.back,{disabled:busy,secondary:true}));
+ if(!projectEntry&&crmPanel&&!state.selection&&!state.editor&&!state.linkEditor)headerActions.append(button(state.tab==='contacts'?'Nuevo contacto':'Nuevo cliente',()=>onNew?.(state.tab==='contacts'?'person':'client'),{disabled:!canWrite||Boolean(state.editor)||Boolean(state.linkEditor)||typeof onNew!=='function',focus:'new'}));root.append(el('header',{class:'crv-header'},el('div',{},crmPanel?null:muted(firmName(state.firmKey)),el('h2',{text:title,tabIndex:-1,'data-focus-key':'heading'})),headerActions));
+ if(projectEntry)root.append(muted('El borrador del proyecto se conserva. Los registros que guardes estarán disponibles en el directorio de esta empresa.'));
+ if(!projectEntry&&crmPanel&&state.lifecycleUnavailable)root.append(box('El directorio sigue disponible. Actualiza para confirmar los estados de archivo y las acciones de fusión.'));
  if(state.message)root.append(box(state.message,state.status==='error'));
  if(state.pending){root.append(el('section',{class:'crv-recovery'},box('Hay un guardado pendiente de confirmación. Conservamos su referencia en esta pestaña.'),button('Consultar resultado',onStatus,{disabled:busy||!manifest?.crm_read,secondary:true,focus:'status'})));}
  if(state.lifecyclePending)root.append(el('section',{class:'crv-recovery'},box('Hay una operación CRM pendiente en '+firmName(state.lifecyclePending.firmKey)+'. Consulta su resultado antes de guardar otro cambio.'),button('Consultar operación CRM pendiente',onResumeLifecycle,{disabled:busy,secondary:true})));
@@ -57,6 +60,37 @@ export function renderCompanyRecords({document,state,onResumeLifecycle,onFilter,
   return root;
  }
 
+ if(projectEntry){
+  if(!manifest.crm_read||!manifest.clients_manage_write||!manifest.effective_permissions?.includes('clients.manage')){
+   root.append(muted('Necesitas permiso para administrar clientes en esta empresa. Puedes volver al proyecto y elegir un registro existente.'));
+   return root;
+  }
+  const detail=el('section',{class:'crv-detail','aria-label':'Registro para el proyecto'});
+  if(state.editor)appendProfile(detail);
+  else if(state.linkEditor)appendLink(detail,state.directory);
+  else if(!blocked&&!state.message)detail.append(muted('Vuelve al proyecto para seleccionar un registro.'));
+  root.append(detail);
+  return root;
+ }
+ function appendProfile(detail){
+  const editor=state.editor,draft={...editor.draft},client=editor.kind==='client';
+  detail.append(el('h3',{text:editor.mode==='create'?(client?'Nuevo cliente':'Nuevo contacto'):(client?'Editar cliente':'Editar contacto')}),muted(client?'Persona o entidad que contrata los servicios.':'Persona de contacto. Puede vincularse a varios clientes.'));
+  const form=el('form'),name=input('display_name',draft.display_name,{required:true,disabled:blocked}),email=input('email',draft.email,{type:'email',required:true,maxLength:254,disabled:blocked});
+  const remember=()=>onDraft?.({...draft});for(const[key,node]of [['display_name',name],['email',email]])node.addEventListener('input',()=>{draft[key]=node.value;remember();});
+  form.append(field(client?'Nombre o razón social *':'Nombre completo *',name));
+  if(client){const select=el('select',{name:'kind',required:true,disabled:blocked,'data-focus-key':'client-kind'},el('option',{value:'individual',text:'Persona'}),el('option',{value:'business',text:'Empresa'}));select.value=draft.kind||'individual';select.addEventListener('change',()=>{draft.kind=select.value;remember();});form.append(field('Tipo de cliente',select));}
+  form.append(field('Email *',email),renderClientPhone({document,prefix:'crv-'+editor.kind+'-'+editor.mode,target:draft,required:true,disabled:blocked,onDraft:remember}));
+  if(client){const address=input('address',draft.address,{maxLength:500,disabled:blocked});address.addEventListener('input',()=>{draft.address=address.value;remember();});form.append(field('Dirección · opcional',address));}
+  const actions=el('div',{class:'crv-actions'},button('Cancelar',projectEntry?.cancel||onCancel,{secondary:true,disabled:busy}));const save=el('button',{type:'submit',text:projectEntry?(client?'Crear cliente':'Crear contacto y continuar'):editor.mode==='create'?'Crear registro':'Guardar cambios',disabled:blocked,class:'crv-primary'});actions.append(save);form.append(actions);form.addEventListener('submit',event=>{event.preventDefault();if(!blocked)onSaveProfile?.({...draft});});detail.append(form);
+ }
+ function appendLink(detail,directory){
+  const edit=state.linkEditor,local={...edit},form=el('form',{class:'crv-link-form'});form.append(el('h3',{text:projectEntry?'Vincular contacto al proyecto':edit.mode==='role'?'Editar relación':'Vincular contacto existente'}));
+  const choose=(kind,value)=>{const select=el('select',{required:true,disabled:blocked||edit.mode==='role'||Boolean(projectEntry&&kind==='client'),'data-focus-key':'link-'+kind});select.append(el('option',{value:'',text:'Seleccionar '+(kind==='client'?'cliente':'contacto')}));const candidates=logicalRows(directory[kind==='client'?'clients':'people']).filter(r=>r.access==='full'&&r.can_edit);if(value&&!candidates.some(r=>r.id===value)){const actual=directory[kind==='client'?'clients':'people'].find(r=>r.id===value);if(actual)candidates.push(actual);}for(const r of candidates)select.append(el('option',{value:r.id,text:r.display_name}));select.value=value||'';select.addEventListener('change',()=>{local[kind+'_id']=select.value;onLinkDraft?.({...local});});return select;};
+  form.append(field(projectEntry?'Cliente':'Client',choose('client',edit.client_id)),field(projectEntry?'Contacto':'Contact',choose('person',edit.person_id)));
+  if(projectEntry)form.append(button('+ Nuevo contacto',projectEntry.newPerson,{disabled:blocked,secondary:true}));
+  const role=el('select',{required:true,disabled:blocked,'data-focus-key':'relationship'},el('option',{value:'',text:projectEntry?'Selecciona una relación':'Select role'}));if(edit.role_label&&!CONTACT_ROLES.includes(edit.role_label))role.append(el('option',{value:edit.role_label,text:edit.role_label+' · existing',disabled:true}));for(const r of CONTACT_ROLES)role.append(el('option',{value:r,text:projectEntry?({Owner:'Propietario',Staff:'Personal',Admin:'Administrador'})[r]:r}));role.value=edit.role_label||'';role.addEventListener('change',()=>{local.role_label=role.value;onLinkDraft?.({...local});});form.append(field(projectEntry?'Relación con el cliente':'Role / relationship',role),muted(projectEntry?'La relación se guarda en el directorio y no otorga acceso al portal.':'Esta relación corresponde al cliente seleccionado.'));
+  const actions=el('div',{class:'crv-actions'},button('Cancelar',projectEntry?.back||onCancelLink,{secondary:true,disabled:busy}),el('button',{type:'submit',text:'Guardar relación',disabled:blocked,class:'crv-primary'}));form.append(actions);form.addEventListener('submit',event=>{event.preventDefault();if(!blocked)onSaveLink?.({...local});});detail.append(form);
+ }
  const tabs=el('nav',{class:'crv-tabs ucd-tabs unara-menu2 ucd161-folders','aria-label':'Clientes y contactos','data-menu2':'clients'});
  for(const[key,label]of [['clients','Clientes'],['contacts','Contactos']]){const tab=button(label,()=>onTab?.(key),{secondary:true,disabled:busy,focus:'tab-'+key});tab.prepend(el('span',{class:'ucd161-folder','aria-hidden':'true'}));tab.setAttribute('aria-current',state.tab===key?'page':'false');tabs.append(tab);}root.append(tabs);
  if(!manifest.crm_read){root.append(muted('El directorio no está habilitado para este acceso.'));return root;}
@@ -106,15 +140,7 @@ export function renderCompanyRecords({document,state,onResumeLifecycle,onFilter,
  const selected=state.selection?.kind?directory[state.selection.kind==='client'?'clients':'people'].find(r=>r.id===state.selection.id):null;
  const detail=el('section',{class:'crv-detail','aria-label':'Detalle del registro'});if(state.selection||state.editor||state.linkEditor){toolbar.hidden=true;archiveFilters.hidden=true;selectionBar.hidden=true;list.hidden=true;}
  if(state.editor){
-  const editor=state.editor,draft={...editor.draft},client=editor.kind==='client';
-  detail.append(el('h3',{text:editor.mode==='create'?(client?'Nuevo cliente':'Nuevo contacto'):(client?'Editar cliente':'Editar contacto')}),muted(client?'Persona o entidad que contrata los servicios.':'Persona de contacto. Puede vincularse a varios clientes.'));
-  const form=el('form'),name=input('display_name',draft.display_name,{required:true,disabled:blocked}),email=input('email',draft.email,{type:'email',required:true,maxLength:254,disabled:blocked});
-  const remember=()=>onDraft?.({...draft});for(const[key,node]of [['display_name',name],['email',email]])node.addEventListener('input',()=>{draft[key]=node.value;remember();});
-  form.append(field(client?'Nombre o razón social *':'Nombre completo *',name));
-  if(client){const select=el('select',{name:'kind',required:true,disabled:blocked,'data-focus-key':'client-kind'},el('option',{value:'individual',text:'Persona'}),el('option',{value:'business',text:'Empresa'}));select.value=draft.kind||'individual';select.addEventListener('change',()=>{draft.kind=select.value;remember();});form.append(field('Tipo de cliente',select));}
-  form.append(field('Email *',email),renderClientPhone({document,prefix:'crv-'+editor.kind+'-'+editor.mode,target:draft,required:true,disabled:blocked,onDraft:remember}));
-  if(client){const address=input('address',draft.address,{maxLength:500,disabled:blocked});address.addEventListener('input',()=>{draft.address=address.value;remember();});form.append(field('Dirección · opcional',address));}
-  const actions=el('div',{class:'crv-actions'},button('Cancelar',onCancel,{secondary:true,disabled:busy}));const save=el('button',{type:'submit',text:editor.mode==='create'?'Crear registro':'Guardar cambios',disabled:blocked,class:'crv-primary'});actions.append(save);form.append(actions);form.addEventListener('submit',event=>{event.preventDefault();if(!blocked)onSaveProfile?.({...draft});});detail.append(form);
+  appendProfile(detail);
  }else if(selected){
   root.querySelector('.crv-header h2').textContent=selected.display_name;toolbar.hidden=true;archiveFilters.hidden=true;selectionBar.hidden=true;list.hidden=true;
   detail.append(button(isClient?'Todos los clientes':'Todos los contactos',onBack,{secondary:true,disabled:busy,focus:'all-records'}));
@@ -130,11 +156,7 @@ export function renderCompanyRecords({document,state,onResumeLifecycle,onFilter,
  }else detail.append(muted('Selecciona un registro para consultar su información.'));
 
  if(state.linkEditor){
-  const edit=state.linkEditor,local={...edit},form=el('form',{class:'crv-link-form'});form.append(el('h3',{text:edit.mode==='role'?'Editar relación':'Vincular contacto existente'}));
-  const choose=(kind,value)=>{const select=el('select',{required:true,disabled:blocked||edit.mode==='role','data-focus-key':'link-'+kind});select.append(el('option',{value:'',text:'Seleccionar '+(kind==='client'?'cliente':'contacto')}));const candidates=logicalRows(directory[kind==='client'?'clients':'people']).filter(r=>r.access==='full'&&r.can_edit);if(value&&!candidates.some(r=>r.id===value)){const actual=directory[kind==='client'?'clients':'people'].find(r=>r.id===value);if(actual)candidates.push(actual);}for(const r of candidates)select.append(el('option',{value:r.id,text:r.display_name}));select.value=value||'';select.addEventListener('change',()=>{local[kind+'_id']=select.value;onLinkDraft?.({...local});});return select;};
-  form.append(field('Client',choose('client',edit.client_id)),field('Contact',choose('person',edit.person_id)));
-  const role=el('select',{required:true,disabled:blocked,'data-focus-key':'relationship'},el('option',{value:'',text:'Select role'}));if(edit.role_label&&!CONTACT_ROLES.includes(edit.role_label))role.append(el('option',{value:edit.role_label,text:edit.role_label+' · existing',disabled:true}));for(const r of CONTACT_ROLES)role.append(el('option',{value:r,text:r}));role.value=edit.role_label||'';role.addEventListener('change',()=>{local.role_label=role.value;onLinkDraft?.({...local});});form.append(field('Role / relationship',role),muted('Esta relación corresponde al cliente seleccionado.'));
-  const actions=el('div',{class:'crv-actions'},button('Cancelar',onCancelLink,{secondary:true,disabled:busy}),el('button',{type:'submit',text:'Guardar relación',disabled:blocked,class:'crv-primary'}));form.append(actions);form.addEventListener('submit',event=>{event.preventDefault();if(!blocked)onSaveLink?.({...local});});detail.append(form);
+  appendLink(detail,directory);
  }
  layout.append(detail);root.append(layout);selectionActions();return root;
 }
