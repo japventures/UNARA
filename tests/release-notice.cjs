@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const html = fs.readFileSync('dist/portal/index.html','utf8');
 const current = html.match(/name="unara-design-version" content="([^"]+)"/)[1];
 const next = current.replace(/\d+$/, n => String(Number(n)+10));
-const entry = html.match(/src="\.\/(v1\/[^"]+\/bootstrap\.mjs)"/)[1];
+const entry = html.match(/src="\.\/(v1\/[^"]+\/bootstrap\.mjs)(?:\?v=[\d.]+)?"/)[1];
 const url = 'https://qa.invalid/portal/';
 const app = `import {createPortalShell} from './portal-shell.mjs';
 const root = document.getElementById('app');

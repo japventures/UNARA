@@ -1,6 +1,7 @@
 import {FIRMS} from '../1.3.0/model.mjs';
 import {createCompanyOperationsData,decodeCompanyOperationsIntent,normalizeCompanyOperationInput,companyOperationBinding,companyOperationReceiptMatches} from './company-operations-data.mjs';
-import {renderCompanyOperations} from './company-operations-view.mjs';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.4';
+import {renderCompanyOperations} from './company-operations-view.mjs?v=1.3.4';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,id=v=>typeof v==='string'&&v.length===36&&UUID.test(v),key=owner=>'unara-company-operations-v1:'+owner,MAX_JOURNAL=262144;
 const fresh=()=>({phase:'idle',scope:null,snapshot:null,screen:'projects',mode:'browse',selectedId:null,message:''});
 /** Dedicated firm-scoped project/task metadata UI. The NEW gateways alone
@@ -13,7 +14,9 @@ export function createCompanyOperationsController({client,storage,getContext,onC
  const current=(captured=entry)=>{const c=context();return !disposed&&captured!==null&&entry===captured&&candidate(c)&&c.owner===captured.owner&&c.epoch===captured.epoch&&c.firmKey===captured.firm&&c.accessRevisionKey===captured.accessKey;};
  const notify=()=>{if(current())try{onChange();}catch{}};
  const signal=(fn,...args)=>{if(typeof fn==='function')try{fn(...args);}catch{}};
- function reset(){++generation;++renderGeneration;entry=null;busy=false;pending=null;pendingRaw=null;storageFault=false;state=fresh();focusTarget=null;drafts.clear();}
+ let intake=null;
+ function clearIntake(){const old=intake;intake=null;old?.dispose();}
+ function reset(){clearIntake();++generation;++renderGeneration;entry=null;busy=false;pending=null;pendingRaw=null;storageFault=false;state=fresh();focusTarget=null;drafts.clear();}
  function restore(){pending=null;pendingRaw=null;storageFault=false;if(typeof storage?.getItem!=='function'||typeof storage?.setItem!=='function'||typeof storage?.removeItem!=='function'){storageFault=true;return;}try{const raw=storage.getItem(key(entry.owner));if(raw===null)return;if(typeof raw!=='string'||raw.length>MAX_JOURNAL)throw Error();pending=decodeCompanyOperationsIntent(JSON.parse(raw),entry.owner);pendingRaw=raw;}catch{storageFault=true;}}
  function adopt(){const c=context();if(disposed||!candidate(c)){if(entry)reset();return false;}if(current())return true;reset();entry=Object.freeze({owner:c.owner,epoch:c.epoch,firm:c.firmKey,accessKey:c.accessRevisionKey});restore();return true;}
  function persist(value){if(!current()||pending||storageFault)throw Error('Falta confirmar una referencia anterior de esta cuenta.');const intent=decodeCompanyOperationsIntent(value,entry.owner),raw=JSON.stringify(intent);if(raw.length>MAX_JOURNAL)throw Error('La operación supera el límite de recuperación de esta pestaña.');if(storage.getItem(key(entry.owner))!==null)throw Error('Hay otro guardado de empresa pendiente en esta pestaña.');const record={intent,raw};try{storage.setItem(key(entry.owner),raw);if(storage.getItem(key(entry.owner))!==raw)throw Error('No se pudo conservar la referencia del guardado.');}catch(e){e.preparedRecord=record;e.notAttempted=true;throw e;}pending=intent;pendingRaw=raw;return record;}
@@ -46,6 +49,42 @@ export function createCompanyOperationsController({client,storage,getContext,onC
  function select(kind,recordId){if(!editable(kind))return;const screen=kind==='task'?'tasks':'projects',row=state.snapshot[screen].find(r=>r.id===recordId);if(!row)return;state.screen=screen;state.selectedId=row.id;state.mode='edit';const d=drafts.get(draftKey());state.phase=d&&d.revision!==row.revision?'draft_stale':'ready';state.message=state.phase==='draft_stale'?'El registro cambió. Conservamos tu borrador anterior.':'';notify();}
  function create(kind){if(!editable(kind))return;state.screen=kind==='task'?'tasks':'projects';state.mode='new';state.selectedId=null;if(!drafts.has(draftKey()))drafts.set(draftKey(),kind==='task'?{kind:'task',id:null,revision:0,title:'',projectId:'',serviceId:'',stageId:'',starts_on:null,due_on:null,assignee:{kind:'unassigned'}}:{kind:'project',id:null,revision:0,title:'',development_route:null,disposition:'undecided',bindingMode:'select',rawClientId:'',rawContactId:null});state.message='';notify();}
  function rememberDraft(value){if(!available()||!['new','edit'].includes(state.mode)||!value||value.kind!==(state.screen==='tasks'?'task':'project'))return;const row=state.mode==='edit'?state.snapshot[state.screen].find(r=>r.id===state.selectedId):null;if(value.id!==(row?.id??null)||value.revision!==(row?.revision??0))return;drafts.set(draftKey(),structuredClone(value));}
+ function openRecord(kind){
+  if(intake||!editable('project')||state.mode!=='new'||state.screen!=='projects')return;
+  const captured=entry,key=draftKey(),draft=drafts.get(key);
+  if(!draft||!['client','contact'].includes(kind))return;
+  const choice=state.snapshot.client_choices.find(c=>c.raw_client_id===draft.rawClientId);
+  if(kind==='contact'&&!choice)return;
+  const clientId=kind==='contact'?choice.canonical_client_id:null;
+  let controller;
+  const active=()=>current(captured)&&intake===controller&&drafts.get(key)===draft;
+  const finish=async result=>{
+   if(!active())return;
+   clearIntake();
+   if(!result){notify();return;}
+   // Only use current project choices, never a person ID as a contact ID.
+   const loading=load(),ticket=generation;
+   const refreshed=await loading;
+   if(!refreshed||!current(captured)||generation!==ticket||!editable('project')||
+      state.mode!=='new'||state.screen!=='projects'||drafts.get(key)!==draft)return;
+   const target=state.snapshot.client_choices.find(c=>c.canonical_client_id===result.clientId&&
+    c.raw_client_id===(clientId?choice.raw_client_id:result.clientId));
+   const link=target?.contacts.find(c=>c.canonical_person_id===result.personId&&result.ids?.includes(c.raw_contact_id));
+   if(target&&(!clientId||link)){
+    draft.rawClientId=target.raw_client_id;
+    draft.rawContactId=link?.raw_contact_id??null;
+    state.message=link?'Contacto vinculado y seleccionado.':'Cliente creado y seleccionado.';
+   }else{
+    state.message='Registro guardado. Actualiza y revisa la selección antes de crear el proyecto.';
+   }
+   notify();
+  };
+  controller=createCompanyRecordsController({client,storage,waitForAuthorization,onDenied,
+   getContext:()=>({...context(),allowed:active(),panel:'crm',projectId:null}),
+   onChange:()=>{if(active())notify();},projectEntry:{clientId,finish}});
+  intake=controller;
+  void controller.openForProject();
+ }
  function discard(){if(!navigable())return;drafts.delete(draftKey());if(state.mode==='new'){state.mode='browse';state.selectedId=null;}state.phase='ready';state.message='';notify();}
  function makeIntent(model){
   const kind=state.screen==='tasks'?'task':'project',old=state.mode==='edit'?state.snapshot[state.screen].find(r=>r.id===state.selectedId):null;
@@ -75,6 +114,6 @@ export function createCompanyOperationsController({client,storage,getContext,onC
   finally{if(live()){busy=false;notify();}}
  }
  function close(){if(!current()||busy||context().busy)return;reset();signal(onClose);}
- function render(document){const admitted=adopt()&&current(),captured=entry,revision=++renderGeneration,isCurrent=()=>admitted&&current(captured)&&renderGeneration===revision;return renderCompanyOperations({document,focusTarget,firmKey:admitted?captured.firm:null,state:admitted?state:fresh(),draft:admitted?drafts.get(draftKey())??null:null,busy:busy||context().busy===true,blocked:context().blocked===true,canEdit:available(),isCurrent,onClose:close,onReload:()=>{void load();},onBrowse:browse,onSelect:select,onNew:create,onDraft:rememberDraft,onDiscard:discard,onSave:model=>{void save(model);}});}
- return Object.freeze({open(){if(adopt()){focusTarget=null;void load();}},async openEdit(kind,recordId,{projectId=null,serviceId=null}={}){if(!['project','task'].includes(kind)||!id(recordId)||projectId!==null&&!id(projectId)||serviceId!==null&&!id(serviceId)||!adopt()||busy||context().busy)return false;const captured=entry;focusTarget={kind,id:recordId,projectId,serviceId};await load();if(!current(captured)||!state.snapshot)return false;const row=state.snapshot[kind==='task'?'tasks':'projects'].find(r=>r.id===recordId);if(!row||projectId!==null&&(kind==='project'?row.id:row.project_id)!==projectId||serviceId!==null&&row.service_id!==serviceId)return false;select(kind,recordId);return state.mode==='edit'&&state.selectedId===recordId;},async openCreate(kind){if(adopt()&&['project','task'].includes(kind)){const captured=entry;await load();if(current(captured))create(kind);}},load,render,reset,getState(){const admitted=adopt()&&current();return Object.freeze({phase:admitted?state.phase:'idle',firmKey:admitted?entry.firm:null,busy:admitted&&busy,pending:admitted&&(Boolean(pending)||storageFault),pendingFirm:admitted?pending?.firm_key??null:null,authorized:admitted&&state.scope!==null,permissionFingerprint:admitted?state.scope?.permission_fingerprint??null:null,canManageTasks:admitted&&state.scope?.can_manage_tasks===true,canManageProjects:admitted&&state.scope?.can_manage_projects===true,canEdit:admitted&&available()});},dispose(){if(disposed)return;reset();disposed=true;}});
+ function render(document){const admitted=adopt()&&current(),captured=entry,revision=++renderGeneration,isCurrent=()=>admitted&&current(captured)&&renderGeneration===revision;if(admitted&&intake)return intake.render(document);return renderCompanyOperations({document,onProjectRecord:openRecord,focusTarget,firmKey:admitted?captured.firm:null,state:admitted?state:fresh(),draft:admitted?drafts.get(draftKey())??null:null,busy:busy||context().busy===true,blocked:context().blocked===true,canEdit:available(),isCurrent,onClose:close,onReload:()=>{void load();},onBrowse:browse,onSelect:select,onNew:create,onDraft:rememberDraft,onDiscard:discard,onSave:model=>{void save(model);}});}
+ return Object.freeze({open(){if(adopt()){focusTarget=null;void load();}},async openEdit(kind,recordId,{projectId=null,serviceId=null}={}){if(!['project','task'].includes(kind)||!id(recordId)||projectId!==null&&!id(projectId)||serviceId!==null&&!id(serviceId)||!adopt()||busy||context().busy)return false;const captured=entry;focusTarget={kind,id:recordId,projectId,serviceId};await load();if(!current(captured)||!state.snapshot)return false;const row=state.snapshot[kind==='task'?'tasks':'projects'].find(r=>r.id===recordId);if(!row||projectId!==null&&(kind==='project'?row.id:row.project_id)!==projectId||serviceId!==null&&row.service_id!==serviceId)return false;select(kind,recordId);return state.mode==='edit'&&state.selectedId===recordId;},async openCreate(kind){if(adopt()&&['project','task'].includes(kind)){const captured=entry;await load();if(current(captured))create(kind);}},load:()=>intake?intake.load():load(),render,reset,getState(){const admitted=adopt()&&current(),crm=intake?.projectState();return Object.freeze({phase:admitted?state.phase:'idle',firmKey:admitted?entry.firm:null,busy:admitted&&(busy||crm?.busy===true),pending:admitted&&(Boolean(pending)||storageFault||crm?.pending===true),pendingFirm:admitted?pending?.firm_key??null:null,authorized:admitted&&state.scope!==null,permissionFingerprint:admitted?state.scope?.permission_fingerprint??null:null,canManageTasks:admitted&&state.scope?.can_manage_tasks===true,canManageProjects:admitted&&state.scope?.can_manage_projects===true,canEdit:admitted&&available()});},dispose(){if(disposed)return;reset();disposed=true;}});
 }
