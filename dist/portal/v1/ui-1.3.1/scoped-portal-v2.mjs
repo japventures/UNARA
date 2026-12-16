@@ -12,7 +12,7 @@ import {createCompanyRecordsData,companyRecordsManifestKey} from './company-reco
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
 import {createTeamV2Data,mergeTeamV2Workspaces,teamV2AccessFingerprint} from './team-v2-data.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.6';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.7';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
@@ -292,6 +292,11 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  function showHome(tab=homeTab){
   if(!current()||navigationBusy())return;closeOperational();leaveInstance();homeTab=HOME_TABS.some(([key])=>key===tab)?tab:'overview';projectId=null;firmKey=null;requestedFirm=null;section='home';notify();
  }
+ function getFeed(){
+  if(!current()||status!=='ready'||!snapshot||context().busy)return null;
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  return {today,data:homeData(),operationalTasks:operationalRows(),allowedFirms:visibleFirms()};
+ }
  function homeData(){
   const workspaces=(snapshot?.workspaces||[]).filter(w=>visibleFirms().includes(w.firm_key)&&(!companyMode||!firmKey||w.firm_key===firmKey));
   return {projects:visibleProjects().filter(p=>!companyMode||!firmKey||firmsForProject(p.id).some(w=>w.firm_key===firmKey)),services:workspaces.flatMap(w=>w.services),stages:workspaces.flatMap(w=>w.stages),tasks:workspaces.flatMap(w=>w.tasks)};
@@ -401,7 +406,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    userFirstName:typeof c.firstName==='string'?c.firstName:'',userLastName:typeof c.lastName==='string'?c.lastName:'',userPhotoUrl:typeof c.photoUrl==='string'?c.photoUrl:'',
    createAvailability:{project:createInContext,client:createInContext,task:canCreateIndependent(companyMode?firmKey:null),document:false,progress:scoped&&self.memberships.some(m=>m.capabilities.includes('tasks.status.write'))},accountActions,
    onCreate:key=>{if(!current()||navigationBusy())return;if(key==='progress'){showHome('tasks');return;}beginCreate(key);},
-   onAccountNavigate:()=>{if(current()&&!accountNavigationBusy()){if(typeof onSettings==='function')onSettings();else if(typeof onSecurity==='function')onSecurity();}},onNavigate:scoped?railSection:undefined,onSignOut:()=>{if(current())onSignOut();}});
+   getFeed,onAccountNavigate:()=>{if(current()&&!accountNavigationBusy()){if(typeof onSettings==='function')onSettings();else if(typeof onSecurity==='function')onSecurity();}},onNavigate:scoped?railSection:undefined,onSignOut:()=>{if(current())onSignOut();}});
   uiShell.setState({admin:false,workspace:true,staff:true,readOnlyOverview:section==='overview',accountRoleLabel:scoped?roleLabel:'Mi cuenta',busy:surfaceBusy,accountBusy:accountNavigationBusy(),
    active:section==='home'?'home':section==='overview'&&selectedProject?'overview':'projects',userEmail:typeof c.email==='string'?c.email:'',title:projectTitle||(section==='home'?'Home':section==='company_admin'?(adminPanel==='crm'?'Clientes':adminPanel==='documents'?'Archivos':'Settings'):section==='create_company'?'Crear':section==='overview'?'Overview':'Proyectos'),contextCompany:selectedProject&&companyMode&&(['project_home','services','tasks','files','notes'].includes(section)||section==='company_admin'&&instanceContext)?firmKey:null,canManageCompany:false,canNavigateCompanies:true,clientPreviewControlVisible:Boolean(selectedProject),clientPreviewAvailable:false});
   if(restoreAccount)uiShell.openAccount();
@@ -524,6 +529,6 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   }
   return root;
  }
- return Object.freeze({adopt,load,render,reset,verifyCompanyAdminContinuity,resumeCompanyAfterContinuity,pauseUI:pauseForAccount,navigate:railSection,selectCompany:selectFirm,manageCompany:openCompanyAdmin,getState:()=>({mode:entry?.self.kind||null,status,busy:busy||operationalBusy()||resourceBusy(),blocked,files:projectFilesHost?.getState(),notes:projectNotesWorkspace?.getState(),operationalOpen:operationalWorkspace.isOpen(),hasPending:Boolean(pending)||storageFault||hasCompanyCatalogPending()||operationalWorkspace.getState().hasPending||projectFilesHost?.getState().pending||projectNotesWorkspace?.getState().pending,projectId,firmKey,section,requestedFirm,homeTab,overviewTab,adminPanel,instanceContext:instanceContext?{...instanceContext}:null}),
+ return Object.freeze({adopt,load,render,reset,verifyCompanyAdminContinuity,resumeCompanyAfterContinuity,getFeed,pauseUI:pauseForAccount,navigate:railSection,selectCompany:selectFirm,manageCompany:openCompanyAdmin,getState:()=>({mode:entry?.self.kind||null,status,busy:busy||operationalBusy()||resourceBusy(),blocked,files:projectFilesHost?.getState(),notes:projectNotesWorkspace?.getState(),operationalOpen:operationalWorkspace.isOpen(),hasPending:Boolean(pending)||storageFault||hasCompanyCatalogPending()||operationalWorkspace.getState().hasPending||projectFilesHost?.getState().pending||projectNotesWorkspace?.getState().pending,projectId,firmKey,section,requestedFirm,homeTab,overviewTab,adminPanel,instanceContext:instanceContext?{...instanceContext}:null}),
   dispose(){if(disposed)return;companyAdmin?.dispose();companyOperations?.dispose();companyRecords?.dispose();companyServices?.dispose();operationalWorkspace?.dispose();projectFilesHost?.dispose();projectNotesWorkspace?.dispose();reset();disposed=true;}});
 }
