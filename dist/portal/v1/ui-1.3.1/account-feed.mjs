@@ -58,3 +58,63 @@ export function showAccountFeed({shell,el,getFeed,activity,account}){
  shell.append(dialog);
  dialog.showModal();
 }
+
+// Only the authorized, in-memory Home snapshot is searched. Never fetch a wider directory.
+export function quickRows(feed){
+ const {data,today,allowedFirms,firmScope,operationalTasks=[],owner,email,clientFor}=feed;
+ const summary=buildHomeSummary(data,{today,allowedFirms,firmScope,operationalTasks});
+ const rows=[],ops=new Map(operationalTasks.map(t=>[t.id,t]));
+ for(const project of summary.projects){
+  rows.push({name:project.title,kind:'Proyecto',info:'',go:()=>feed.openProject(project.id)});
+  const name=clientFor?.(project.id);
+  if(name)rows.push({name,kind:'Cliente',info:project.title,go:()=>feed.openProject(project.id)});
+ }
+ for(const task of summary.tasks){
+  const op=task.task_kind==='operational',target=summary.taskTargets.get(op?task.key:task.id);
+  if(!target)continue;
+  const raw=op?ops.get(task.id):task;
+  const assignee=raw?.assignment?.user_id||raw?.assignee_user_id;
+  const mine=assignee?assignee===owner:Boolean(email&&task.assignee_label?.trim().toLowerCase()===email.trim().toLowerCase());
+  const info=[FIRMS[target.firmKey],summary.projectMap.get(target.projectId)?.title,task.due_on].filter(Boolean).join(' · ');
+  rows.push({name:task.title,kind:'Tarea',info,mine,go:()=>op?feed.openIndependent(raw,target):feed.openTask(task,target)});
+ }
+ return rows;
+}
+
+export function quickFind({el,getFeed,shell,trigger}){
+ let rows;
+ try{rows=quickRows(getFeed());}catch{}
+ const dialog=el('dialog',{class:'uf-find','aria-label':'Buscar en el portal'});
+ const input=el('input',{type:'search','aria-label':'Buscar en el portal',placeholder:'Cliente, proyecto o tarea'});
+ const result=el('div',{class:'uf-results'}),count=el('p',{role:'status'});
+ const close=el('button',{type:'button',text:'Cerrar'}),filters=el('div',{class:'uf-filters'});
+ const fold=text=>String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ let filter='Todo',limit=30;
+ function draw(){
+  result.replaceChildren();
+  for(const b of filters.children)b.setAttribute('aria-pressed',String(filter===b.textContent));
+  if(!rows){count.textContent='No fue posible cargar la búsqueda. Actualiza Home para reintentar.';return;}
+  const query=fold(input.value);
+  const matches=rows.filter(r=>(filter==='Todo'||filter==='Mis tareas'&&r.mine||filter===r.kind)&&fold(r.name+' '+r.info).includes(query));
+  count.textContent=matches.length+' en la vista actual · Clientes vinculados a proyectos y tareas visibles';
+  for(const r of matches.slice(0,limit)){
+   const b=el('button',{type:'button'},el('small',{text:[r.kind,r.info].filter(Boolean).join(' · ')}),el('strong',{text:r.name}));
+   b.addEventListener('click',()=>{if(!dialog.isConnected||!dialog.open)return;dialog.close();r.go();});
+   result.append(b);
+  }
+  if(matches.length>limit){
+   const more=el('button',{type:'button',text:'Mostrar más'});
+   more.addEventListener('click',()=>{const index=limit;limit+=30;draw();result.children[index]?.focus();});
+   result.append(more);
+  }
+ }
+ for(const label of ['Todo','Proyecto','Cliente','Tarea','Mis tareas']){
+  const b=el('button',{type:'button',text:label});
+  b.addEventListener('click',()=>{filter=label;limit=30;draw();});filters.append(b);
+ }
+ input.addEventListener('input',()=>{limit=30;draw();});
+ close.addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+ dialog.append(el('div',{class:'uf-line'},input,close),filters,count,result);
+ shell.append(dialog);draw();dialog.showModal();input.focus();
+}

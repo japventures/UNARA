@@ -83,6 +83,16 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
  if(announcer){for(const child of Array.from(root.childNodes))if(child!==announcer)child.remove();root.insertBefore(page,announcer);}
  else{announcer=el('div',{'data-client-announcer':'',class:'ucp-sr-only',role:'status','aria-live':'polite','aria-atomic':'true'});root.replaceChildren(page,announcer);}
  page.append(el('style',{text:`
+.ucp dialog.uf-modal{box-sizing:border-box;margin:auto;width:min(94vw,640px);max-height:91vh;background:#fff;color:#16363c;border:1px solid #dce8e6;border-radius:14px;padding:clamp(12px,3vw,28px);overflow:auto}
+.ucp dialog.uf-modal::backdrop{background:#10292f85}
+.ucp dialog.uf-wide{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border:0;border-radius:0}
+.ucp .uf-wide .uf-viewport{max-height:calc(100dvh - 165px)}
+.ucp .uf-help summary{font-weight:600;padding:15px 0;cursor:pointer;border-top:1px solid #dae7e5}
+.ucp .uf-help p,.ucp .uf-modal p{line-height:1.55;margin-bottom:16px}
+.ucp .uf-path{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:12px 0;color:#4c696c;font-size:13px}
+.ucp .uf-path button{font:inherit;border:0;color:#145650;text-decoration:underline;background:transparent;cursor:pointer;overflow-wrap:anywhere;padding:5px}
+.ucp .uf-modal textarea{display:block;box-sizing:border-box;width:100%;padding:12px;min-height:108px;font:inherit;border-radius:8px;border:1px solid #bacdca}
+.ucp .uf-new{font-size:12px;font-weight:600;background:#e2f5ee;color:#105745;border-radius:10px;padding:2px 8px}
 .ucp .uf-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
 .ucp .uf-chart,.ucp .uf-files{min-width:0;max-width:100%;display:block}
 .ucp .uf-viewport{width:100%;overflow:auto;max-height:65vh}
@@ -117,8 +127,58 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
  if(announcements.length){announcer.__unaraClientAnnouncedIds=announcements.map(item=>item.record.id);announcer.textContent=announcements.map(({record,state})=>(record.title||record.file_name)+': '+({opening:'Preparando documento.',ready:'Documento preparado para descargar.',error:'No se pudo descargar. Inténtalo de nuevo.'}[state])).join(' ');}
  else if((announcer.__unaraClientAnnouncedIds||[]).some(id=>!Object.hasOwn(nextDownloadStates,id)||!(data.documents||[]).some(record=>record.id===id))){announcer.textContent='';announcer.__unaraClientAnnouncedIds=[];}
  const restoreDocumentFocus=()=>{if(!restoreDocumentId)return;const row=Array.from(page.querySelectorAll('[data-document-id]')).find(node=>node.getAttribute('data-document-id')===restoreDocumentId);if(!row)return;const control=row.querySelector('button:not(:disabled)');if(control)control.focus({preventScroll:true});else{row.tabIndex=-1;row.focus({preventScroll:true});}};
+ function popup(title,wide=false){
+  const dialog=el('dialog',{class:'uf-modal'+(wide?' uf-wide':''),'aria-label':title});
+  const close=button(wide?'Salir de pantalla completa':'Cerrar',()=>dialog.close(),'outline');
+  dialog.append(el('div',{class:'uf-bar'},el('h2',{text:title}),close));
+  page.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.showModal();
+  return dialog;
+ }
+ function tutorials(){
+  const dialog=popup('Tutoriales / Tutorials');
+  const nav=el('div',{class:'uf-bar'}),body=el('div',{class:'uf-help'});
+  const es=button('Español',()=>draw(false),'outline'),en=button('English',()=>draw(true),'outline');
+  nav.append(es,en);dialog.append(nav,body);
+  function draw(english){
+   es.disabled=!english;en.disabled=english;
+   body.setAttribute('lang',english?'en':'es');body.replaceChildren();
+   const topics=english?[
+    ['What do I need to do?','Open Mis pendientes. Choose Ver tareas to see the service and the steps shared with you. A step marked En espera depends on an earlier task.'],
+    ['How do I read the timeline?','Open Cronograma. Each color represents a company. Open a service for details. Use + to zoom in and Ajustar to return to the whole project.'],
+    ['Where are my files?','Open Documentos. Use Por carpetas for topics or Por servicios for the company and service. Search by name, open the folder and select Descargar. Nuevo marks the last seven days.'],
+    ['How do I ask for help?','Choose Contactar al equipo. Copy the message into your usual conversation or select the recipient in your email app.']
+   ]:[
+    ['¿Qué tengo pendiente?','Abre Mis pendientes y elige Ver tareas para consultar el servicio y los pasos compartidos contigo. Una tarea en espera depende de una anterior.'],
+    ['¿Cómo leo el cronograma?','Abre Cronograma. Cada color corresponde a una empresa. Despliega un servicio para ver sus tareas. Usa + para acercar y Ajustar para volver al proyecto completo.'],
+    ['¿Cómo descargo un archivo?','Abre Documentos. Elige Por carpetas para buscar por tema o Por servicios para elegir empresa y servicio. Busca por nombre, abre la carpeta y pulsa Descargar. Nuevo identifica archivos de los últimos siete días.'],
+    ['¿Cómo pido ayuda?','Pulsa Contactar al equipo. Copia el mensaje en tu conversación habitual o elige al destinatario en tu aplicación de correo.']
+   ];
+   for(const [name,copy] of topics)body.append(el('details',{},el('summary',{text:name}),el('p',{text:copy})));
+   body.firstElementChild.open=true;
+  }
+  draw(false);
+ }
+ function contact(){
+  const dialog=popup('Contactar al equipo');
+  const msg=el('textarea',{'aria-label':'Mensaje al equipo',maxlength:'1200'});
+  msg.value='Hola, equipo de '+(service?firmText(service):'UNARA')+'. Tengo una consulta sobre '+(service?.title||selected?.title||'mi proyecto')+'. ';
+  const actions=el('div',{class:'uf-bar'}),feedback=el('p',{role:'status'});
+  const copy=button('Copiar mensaje',async()=>{
+   try{await doc.defaultView.navigator.clipboard.writeText(msg.value);feedback.textContent='Mensaje copiado.';}
+   catch{msg.focus();msg.select();feedback.textContent='Copia el texto seleccionado y pégalo en tu conversación.';}
+  },'outline');
+  actions.append(copy);
+  if(!projectOnly){
+   const link=el('a',{class:'ucp-btn ucp-btn--outline',text:'Abrir correo'});
+   const update=()=>{link.href='mailto:?subject=UNARA&body='+encodeURIComponent(msg.value);};
+   msg.addEventListener('input',update);update();actions.append(link);
+  }
+  dialog.append(el('p',{text:projectOnly?'En esta vista previa puedes preparar y copiar un mensaje.':'Elige el correo de tu asesor al abrir tu aplicación de correo o copia el mensaje a tu conversación habitual.'}),msg,actions,feedback);
+ }
  const topActions=el('div',{class:'ucp-top-actions'});
  if(showSessionActions){topActions.append(button('Actualizar',onRefresh,'quiet','refresh'));if(typeof onOpenWorkspace==='function')topActions.append(button('Todas las tareas',onOpenWorkspace,'quiet'));topActions.append(button('Cerrar sesión',onSignOut,'quiet'));}
+ topActions.append(button('Tutoriales',tutorials,'quiet'),button('Contactar al equipo',contact,'quiet'));
  const context=el('div',{class:'ucp-context'},el('span',{class:'ucp-context-mark'},icon('layers')),el('span',{text:'TU ESPACIO UNARA'}));
  const top=el('div',{class:'ucp-top'},context,topActions);page.append(top);
  const title=service?service.title:selected?selected.title:section==='projects'?'Mis proyectos':overview.projects.length>1?'Tus proyectos, en un solo lugar':'Tu proyecto, en un solo lugar';
@@ -165,7 +225,12 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
   }
   const minus=button('−',()=>scale(zoom/2),'outline'),plus=button('+',()=>scale(zoom*2),'outline'),status=el('span',{role:'status'});
   minus.setAttribute('aria-label','Alejar');plus.setAttribute('aria-label','Acercar');
-  controls.append(button('Ajustar',()=>scale(1),'text'),minus,status,plus);
+  const full=button('Pantalla completa',()=>{
+   const anchor=el('div');box.before(anchor);
+   const modal=popup('Cronograma del proyecto',true);full.hidden=true;modal.append(box);
+   modal.addEventListener('close',()=>{anchor.replaceWith(box);full.hidden=false;full.focus({preventScroll:true});},{once:true});
+  },'outline');
+  controls.append(full,button('Ajustar',()=>scale(1),'text'),minus,status,plus);
   box.append(el('div',{class:'uf-bar'},el('h2',{text:'Cronograma'}),controls),viewport);
   for(const row of rows){
    const s=row.service;
@@ -203,7 +268,7 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
   const services=new Map(source.services.map(s=>[s.id,s]));
   const projects=new Map(overview.projects.map(p=>[p.id,p]));
   function category(record){
-   const text=(record.title+' '+record.file_name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   const text=(record.title+' '+record.file_name).replaceAll('_',' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    if(/\b(passport|pasaporte|ine|personal|identificacion)\b/.test(text))return 'Documentos personales';
    if(/\b(construccion|construction|obra|planos|permisos)\b/.test(text))return 'Construcción';
    if(/\b(factura|invoice|tax|fiscal|impuestos|contabilidad)\b/.test(text))return 'Finanzas e impuestos';
@@ -242,7 +307,23 @@ export function renderClientView({root,data,view={},onNavigate,onRefresh,onSignO
      const name=mode==='service'?'Generales del proyecto':category(r);
      group=folder(root,project.id+'/'+name,name);
     }
-    group.append(documentRow(r));total++;
+    if(!group.querySelector('.uf-path')){
+     const path=el('nav',{class:'uf-path','aria-label':'Ruta de la carpeta'});
+     const chain=[];
+     for(let n=group;n&&n!==tree;n=n.parentElement)chain.unshift(n);
+     for(const node of chain){
+      if(path.childElementCount)path.append(el('span',{'aria-hidden':'true',text:'›'}));
+      const summary=node.firstElementChild;
+      const jump=el('button',{type:'button',text:summary.querySelector('span').textContent});
+      jump.addEventListener('click',()=>{summary.focus();summary.scrollIntoView({block:'center'});});
+      path.append(jump);
+     }
+     group.append(path);
+    }
+    const row=documentRow(r);
+    const age=Date.parse(nowDate+'T00:00:00Z')-Date.parse(String(r.created_at||'').slice(0,10)+'T00:00:00Z');
+    if(age>=0&&age<7*86400000)row.querySelector('.ucp-document-copy').prepend(el('span',{class:'uf-new',text:'Nuevo',title:'Agregado en los últimos siete días'}));
+    group.append(row);total++;
     if(restoreDocumentId===r.id)for(let n=group;n&&n!==tree;n=n.parentElement)n.open=true;
    }
    count.textContent=total===1?'1 documento':total+' documentos';
