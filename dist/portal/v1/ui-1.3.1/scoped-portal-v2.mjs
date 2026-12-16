@@ -90,7 +90,44 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  const context=()=>{try{return getContext()||{};}catch{return {};}};
  const current=(captured=entry)=>{const c=context();return !disposed&&captured!==null&&entry===captured&&c.allowed===true&&c.owner===captured.owner&&c.epoch===captured.epoch;};
  const notify=()=>{if(renderPass)renderPass.data=null;if(current())onChange();};
- const clearUI=()=>{companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
+ // A read can replace the entire scoped shell between press and click.
+ // Keep the native button alive for that interaction, never replay a click.
+ let accountPress=null;
+ function deferAccountRender(){
+  if(!accountPress||!current(accountPress.entry)||accountNavigationBusy()||!uiShell?.isAccountOpen())return false;
+  accountPress.pending=true;
+  return true;
+ }
+ function watchAccountPress(event){
+  const key=event.type==='keydown';
+  if(key?(event.key!==' '||event.repeat):(event.button!==0||!event.isPrimary))return;
+  if(!event.target.closest?.('.unara-account-panel button:enabled')||!current()||accountNavigationBusy())return;
+  accountPress?.cancel();
+  const doc=event.target.ownerDocument,controller=new AbortController();
+  const options={capture:true,signal:controller.signal};
+  let timer;
+  const press=accountPress={entry,pending:false,cancel(){
+   controller.abort();
+   clearTimeout(timer);
+   if(accountPress===press)accountPress=null;
+  }};
+  function flush(){
+   press.cancel();
+   if(press.pending&&current(press.entry))notify();
+  }
+  function finish(e){
+   if(e.type==='keyup'&&e.key!==' ')return;
+   if(e.type.startsWith('pointer')&&e.pointerId!==event.pointerId)return;
+   // Allow the browser to dispatch click before handling a cancelled gesture.
+   clearTimeout(timer);
+   timer=setTimeout(flush,0);
+  }
+  doc.addEventListener(key?'keyup':'pointerup',finish,options);
+  doc.addEventListener('pointercancel',finish,options);
+  doc.defaultView.addEventListener('blur',finish,options);
+  timer=setTimeout(flush,3000);
+ }
+ const clearUI=()=>{accountPress?.cancel();companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
  function reset(){
   accountPaused=false;accountResumeRead=null;companyMode=false;companyContinuityReload=null;projectHeading=null;instanceContext=null;companyReturn=null;resourceLoadScheduled=false;projectFilesHost?.reset();projectNotesWorkspace?.reset();operationalWorkspace?.reset();resetCompanySurfaces();++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;section='home';requestedFirm=null;homeTab='overview';homeTaskView={firm:'all',due:'all'};overviewTab='summary';pendingCreateKind=null;galleryView={query:'',company:'all',page:1};serviceViews.clear();taskViews.clear();drafts.clear();overviewViews.clear();clearUI();
  }
@@ -404,7 +441,18 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    onAccountNavigate:()=>{if(current()&&!accountNavigationBusy()){if(typeof onSettings==='function')onSettings();else if(typeof onSecurity==='function')onSecurity();}},onNavigate:scoped?railSection:undefined,onSignOut:()=>{if(current())onSignOut();}});
   uiShell.setState({admin:false,workspace:true,staff:true,readOnlyOverview:section==='overview',accountRoleLabel:scoped?roleLabel:'Mi cuenta',busy:surfaceBusy,accountBusy:accountNavigationBusy(),
    active:section==='home'?'home':section==='overview'&&selectedProject?'overview':'projects',userEmail:typeof c.email==='string'?c.email:'',title:projectTitle||(section==='home'?'Home':section==='company_admin'?(adminPanel==='crm'?'Clientes':adminPanel==='documents'?'Archivos':'Settings'):section==='create_company'?'Crear':section==='overview'?'Overview':'Proyectos'),contextCompany:selectedProject&&companyMode&&(['project_home','services','tasks','files','notes'].includes(section)||section==='company_admin'&&instanceContext)?firmKey:null,canManageCompany:false,canNavigateCompanies:true,clientPreviewControlVisible:Boolean(selectedProject),clientPreviewAvailable:false});
-  if(restoreAccount)uiShell.openAccount();
+  root.addEventListener('pointerdown',watchAccountPress,true);
+  root.addEventListener('keydown',watchAccountPress,true);
+  if(restoreAccount){
+   uiShell.openAccount();
+   // The shell is still detached at this point, so restore keyboard focus after mounting.
+   const label=focused?.closest?.('.unara-account-panel button')?.getAttribute('aria-label');
+   if(label)queueMicrotask(()=>{
+    if(!root.isConnected||!uiShell?.isAccountOpen())return;
+    const match=[...root.querySelectorAll('.unara-account-panel button:enabled')].find(b=>b.getAttribute('aria-label')===label);
+    match?.focus({preventScroll:true});
+   });
+  }
   uiShell.setCompanyNavigation(true,surfaceBusy,false);uiShell.setContextNavigation(true,surfaceBusy);
   if(scoped&&section==='company_admin'&&instanceContext)renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de '+FIRMS[firmKey],kind:'company',items:[['project_home','Home'],['services','Servicios'],['tasks','Tareas'],['files','Archivos'],['notes','Notas']].map(([key,label])=>({key,label,active:key==='services'&&instanceContext.kind==='service'||key==='tasks'&&instanceContext.kind==='task',enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true)})),onNavigate:navigateProjectSection});
   else if(scoped&&section==='company_admin')uiShell.contextSlot.append(renderSettingsCompanyFolders({document,companies:Object.entries(FIRMS).filter(([key])=>key!=='casa_norte').map(([key,label])=>({key,label,disabled:!admins.includes(key)})),selectedKey:firmKey,busy:busy||context().busy||companySurfaceBusy(),onSelect:key=>openCompanyAdmin(key)}));
@@ -524,6 +572,6 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   }
   return root;
  }
- return Object.freeze({adopt,load,render,reset,verifyCompanyAdminContinuity,resumeCompanyAfterContinuity,pauseUI:pauseForAccount,navigate:railSection,selectCompany:selectFirm,manageCompany:openCompanyAdmin,getState:()=>({mode:entry?.self.kind||null,status,busy:busy||operationalBusy()||resourceBusy(),blocked,files:projectFilesHost?.getState(),notes:projectNotesWorkspace?.getState(),operationalOpen:operationalWorkspace.isOpen(),hasPending:Boolean(pending)||storageFault||hasCompanyCatalogPending()||operationalWorkspace.getState().hasPending||projectFilesHost?.getState().pending||projectNotesWorkspace?.getState().pending,projectId,firmKey,section,requestedFirm,homeTab,overviewTab,adminPanel,instanceContext:instanceContext?{...instanceContext}:null}),
+ return Object.freeze({adopt,load,render,reset,deferAccountRender,verifyCompanyAdminContinuity,resumeCompanyAfterContinuity,pauseUI:pauseForAccount,navigate:railSection,selectCompany:selectFirm,manageCompany:openCompanyAdmin,getState:()=>({mode:entry?.self.kind||null,status,busy:busy||operationalBusy()||resourceBusy(),blocked,files:projectFilesHost?.getState(),notes:projectNotesWorkspace?.getState(),operationalOpen:operationalWorkspace.isOpen(),hasPending:Boolean(pending)||storageFault||hasCompanyCatalogPending()||operationalWorkspace.getState().hasPending||projectFilesHost?.getState().pending||projectNotesWorkspace?.getState().pending,projectId,firmKey,section,requestedFirm,homeTab,overviewTab,adminPanel,instanceContext:instanceContext?{...instanceContext}:null}),
   dispose(){if(disposed)return;companyAdmin?.dispose();companyOperations?.dispose();companyRecords?.dispose();companyServices?.dispose();operationalWorkspace?.dispose();projectFilesHost?.dispose();projectNotesWorkspace?.dispose();reset();disposed=true;}});
 }

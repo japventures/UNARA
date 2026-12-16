@@ -14,7 +14,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.6';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.6-settings.1';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
@@ -217,7 +217,12 @@ function openAccountSettings(view){
  if(view==='profile'&&profileState.status==='error'&&!profileSaving){profileState={status:'idle'};profileMessage='';profileError=false;}
  if(view==='catalog'&&!['scoped','no_access'].includes(access)){openCatalog(null,'company');return;}
  const companies=accountCompanies();if(!companies.some(company=>company.key===accountCompanyKey))accountCompanyKey=companies.some(company=>company.key===companyKey)?companyKey:companies[0]?.key||null;
- render();focusHeading();
+ render();
+ const profile=view==='profile'&&outerRoot.querySelector('.unara-settings-heading h1');
+ if(profile){
+  profile.focus({preventScroll:true});
+  profile.scrollIntoView({block:'center',behavior:'instant'});
+ }else focusHeading();
 }
 function navigateSettings(view){
  if(view==='accessrefresh'){void refreshAccountAccess();return;}
@@ -2060,6 +2065,7 @@ function renderPortalContent(){
  if(authChecking){authRenderDeferred=true;return;}
  if(state.status!=='ready')return;
  if(['scoped','no_access'].includes(access)){
+  if(!accountView&&teamV2Portal.deferAccountRender())return;
   disposeShell();root=outerRoot;
   ensureAccountPhoto();if(profileState.status==='idle')loadAccountProfile();
   if(['profile','security'].includes(accountView)||['catalog','company'].includes(accountView)&&scopedSettingsFirms().length>0||accountView==='teams'&&canManageTeam()){scopedTeamHost=null;renderScopedSecurity();return;}
