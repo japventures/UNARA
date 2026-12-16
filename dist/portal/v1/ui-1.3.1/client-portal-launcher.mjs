@@ -28,7 +28,7 @@ function start(event){
   if(ended||!port||Date.now()>=value.expiresAt){finish('Esta vista ya no está disponible.');return;}
   try{frame.contentWindow.postMessage({type:'unara-client-portal-start',nonce,expiresAt:value.expiresAt},'*',[port]);port=null;clearTimeout(setupTimer);}catch{finish('No se pudo preparar una vista aislada.');}
  },{once:true});
- frame.src=new URL('./client-portal-frame.html',import.meta.url).href;root.classList.add('is-frame');root.replaceChildren(frame);
+ frame.src=new URL('./client-portal-frame.html?v=1.3.7',import.meta.url).href;root.classList.add('is-frame');root.replaceChildren(frame);
  expiryTimer=setTimeout(()=>finish('Esta vista temporal finalizó. Abre una nueva desde el proyecto.'),Math.max(0,value.expiresAt-Date.now()));
 }
 window.addEventListener('message',event=>{
