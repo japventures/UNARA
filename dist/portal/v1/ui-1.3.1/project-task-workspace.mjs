@@ -114,18 +114,8 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
    : [task.starts_on?'Inicio '+task.starts_on:null,task.due_on?'Vence '+task.due_on:'Sin vencimiento'];
   const article=el('article',{class:'ptw-task','data-task-domain':row.domain,'data-task-key':row.key,'data-task-id':task.id},el('div',{class:'ptw-task-copy'},el('span',{class:'ptw-origin',text:legacy?'Subtarea':row.origin}),el('h4',{text:task.title}),el('p',{class:'ptw-task-meta',text:[...dates,task.assignee_label||task.assignment?.label||(task.assignment?.kind==='client'?'Cliente':'Sin asignar')].filter(Boolean).join(' · ')})),el('span',{class:'ptw-state','data-phase':row.phase.key,text:row.phase.label}));
   const select=el('select',{'aria-label':'Estado de '+task.title,'data-focus-key':'project-tasks:'+row.key+':status',disabled:locked||!canStatus||typeof saveCallback!=='function'||reconciled.stale},allowedStatuses.map(([value,label])=>el('option',{value,text:label,disabled:waiting&&!['pending','blocked'].includes(value)})));select.value=draft.status;
-  select.dataset.ufDirty=String(draft.status!==draft.baseStatus);
-  let committing=false;
-  const save=button('Guardar',()=>{if(disabled()||!live()||committing)return;const original={...task,revision:draft.revision,status:draft.baseStatus};committing=true;save.disabled=true;
-   const reset=()=>{committing=false;if(live())save.disabled=disabled();};
-   const uncertain=()=>{
-    if(!live())return;
-    select.disabled=true;save.disabled=true;
-    article.append(el('p',{role:'alert',text:'No se confirmó el cambio. Actualiza las tareas antes de volver a guardar.'}));
-   };
-   try{Promise.resolve(saveCallback(original,draft.status)).then(reset,uncertain);}
-   catch{uncertain();}},{disabled:disabled(),key:'project-tasks:'+row.key+':save'});
-  select.addEventListener('change',()=>{if(select.disabled||!live())return;draft.status=select.value;select.dataset.ufDirty=String(draft.status!==draft.baseStatus);local.statusDrafts[row.key]={...draft};save.disabled=disabled();save.setAttribute('aria-disabled',String(save.disabled));remember();});
+  const save=button('Guardar',()=>{if(disabled()||!live())return;const original={...task,revision:draft.revision,status:draft.baseStatus};saveCallback(original,draft.status);},{disabled:disabled(),key:'project-tasks:'+row.key+':save'});
+  select.addEventListener('change',()=>{if(select.disabled||!live())return;draft.status=select.value;local.statusDrafts[row.key]={...draft};save.disabled=disabled();save.setAttribute('aria-disabled',String(save.disabled));remember();});
   article.append(el('div',{class:'ptw-task-actions'},select,save,button('Editar',typeof editCallback==='function'?()=>editCallback(task,service):null,{disabled:locked||!canEdit,key:'project-tasks:'+row.key+':edit'})));
   if(legacy&&task.predecessor_id){const predecessor=model.rows.find(value=>value.domain==='service'&&value.service.id===service.id&&value.task.id===task.predecessor_id);article.append(el('p',{class:'ptw-task-note',text:'Inicia después de: '+(predecessor?.task.title||'Tarea anterior')+(waiting?' · Debe completarse antes de iniciar o completar esta tarea.':task.starts_on||task.due_on?' · Fechas calculadas desde su finalización.':' · Sin fechas asignadas.')}));}
   if(reconciled.stale)article.append(el('div',{class:'ptw-stale'},el('p',{role:'status',text:'La tarea cambió. Conservamos el estado elegido y su revisión original.'}),button('Descartar estado y usar versión actual',()=>{delete local.statusDrafts[row.key];paint();remember();},{disabled:locked,key:'project-tasks:'+row.key+':discard'})));

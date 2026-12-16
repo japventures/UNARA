@@ -1,7 +1,7 @@
 import {createProjectFilesHost} from './project-files-controller.mjs';
 import {createProjectNotesWorkspace} from './project-notes-workspace.mjs';
 import {renderServiceInstanceView} from './service-instance-view.mjs';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.7';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.6';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {ownProfileIdentity} from './own-profile-identity.mjs';
 import {archiveStateFor} from './archive-data.mjs';
@@ -14,7 +14,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.7';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.6';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
@@ -34,13 +34,13 @@ import {FIRMS,STATUSES,progress,projectTasks,serviceTasks,nextTask,checkService,
 import {saveAndRefresh} from '../1.3.0/operations.mjs';
 import {createClientData} from '../1.5.43/client-data.mjs';
 import {createClientAdministration} from '../1.5.27/client-admin.mjs';
-import {renderClientView} from './client-view.mjs?v=1.3.7';
-import {openClientPortal} from './client-portal-broker.mjs?v=1.3.7';
+import {renderClientView} from './client-view.mjs';
+import {openClientPortal} from './client-portal-broker.mjs';
 import {createClientPreviewData} from '../1.5.43/client-preview-data.mjs';
 import {createReadLifecycle} from '../1.3.0/read-lifecycle.mjs';
 import {renderTimeline} from '../1.3.0/timeline.mjs';
 import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.7';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.6';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
 import {renderFileHub} from './file-hub.mjs';
 import {renderAdminHome} from './admin-home.mjs';
@@ -49,7 +49,7 @@ import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mj
 import {mountCompanyMenu} from './company-menu.mjs';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {readOwnProfile,updateOwnProfile,profileValues,normalizeProfileInput,sameProfileValues,renderProfileSettings,renderCompanySettings} from './account-settings.mjs';
-import {renderSettingsWorkspace} from './settings-workspace.mjs?v=1.3.7';
+import {renderSettingsWorkspace} from './settings-workspace.mjs';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createSettingsData} from '../1.5.27/settings-data.mjs';
 import {createProfilePhotoData,prepareProfilePhoto} from '../1.5.14/profile-photo-data.mjs';
@@ -217,18 +217,7 @@ function openAccountSettings(view){
  if(view==='profile'&&profileState.status==='error'&&!profileSaving){profileState={status:'idle'};profileMessage='';profileError=false;}
  if(view==='catalog'&&!['scoped','no_access'].includes(access)){openCatalog(null,'company');return;}
  const companies=accountCompanies();if(!companies.some(company=>company.key===accountCompanyKey))accountCompanyKey=companies.some(company=>company.key===companyKey)?companyKey:companies[0]?.key||null;
- render();
- // Focus the profile itself on entry. The shell has earlier headings and
- // the previous page may have left the viewport far below the profile.
- const heading=view==='profile'&&accountView==='profile'&&outerRoot.querySelector('.unara-settings-heading h1');
- if(heading){
-  heading.focus({preventScroll:true});
-  const win=heading.ownerDocument.defaultView;
-  win?.scrollTo?.({top:0,behavior:'instant'});
-  if(win&&heading.getBoundingClientRect().bottom>win.innerHeight-48){
-   heading.scrollIntoView({block:'center',behavior:'instant'});
-  }
- }else focusHeading();
+ render();focusHeading();
 }
 function navigateSettings(view){
  if(view==='accessrefresh'){void refreshAccountAccess();return;}
@@ -523,13 +512,13 @@ function renderScopedSecurity(){
  const available=selfAccessSnapshot?.kind==='scoped',firms=available?selfAccessSnapshot.memberships.filter(m=>m.firm_key!=='casa_norte'&&m.capabilities.includes('operations.read')).map(m=>m.firm_key):[],admins=available?selfAccessSnapshot.memberships.filter(m=>m.firm_key!=='casa_norte'&&m.level==='company_admin'&&m.capabilities.includes('operations.read')).map(m=>m.firm_key):[];
  const navigate=key=>{if(authChecking||busy||profileSaving||!available)return;closeAccountSettings();teamV2Portal?.navigate(key);};
  if(!scopedSecurityShell){
-  scopedSecurityShell=createPortalShell({root:outerRoot,admin:false,workspace:true,userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{project:false,client:false,task:false,document:false},onNavigate:available?navigate:undefined,onSignOut:()=>auth.signOut(),getFeed:available?teamV2Portal?.getFeed:undefined,onAccountNavigate:view=>openAccountSettings(view==='profile'?'profile':'security'),accountActions:[{key:'refresh',label:'Actualizar acceso',enabled:true,onSelect:refreshCurrent},{key:'company',label:'Administración de empresas',enabled:admins.length>0,onSelect:()=>{if(authChecking||busy||profileSaving)return;closeAccountSettings();teamV2Portal?.manageCompany(admins[0],'operations');}},{key:'teams',label:'Equipo',enabled:canManageTeam(),onSelect:()=>openAccountSettings('teams')}]});
+  scopedSecurityShell=createPortalShell({root:outerRoot,admin:false,workspace:true,userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{project:false,client:false,task:false,document:false},onNavigate:available?navigate:undefined,onSignOut:()=>auth.signOut(),onAccountNavigate:view=>openAccountSettings(view==='profile'?'profile':'security'),accountActions:[{key:'refresh',label:'Actualizar acceso',enabled:true,onSelect:refreshCurrent},{key:'company',label:'Administración de empresas',enabled:admins.length>0,onSelect:()=>{if(authChecking||busy||profileSaving)return;closeAccountSettings();teamV2Portal?.manageCompany(admins[0],'operations');}},{key:'teams',label:'Equipo',enabled:canManageTeam(),onSelect:()=>openAccountSettings('teams')}]});
   const handlers={};for(const key of ['portfolio',...firms])handlers[key]={home:available?()=>navigate('home'):undefined,projects:available?()=>navigate('projects'):undefined,overview:available?()=>navigate('overview'):undefined,documents:admins.length?()=>navigate('documents'):undefined};
   scopedAccountNavigation=createCompanyNavigation({companyKeys:firms,showPortfolio:true,handlers});scopedAccountMenu=mountCompanyMenu({root:scopedSecurityShell.companySlot,navigation:scopedAccountNavigation,onSectionSelect:navigate,onCompanySelect:key=>{if(authChecking||busy||profileSaving||!firms.includes(key))return;closeAccountSettings();teamV2Portal?.selectCompany(key);},showClients:true,clientsEnabled:admins.length>0,onOpenClients:()=>{if(authChecking||busy||profileSaving||!admins.length)return;closeAccountSettings();teamV2Portal?.manageCompany(admins[0],'crm');}});
  }
  scopedSecurityShell.setState({admin:false,workspace:true,staff:true,accountRoleLabel:admins.length?'Admin':available&&selfAccessSnapshot.memberships.some(m=>m.capabilities.includes('tasks.status.write'))?'Coordinator':available?'View only':'Mi cuenta',busy:authChecking||busy||profileSaving,title:'Settings',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),canManageCompany:false,canNavigateCompanies:true,clientPreviewAvailable:false});
  scopedSecurityShell.setCompanyNavigation(true,authChecking||busy||profileSaving,false);scopedSecurityShell.setContextNavigation(false,false);
- const enabled=['profile','security','accessrefresh',...(admins.length?['company','catalog']:[]),...(canManageTeam()?['teams']:[])],slot=renderSettingsWorkspace({root:scopedSecurityShell.content,onFeed:available?scopedSecurityShell.openFeed:undefined,selected:accountView,canManageCompany:false,availableSections:enabled,busy:authChecking||busy||profileSaving,onNavigate:view=>{if(enabled.includes(view))navigateSettings(view);}});
+ const enabled=['profile','security','accessrefresh',...(admins.length?['company','catalog']:[]),...(canManageTeam()?['teams']:[])],slot=renderSettingsWorkspace({root:scopedSecurityShell.content,selected:accountView,canManageCompany:false,availableSections:enabled,busy:authChecking||busy||profileSaving,onNavigate:view=>{if(enabled.includes(view))navigateSettings(view);}});
  if(accountView==='profile'){renderOwnProfileSettings(slot);return;}
  if(['catalog','company'].includes(accountView)&&admins.length){
   const picker=el('select',{'aria-label':'Empresa del catálogo',disabled:authChecking||busy||profileSaving},el('option',{value:'',text:'Selecciona una empresa'}),admins.map(key=>el('option',{value:key,text:FIRMS[key]})));
@@ -735,7 +724,7 @@ function renderIntegrationsSettings(slot){
 function renderAccountSettings(){
  if(['calendar','notifications'].includes(accountView))accountView='profile';
  if(settingsAdminViews.has(accountView)&&!canOpenSettings(accountView)){clearSettingsPanel();accountView='profile';}
- const slot=renderSettingsWorkspace({root,onFeed:access==='admin'||access==='staff'?shell?.openFeed:undefined,selected:accountView,canManageCompany:canManageCompany(),busy:authChecking||busy||profileSaving,onNavigate:navigateSettings});
+ const slot=renderSettingsWorkspace({root,selected:accountView,canManageCompany:canManageCompany(),busy:authChecking||busy||profileSaving,onNavigate:navigateSettings});
  if(accountView==='teams'){renderTeamV2(slot);return;}
  if(accountView==='catalog'){renderCatalog(slot);return;}
  if(accountView==='integrations'){renderIntegrationsSettings(slot);return;}
@@ -1360,13 +1349,7 @@ function accountAvatarNames(){
 }
 function ensureShell(){
  ensureAccountPhoto();
- if(!shell){root=outerRoot;shell=createPortalShell({root:outerRoot,admin:access==='admin',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{client:true,contract:true,signature_request:true,charge:false,progress:true,client_request:true},onNavigate:section=>['projects','overview','documents'].includes(section)&&access!=='client'?projectRailSection(section):goGlobal(section),onCreate:beginCreate,onRefresh:refreshCurrent,onSignOut:()=>auth.signOut(),searchable:access==='admin',getFeed:()=>{if(clientPreview||!ownAccountReady()||authChecking||!['admin','staff'].includes(access))return null;
- const op=operationalData(data);
- return {today:today(),data:{...data,projects:op.projects},owner:state.user.id,email:state.user.email,
-  openProject:openAdminProject,openTask:openHomeTask,openIndependent:openOperationalTask,
-  clientFor:id=>{const cid=data.projects.find(p=>p.id===id)?.client_id;return cid&&data.clients?.find(c=>c.id===cid)?.display_name;},
-  operationalTasks:op.tasks,firmScope:companyKey==='portfolio'?'all':companyKey};
- },onAccountNavigate:openAccountSettings,onClientPreviewToggle:toggleClientPreview});}
+ if(!shell){root=outerRoot;shell=createPortalShell({root:outerRoot,admin:access==='admin',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{client:true,contract:true,signature_request:true,charge:false,progress:true,client_request:true},onNavigate:section=>['projects','overview','documents'].includes(section)&&access!=='client'?projectRailSection(section):goGlobal(section),onCreate:beginCreate,onRefresh:refreshCurrent,onSignOut:()=>auth.signOut(),onAccountNavigate:openAccountSettings,onClientPreviewToggle:toggleClientPreview});}
  root=shell.content;root.setAttribute('data-access',access||'loading');root.setAttribute('data-company',['admin','staff'].includes(access)?companyKey:'client');if(projectContextId)root.setAttribute('data-project-context',projectContextId);else root.removeAttribute('data-project-context');
  shell.setState({canNavigateCompanies:canNavigateProjectCompanies(),staff:access==='staff',readOnlyOverview:globalSection==='overview',contextCompany:selectedProject()&&!accountView&&!clientPreview?companyKey:null,visionBrand:useVisionHeader(),active:access==='client'&&['files','documents'].includes(clientView.section)?'documents':globalSection,admin:access==='admin',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),busy:authChecking||busy||profileSaving||!data||(globalSection==='clients'&&clientDirectory?.getState().busy),canManageCompany:canManageCompany(),accountBlocked:Boolean(projectCreatePending),clientPreviewControlVisible:Boolean(selectedProject()&&!accountView&&!projectCreateOpen&&!clientPreview),clientPreviewAvailable:canPreviewProject(),clientPreviewActive:false,title:globalSection==='clients'?'Clientes':selectedProject()&&!accountView&&!projectCreateOpen&&!clientPreview?selectedProject().title:clientPreview?clientPreview.title:!data||!sourceData?'UNARA':createFlow==='signature_request'&&createSelection?'Solicitar firmas':accountView?'Settings':(access==='admin'&&companyKey!=='portfolio'?FIRMS[companyKey]+' · ':'')+(globalSection==='amplify'?(AMPLIFY_GROUPS.flatMap(group=>group.items).find(item=>item.key===amSection)?.label||'Summary'):globalSection==='lk'?(LK_SECTIONS.find(([key])=>key===lkSection)?.[1]||'Home'):globalSection==='notes'?'Notes':globalSection==='documents'?'Documentos':globalSection==='billing'?'Billing':globalSection==='timeline'?'Cronograma':projectId&&globalSection==='projects'&&!workspaceOpen&&!createSelection?data.projects.find(p=>p.id===projectId)?.title||'Proyecto':projectCreateOpen?'Crear proyecto':workspaceOpen?'Tareas':access==='admin'&&!projectId&&adminHomeView==='home'?(companyKey==='amplify'?'Summary':'Home'):'Proyectos')});
  syncCompanyNavigation();
@@ -1850,7 +1833,7 @@ function renderTasks(project){
  root.replaceChildren(renderProjectTaskWorkspace({document:root.ownerDocument,project,services:data.services,stages:data.stages,tasks:data.tasks,operationalTasks:operationalData(data).tasks,view,busy:authChecking||busy||profileSaving||operationalWorkspace.getState().busy,pending:operationalWorkspace.getState().hasPending,canCreate:!authChecking&&!busy&&!operationalWorkspace.getState().hasPending&&Object.entries(operationalWorkspace.datasets().states).some(([firm,st])=>(companyKey==='portfolio'||companyKey===firm)&&st.canManage===true&&st.snapshot?.projects.some(p=>p.id===project.id)),nowDate:today(),isCurrent:()=>!authChecking&&canManageCompany()&&project.id===projectContextId,onRefresh:async()=>{if(!authChecking&&!busy){await Promise.all([reload(),operationalWorkspace.refresh()]);render();}},
  onViewChange:value=>{if(!authChecking&&!busy)projectTaskView[project.id]=value;},onCreate:openOperationalCreate,
  canChangeServiceStatus:task=>canManageCompany()&&Boolean(canonical(task)),canEditServiceTask:()=>canManageCompany(),onEditServiceTask:task=>{const row=canonical(task),stage=row&&sourceData.stages.find(g=>g.id===row.stage_id),service=stage&&sourceData.services.find(s=>s.id===stage.service_id);if(service)openCompanyService(service,{taskId:row.id});},
- onSaveServiceStatus:(task,status)=>{if(authChecking||busy||!canManageCompany())return;const row=canonical(task);if(!row){message='La tarea cambió. Actualiza y revisa el borrador antes de guardar.';render();return;}return writeWorkspace(()=>api.updateTask(task,status),receipt=>sourceData.tasks.some(t=>t.id===receipt.id&&t.status===status&&t.revision===receipt.revision),()=>{delete projectTaskView[project.id]?.statusDrafts?.['service:'+task.id];});},
+ onSaveServiceStatus:(task,status)=>{if(authChecking||busy||!canManageCompany())return;const row=canonical(task);if(!row){message='La tarea cambió. Actualiza y revisa el borrador antes de guardar.';render();return;}void writeWorkspace(()=>api.updateTask(task,status),receipt=>sourceData.tasks.some(t=>t.id===receipt.id&&t.status===status&&t.revision===receipt.revision),()=>{delete projectTaskView[project.id]?.statusDrafts?.['service:'+task.id];});},
  canChangeOperationalStatus:task=>operationalWorkspace.canChangeStatus(task),canEditOperationalTask:task=>operationalWorkspace.datasets().states?.[task.firm_key]?.canManage===true,onEditOperationalTask:openOperationalTask,
  onSaveOperationalStatus:async(task,status)=>{const owner=state.user?.id,ticket=epoch,result=await operationalWorkspace.setStatus(task,status);if(result&&authContextCurrent(ticket,owner)&&canManageCompany()){const current=operationalWorkspace.datasets().tasks.find(t=>t.id===task.id&&t.firm_key===task.firm_key);if(current?.status===status&&current.revision>task.revision)delete projectTaskView[project.id]?.statusDrafts?.['operational:'+task.firm_key+':'+task.id];render();}}
  }));if(message)root.prepend(notice(message,message!=='Guardado.'&&message!=='Guardando…'));
@@ -1894,19 +1877,7 @@ function renderAuth(){
  }
  const f=el('form',{},field('Correo','email','email'),field('Contraseña','password','password'),el('button',{text:'Entrar',type:'submit'}));
  f.elements.email.required=true;f.elements.email.autocomplete='username';f.elements.password.required=true;f.elements.password.autocomplete='current-password';
- const enter=f.querySelector('button[type=submit]');
- f.onsubmit=e=>{
-  e.preventDefault();if(enter.disabled)return;
-  const email=f.elements.email.value,password=f.elements.password.value;
-  f.elements.password.value='';enter.disabled=true;enter.textContent='Verificando…';
-  Promise.resolve(auth.signIn(email,password)).finally(()=>{enter.disabled=false;enter.textContent='Entrar';});
- };
- card.append(f);
- if(state.message?.includes('Tu sesión finalizó')){
-  card.append(el('p',{text:'Ingresa con la misma cuenta para retomar tu trabajo. Revisa tus borradores antes de volver a guardar.'}));
-  f.elements.email.focus();
- }
-
+ f.onsubmit=e=>{e.preventDefault();const email=f.elements.email.value,password=f.elements.password.value;f.elements.password.value='';void auth.signIn(email,password);};card.append(f);
 }
 async function reload(ticket=epoch,gate=()=>true){
  const requestedOwner=state.user?.id;if(!gate()||!await waitForAuthContinuity(ticket,requestedOwner)||!gate())return false;
