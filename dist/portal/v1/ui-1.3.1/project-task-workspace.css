@@ -16,10 +16,10 @@
 /* The service spine ends at the centre of its last visible stage. */
 .ptw [data-service-group] .ptw-group-body{
  --stem:calc(.85rem + 20px);
- --branch:1.6rem;
+ --branch:2rem;
  --inset:.5rem;
- --step:3.1rem;
- --guide:#8ebbb1;
+ --step:4.1rem;
+ --guide:#74ac9e;
  padding-left:calc(var(--stem) + var(--branch));
 }
 .ptw .ptw-stage{position:relative;display:flow-root}
@@ -39,7 +39,7 @@
 .ptw .ptw-stage-name{min-width:0;overflow-wrap:anywhere}
 .ptw .ptw-stage-count{margin-left:auto;font-size:.78rem;color:#506f70;font-weight:500;white-space:nowrap}
 .ptw .ptw-stage-toggle:focus-visible,.ptw .ptw-service-toggle:focus-visible{outline-offset:-2px}
-.ptw .ptw-stage-tasks{position:relative;margin:0 .4rem 1rem var(--step);background:#eef7f4;border:1px solid #d5e9e2;border-left:3px solid #65a598;border-radius:0 10px 10px 0}
+.ptw .ptw-stage-tasks{position:relative;margin:0 .4rem 1rem var(--step);background:#e7f5f1;border:1px solid #d5e9e2;border-left:3px solid #65a598;border-radius:0 10px 10px 0}
 .ptw .ptw-stage-tasks::before{
  content:"";position:absolute;right:100%;top:-.5rem;
  width:calc(var(--step) - var(--inset) - .775rem + 4px);height:1.95rem;box-sizing:border-box;
@@ -51,7 +51,7 @@
 .ptw .ptw-stage .ptw-task-meta,.ptw .ptw-stage .ptw-task-note{color:#4c6767}
 .ptw .ptw-stage .ptw-task-meta{margin:.18rem 0 0}
 @media(max-width:760px){
- .ptw [data-service-group] .ptw-group-body{--stem:calc(.5rem + 22px);--branch:.95rem;--inset:.1rem;--step:2.05rem;padding-right:.55rem}
+ .ptw [data-service-group] .ptw-group-body{--stem:calc(.5rem + 22px);--branch:.95rem;--inset:.1rem;--step:2.3rem;padding-right:.55rem}
  .ptw .ptw-stage-toggle{gap:.45rem;padding:.65rem var(--inset);min-height:48px}
  .ptw .ptw-stage-tasks{margin:0 0 .75rem var(--step)}
  .ptw .ptw-stage .ptw-task{padding:.75rem}

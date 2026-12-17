@@ -1,3 +1,4 @@
+import {showAccountFeed,accountItems,quickFind} from './account-feed.mjs?v=1.3.8';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {profileInitials} from '../1.5.14/avatar-initials.mjs';
 let nextShellId=0;
@@ -24,7 +25,7 @@ const icons=Object.freeze({
 /** Persistent, ordinary presentation shell. The caller supplies its verified
  * role and routes; this component creates no account, session or data access.
  */
-export function createPortalShell({root,admin=false,userEmail='',userFirstName='',userLastName='',userPhotoUrl='',onNavigate,onCreate,onRefresh,onSignOut,onAccountNavigate,onClientPreviewToggle,createAvailability={},workspace=false,accountActions=[]}={}){
+export function createPortalShell({root,admin=false,userEmail='',userFirstName='',userLastName='',userPhotoUrl='',onNavigate,onCreate,onRefresh,onSignOut,getFeed,searchable=false,onAccountNavigate,onClientPreviewToggle,createAvailability={},workspace=false,accountActions=[]}={}){
  if(!root?.ownerDocument||typeof root.replaceChildren!=='function')throw new TypeError('Falta el contenedor del portal.');
  const doc=root.ownerDocument,id='unara-create-'+(++nextShellId);
  const el=(tag,props={},...children)=>{const n=doc.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const c of children.flat())if(c!=null)n.append(c.nodeType?c:doc.createTextNode(String(c)));return n;};
@@ -65,6 +66,15 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  const contextRow=el('div',{class:'unara-shell-context-row',hidden:true},contextSlot,contextActions);
  function syncContextRow(){contextActions.hidden=clientPreviewToggle.hidden;contextRow.hidden=contextSlot.hidden&&contextActions.hidden;}
  main.append(el('div',{class:'unara-shell-header'},el('header',{class:'unara-shell-topbar'},titleGroup,topBrand),contextRow),content);
+ const find=button('Buscar en el portal',()=>{
+  if(disposed||accountBusy()||state.busy||state.clientPreviewActive||!searchable)return;
+  closeCreate(false);closeAccount(false);quickFind({el,getFeed,shell,trigger:find});
+ },'uf-quick');
+ if(searchable){
+  find.append(el('span',{'aria-hidden':'true',text:'Buscar'}));
+  find.setAttribute('aria-haspopup','dialog');topBrand.before(find);
+
+ }
  const panel=el('section',{class:'unara-create-panel',id,role:'dialog','aria-label':'Crear','aria-modal':'false'});panel.hidden=true;
  const close=button('Cerrar menú Crear',()=>closeCreate(),'unara-create-close');close.append(icon('close'));
  panel.append(el('div',{class:'unara-create-heading'},el('h2',{text:'Crear'}),close));
@@ -85,13 +95,26 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  }
  panel.append(actions);
  const accountPanel=el('section',{class:'unara-account-panel',id:id+'-account',role:'dialog','aria-label':'Mi cuenta','aria-modal':'false',hidden:true});
- const notificationButton=button('Notificaciones · Conexión pendiente',()=>{});notificationButton.disabled=true;notificationButton.setAttribute('title','Conexión pendiente');notificationButton.append(el('span',{text:'Notificaciones'}),el('small',{text:'Pendiente'}));
- const activityButton=button('Registro de actividad · Conexión pendiente',()=>{});activityButton.disabled=true;activityButton.setAttribute('title','Conexión pendiente');activityButton.append(el('span',{text:'Registro de actividad'}),el('small',{text:'Pendiente'}));
+ function openFeed(activity,origin=account){
+  if(accountBusy()||disposed||typeof getFeed!=='function'||shell.querySelector('dialog.unara-account-feed'))return;
+  closeAccount(false);
+  showAccountFeed({shell,el,getFeed,activity,account:origin});
+ }
+ function feedButton(title,activity){
+  const b=button(title,()=>openFeed(activity));
+  b.append(el('span',{text:title}),el('small',{text:'Ver →'}));
+  b.setAttribute('aria-haspopup','dialog');
+  return b;
+ }
+ const notificationButton=feedButton('Notificaciones',false);
+ const activityButton=feedButton('Registro de actividad',true);
  const accountBusy=()=>state.accountBlocked===true||(typeof state.accountBusy==='boolean'?state.accountBusy:state.busy);
- const settingsButton=button('Settings',()=>{if(accountBusy())return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.append(el('span',{text:'Settings'}),el('small',{text:'Abrir perfil →'}));
- const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(settingsButton,notificationButton,activityButton,accountSignout);
+ const settingsButton=button('Settings',()=>{if(accountBusy())return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.append(el('span',{text:'Settings'}),el('small',{text:'Configurar cuenta →'}));
+ const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(settingsButton);if(typeof getFeed==='function')accountPanel.append(notificationButton,activityButton);accountPanel.append(accountSignout);
  function closeAccount(restoreFocus=true){if(accountPanel.hidden)return;accountPanel.hidden=true;account.setAttribute('aria-expanded','false');if(restoreFocus&&!disposed&&!account.disabled)account.focus?.();}
- function openAccount(){if(!accountPanel.hidden||disposed||account.disabled||accountBusy()||typeof onAccountNavigate!=='function')return;closeCreate(false);accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
+ function openAccount(){if(!accountPanel.hidden||disposed||account.disabled||accountBusy()||typeof onAccountNavigate!=='function')return;closeCreate(false);const counter=notificationButton.querySelector('small');
+  try{const n=accountItems(getFeed(),false).length;counter.textContent=n===1?'1 pendiente':n+' pendientes';}catch{counter.textContent='Ver →';}
+  accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
  function toggleAccount(){if(accountPanel.hidden)openAccount();else closeAccount();}
  accountPanel.addEventListener('focusout',event=>{if(event.relatedTarget&&!accountPanel.contains(event.relatedTarget)&&event.relatedTarget!==account)closeAccount(false);});
  shell.append(rail,main,panel,accountPanel);root.replaceChildren(shell);doc.body?.classList?.add('unara-portal-app');skipLink?.setAttribute('href','#unara-main-content');
@@ -133,12 +156,15 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
   if(photo){if(avatar.firstElementChild?.getAttribute('src')!==photo){const image=el('img',{src:photo,alt:'',width:44,height:44});image.addEventListener('error',()=>{if(avatar.firstElementChild===image)avatar.textContent=profileInitials({firstName:state.userFirstName,lastName:state.userLastName});});avatar.replaceChildren(image);}}
   else if(avatar.firstElementChild||avatar.textContent!==avatarInitials)avatar.textContent=avatarInitials;
   accountLabel.textContent=typeof state.accountRoleLabel==='string'?state.accountRoleLabel:state.admin?'Admin':state.staff?'Equipo':'Mi cuenta';account.setAttribute('title',state.userEmail||'Cuenta actual');
-  account.disabled=accountBusy()||!state.userEmail||typeof onAccountNavigate!=='function';settingsButton.disabled=account.disabled;accountSignout.disabled=signoutBlocked;
+  account.disabled=accountBusy()||!state.userEmail||typeof onAccountNavigate!=='function';settingsButton.disabled=notificationButton.disabled=activityButton.disabled=account.disabled;
+  find.disabled=account.disabled||state.busy||state.clientPreviewActive;
+  shell.querySelector?.('dialog.uf-find')?.remove();
+  shell.querySelector?.('dialog.unara-account-feed')?.remove();accountSignout.disabled=signoutBlocked;
   companySlot.disabled=state.busy||state.canNavigateCompanies!==true;contextSlot.disabled=state.busy||state.canNavigateCompanies!==true;
   shell.setAttribute('aria-busy',String(state.busy));
  }
  setState(state);
- return Object.freeze({content,companySlot,contextSlot,clientPreviewToggle,setState,closeCreate,closeAccount,openAccount,isAccountOpen:()=>!accountPanel.hidden,
+ return Object.freeze({openFeed:typeof getFeed==='function'?openFeed:undefined,content,companySlot,contextSlot,clientPreviewToggle,setState,closeCreate,closeAccount,openAccount,isAccountOpen:()=>!accountPanel.hidden,
   setCompanyNavigation(visible,blocked=false,showClientFallback=false){const hideFallback=visible||showClientFallback!==true,restoreFocus=hideFallback&&!nav.hidden&&nav.contains(doc.activeElement);companySlot.hidden=!visible;nav.hidden=hideFallback;companySlot.disabled=blocked||state.busy||state.canNavigateCompanies!==true;if(restoreFocus&&!disposed)content.focus?.();},
   setContextNavigation(visible,blocked=false){contextSlot.hidden=!visible;contextSlot.disabled=blocked||state.busy||state.canNavigateCompanies!==true;syncContextRow();},
   dispose(){if(disposed)return;closeCreate(false);closeAccount(false);disposed=true;doc.removeEventListener?.('pointerdown',outside);doc.removeEventListener?.('keydown',escape);doc.body?.classList?.remove('unara-portal-app');skipLink?.setAttribute('href',previousSkipHref);if(shell.parentNode===root)root.replaceChildren();}
