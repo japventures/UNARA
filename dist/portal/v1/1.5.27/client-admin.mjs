@@ -59,7 +59,7 @@ export function createClientAdministration(client){
       const id=crypto.randomUUID(),object_path=`${projectId}/${id}/${fileName}`;
       const storage=client.storage?.from(BUCKET);
       if(!storage||typeof storage.upload!=='function')throw new Error('El almacenamiento privado todavía no está configurado.');
-      const uploaded=await storage.upload(object_path,file,{upsert:false,contentType:file.type});
+      const uploaded=await storage.upload(object_path,file,{upsert:false,contentType:file.type,cacheControl:'0'});
       if(uploaded?.error)throw new Error('No se pudo subir el archivo al almacenamiento privado.');
       current();
       try{

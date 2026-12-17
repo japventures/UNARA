@@ -1,0 +1,31 @@
+.unara-shell-topbar button.uf-quick{background:#ffffff13;color:white;border:1px solid #ffffff55;border-radius:8px;padding:7px 12px;font:inherit;font-weight:500;font-size:14px;min-height:38px;flex:none;cursor:pointer;margin-left:auto}
+  .unara-shell-topbar .uf-quick:before{content:'⌕';font-size:20px;line-height:1;margin-right:5px}
+  .unara-shell-topbar .uf-quick:focus-visible{outline:2px solid #fff}
+  .unara-shell-topbar .unara-shell-title-group{min-width:0}
+  @media(max-width:600px){.unara-shell-topbar .uf-quick span{display:none}.unara-shell-topbar button.uf-quick{padding:6px;width:38px}.unara-shell-topbar .uf-quick:before{margin:0}}
+  dialog.uf-find{color:#17373d;margin:auto;background:white;padding:18px;width:min(94vw,600px);max-height:80vh;border-radius:14px;border:1px solid #cadbd7;overflow:auto;box-sizing:border-box}
+  .uf-find::backdrop{background:#17373d88}
+  .uf-find .uf-line,.uf-find .uf-filters{display:flex;align-items:center;gap:6px}
+  .uf-find .uf-filters{flex-wrap:wrap;margin:14px 0}
+  .uf-find input{flex:1;min-width:0;border:1px solid #88a5a7;border-radius:8px;font-size:16px;padding:10px}
+  .uf-find button{background:white;color:#21464c;border:1px solid #cedcdb;border-radius:8px;cursor:pointer;padding:8px 10px;min-height:39px}
+  .uf-find button[aria-pressed=true]{background:#174b4d;color:white}
+  .uf-find small,.uf-find p{color:#4d6a6e;font-size:13px}
+  .uf-find .uf-results button{display:grid;text-align:left;width:100%;gap:3px;overflow-wrap:anywhere;border:0;border-top:1px solid #e1ebea;padding:13px 6px}
+  .uf-find .uf-results button:hover{background:#f2f8f6}
+dialog.unara-account-feed{box-sizing:border-box;width:min(94vw,560px);max-height:80vh;color:#16363c;background:#fff;border:1px solid #ccddda;border-radius:16px;padding:22px;margin:auto;overflow:auto;overflow-wrap:anywhere}
+ .unara-account-feed::backdrop{background:#0a2c355c}
+ .unara-account-feed header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ .unara-account-feed h2{font-size:21px;margin:0}
+ .unara-account-feed button{border:1px solid #bfd2cd;background:#f3faf8;border-radius:9px;min-height:42px;padding:0 14px;font:inherit;color:#134640;cursor:pointer}
+ .unara-account-feed p,.unara-account-feed small{font-size:14px;line-height:1.5;color:#496869}
+ .unara-account-feed article{display:grid;gap:4px;border-top:1px solid #dce6e5;padding:14px 0}
+ .unara-account-feed article span{font-size:13px;color:#216856;font-weight:600}
+
+.unara-sign-session{background:white;color:#102a33;border:none;border-radius:12px;padding:0;width:min(96vw,1200px);height:93dvh;max-height:96dvh}
+.unara-sign-session[open]{display:flex;flex-direction:column}
+.unara-sign-session::backdrop{background:#102a3399}
+.unara-sign-session>button{align-self:flex-start;margin:8px 16px;min-height:40px;color:#174c51;background:white;border:1px solid #9bbeb9;border-radius:8px;padding:6px 14px;cursor:pointer}
+.unara-sign-session>iframe{flex:1;border:none;width:100%;min-height:0}
+
+.unara-sign-session>p{margin:auto;padding:24px;text-align:center;font-size:1.2rem}

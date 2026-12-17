@@ -102,6 +102,11 @@ export function createClientData(client) {
       if (!approved || Object.keys(approved).some(key => approved[key] !== document[key])) fail();
       if (typeof client.storage?.from !== 'function') throw new Error('La descarga privada no está disponible.');
       const current = sequence;
+      // Recheck current visibility under RLS even if the portal still shows a stale row.
+      const visible = await read(table('documents').eq('id', approved.id)
+        .eq('project_id', approved.project_id).eq('active', true).eq('shared_with_client', true));
+      if (sequence !== current || documents.get(approved.id) !== approved ||
+          visible.length !== 1 || Object.keys(approved).some(key => visible[0]?.[key] !== approved[key])) fail();
       const result = await client.storage.from(BUCKET).download(approved.object_path);
       if (current !== sequence || documents.get(approved.id) !== approved || result?.error) fail();
       const blob = result?.data;

@@ -17,6 +17,24 @@ function watch(root, current) {
   const base = new URL('./', location.href);
 
   // Never serialize a draft or track field contents. Err on the side of keeping the tab.
+  // Protect only edits, never collect field values or serialize credentials.
+  const unsaved=()=>!!root.querySelector('form[data-uf-edited], [data-uf-dirty="true"]');
+  const activeWrite=()=>!!root.querySelector('[aria-busy="true"]');
+  window.addEventListener('beforeunload',event=>{
+    if(!unsaved())return;
+    event.preventDefault();event.returnValue=true;
+  });
+  root.addEventListener('click',event=>{
+    const nav=event.target.closest?.('.unara-rail-nav button,.unara-company-slot button,.unara-settings-sidebar button,.unara-rail-brand,.unara-rail-signout,.unara-account-panel button,.unara-shell-context-row button,.uf-quick,.unara-create-button');
+    if(!nav||nav.disabled||!unsaved())return;
+    if(!window.confirm('Tienes cambios sin guardar. ¿Quieres salir de esta vista de todos modos?')){
+      event.preventDefault();event.stopImmediatePropagation();
+    }
+  },true);
+  let timer=null;
+  const safeHome=()=>!document.hidden&&!edited&&!activeWrite()&&!unsaved()&&!location.hash&&
+    root.querySelector('.unara-admin-home[data-home-tab="overview"]')&&
+    !root.querySelector('form,dialog[open],[role="dialog"]:not([hidden]),input[type=file],[contenteditable=true]');
   function protectWork() {
     if (!link) return;
     const keep = edited || !!document.querySelector(
@@ -56,6 +74,16 @@ function watch(root, current) {
     host.append(banner);
     message.textContent = 'UNARA v' + offered + ' disponible';
     protectWork();
+    clearTimeout(timer);
+    if(safeHome()){
+      message.textContent='UNARA v'+offered+' se actualizará en 60 segundos';
+      const held=link;
+      timer=setTimeout(()=>{
+        if(link!==held||!held.isConnected)return;
+        if(safeHome())location.replace(held.href);
+        else message.textContent='UNARA v'+offered+' disponible';
+      },60000);
+    }
   }
 
   async function check() {
@@ -89,6 +117,9 @@ function watch(root, current) {
 
   function changed(event) {
     if (!header() || banner?.contains(event.target)) return;
+    if(event.target.matches?.('input[type=search],.uf-find input'))return;
+    const form=event.target.closest?.('form');
+    if(form&&!form.closest('.auth')&&!event.target.matches?.('input[type=password]'))form.dataset.ufEdited='true';
     edited = true;
     protectWork();
   }
@@ -96,7 +127,7 @@ function watch(root, current) {
   const resume = () => { render(); void check(); };
   // The portal replaces the shell on sign-in, sign-out and changes of context.
   new MutationObserver(() => {
-    if (!header()) edited = false;
+    // Keep the edit signal through temporary shell replacement or revalidation.
     resume();
   }).observe(root, {childList: true});
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });

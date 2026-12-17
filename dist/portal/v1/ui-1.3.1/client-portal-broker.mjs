@@ -11,7 +11,7 @@ function publicSnapshot(snapshot,projectId){
 }
 export function openClientPortal({window:hostWindow,projectId,isCurrent,authorize,reader,onBlocked,onClosed}={}){
  if(!hostWindow||!UUID.test(projectId)||!isCurrent?.()||typeof authorize!=='function'||typeof reader?.load!=='function'||typeof reader?.downloadDocument!=='function')return null;
- const nonce=hostWindow.crypto.randomUUID(),url=new URL('./client-portal.html',import.meta.url);url.hash=nonce;
+ const nonce=hostWindow.crypto.randomUUID(),url=new URL('./client-portal.html?v=1.3.8',import.meta.url);url.hash=nonce;
  // Synchronous opening preserves the user's click activation. The launcher
  // severs opener before booting the sandbox and never initializes Admin Auth.
  let popup;try{popup=hostWindow.open(url.href,'_blank');}catch{onBlocked?.();return null;}
