@@ -1,5 +1,5 @@
 import {createProjectNotesData,normalizeProjectNoteInput,decodeProjectNotesIntent,projectNotesReceiptMatches} from './project-notes-data.mjs';
-import {renderProjectNotesView} from './project-notes-view.mjs';
+import {renderProjectNotesView} from './project-notes-view.mjs?v=1.3.10';
 
 const FIRMS=new Set(['vision_accounts','legalkey','northreach','amplify','smartketing','umber']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

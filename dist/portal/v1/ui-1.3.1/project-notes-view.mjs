@@ -75,7 +75,7 @@ export function renderProjectNotesView({document,state={},isCurrent,onRefresh,on
   if(state.phase==='draft_stale')form.append(el('p',{class:'pn-notice pn-notice--alert',text:'Este borrador corresponde a una versión anterior. Puedes copiarlo antes de descartarlo.'}));
   const save=el('button',{type:'submit',class:'pn-button pn-button--primary',text:state.mode==='post_update'?'Guardar cambios':state.mode==='thread_create'?'Crear hilo':'Enviar respuesta',disabled:locked,'data-focus-key':key+'save'});
   form.addEventListener('submit',event=>{event.preventDefault();if(!live()||locked||save.disabled||typeof onSave!=='function')return;rememberDraft();if(!input.body.trim()||title&&!input.title.trim()){error.textContent='Completa el título y el mensaje antes de guardar.';return;}onSave(copy(draft));});
-  form.append(el('footer',{class:'pn-actions'},button(state.phase==='draft_stale'?'Descartar borrador anterior':'Cancelar borrador',onDiscard,{disabled:state.pending,key:key+'discard'}),save));conversation.append(form);
+  form.append(el('footer',{class:'pn-actions'},button(state.phase==='draft_stale'?'Descartar borrador anterior':'Cancelar borrador',onDiscard,{disabled:state.pending,key:key+'discard'}),save));conversation.prepend(form);
  }
  if(!state.canComment&&state.phase==='ready')conversation.append(el('p',{class:'pn-readonly',text:'Solo lectura · puedes consultar las conversaciones autorizadas del equipo.'}));
  layout.append(aside,conversation);root.append(layout);return root;

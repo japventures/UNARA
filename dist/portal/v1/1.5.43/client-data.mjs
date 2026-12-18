@@ -4,7 +4,7 @@ const PREFIX = 'unara_v1_';
 const BUCKET = 'unara-v1-private';
 const MAX_BYTES = 10 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MEDIA_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+const MEDIA_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 const FIELDS = Object.freeze({
   project_members: 'project_id,user_id,active',
   projects: 'id,title,status,development_route,disposition,created_at',
@@ -107,7 +107,11 @@ export function createClientData(client) {
         .eq('project_id', approved.project_id).eq('active', true).eq('shared_with_client', true));
       if (sequence !== current || documents.get(approved.id) !== approved ||
           visible.length !== 1 || Object.keys(approved).some(key => visible[0]?.[key] !== approved[key])) fail();
-      const result = await client.storage.from(BUCKET).download(approved.object_path);
+      // QA enforces a second RLS check via its download gateway. Never fall back after denial.
+      const gateway = client.supabaseUrl === 'https://wbdntytepknjmundveix.supabase.co';
+      const result = gateway
+        ? await client.functions.invoke('unara-client-download', {body:{id:approved.id}})
+        : await client.storage.from(BUCKET).download(approved.object_path);
       if (current !== sequence || documents.get(approved.id) !== approved || result?.error) fail();
       const blob = result?.data;
       if (!(blob instanceof Blob) || blob.size !== approved.size_bytes) fail();

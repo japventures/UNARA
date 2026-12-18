@@ -1,8 +1,9 @@
-import {loadRequests,receiveUpload,openSignature} from './client-requests.mjs?v=1.3.8';
-import {createProjectFilesHost} from './project-files-controller.mjs';
-import {createProjectNotesWorkspace} from './project-notes-workspace.mjs';
+import {siteBoard} from './site-board.mjs?v=1.3.10';
+import {loadRequests,receiveUpload,openSignature} from './client-requests.mjs?v=1.3.10';
+import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.10';
+import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
 import {renderServiceInstanceView} from './service-instance-view.mjs';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.8';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.10';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {ownProfileIdentity} from './own-profile-identity.mjs';
 import {archiveStateFor} from './archive-data.mjs';
@@ -15,7 +16,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.8';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.10';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
@@ -33,15 +34,15 @@ import {createAuth} from '../1.5.31/auth.mjs';
 import {createData} from '../1.5.45/data.mjs';
 import {FIRMS,STATUSES,progress,projectTasks,serviceTasks,nextTask,checkService,plannedWindow} from '../1.5.43/model.mjs';
 import {saveAndRefresh} from '../1.3.0/operations.mjs';
-import {createClientData} from '../1.5.43/client-data.mjs?v=1.3.8';
-import {createClientAdministration} from '../1.5.27/client-admin.mjs?v=1.3.8';
-import {renderClientView} from './client-view.mjs?v=1.3.8';
-import {openClientPortal} from './client-portal-broker.mjs?v=1.3.8';
+import {createClientData} from '../1.5.43/client-data.mjs?v=1.3.10';
+import {createClientAdministration} from '../1.5.27/client-admin.mjs?v=1.3.10';
+import {renderClientView} from './client-view.mjs?v=1.3.10';
+import {openClientPortal} from './client-portal-broker.mjs?v=1.3.10';
 import {createClientPreviewData} from '../1.5.43/client-preview-data.mjs';
 import {createReadLifecycle} from '../1.3.0/read-lifecycle.mjs';
 import {renderTimeline} from '../1.3.0/timeline.mjs';
 import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.8';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.10';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
 import {renderFileHub} from './file-hub.mjs';
 import {renderAdminHome} from './admin-home.mjs';
@@ -50,7 +51,7 @@ import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mj
 import {mountCompanyMenu} from './company-menu.mjs';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {readOwnProfile,updateOwnProfile,profileValues,normalizeProfileInput,sameProfileValues,renderProfileSettings,renderCompanySettings} from './account-settings.mjs';
-import {renderSettingsWorkspace} from './settings-workspace.mjs?v=1.3.8';
+import {renderSettingsWorkspace} from './settings-workspace.mjs?v=1.3.10';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createSettingsData} from '../1.5.27/settings-data.mjs';
 import {createProfilePhotoData,prepareProfilePhoto} from '../1.5.14/profile-photo-data.mjs';
@@ -981,6 +982,7 @@ function renderSharedOverview(){
    onRefresh:()=>{if(overviewContextCurrent(session)){overviewState={status:'idle',snapshot:null};render();}},onChangeProject:()=>projectPicker({company:companyKey==='portfolio'?null:companyKey,section:'overview'})}));
  if(companyKey!=='portfolio')root.prepend(el('p',{class:'unara-project-context-note',text:FIRMS[companyKey]+' · Solo lectura'}));
  if(overviewState.status==='idle')void loadSharedOverview(session);
+ appendBoard(project);
 }
 function renderStaffPortal(){
  if(accountView){renderAccountSettings();return;}
@@ -1846,6 +1848,14 @@ function renderServices(project){
  }));
  if(serviceState.blocked){const query=button('Consultar resultado',()=>{void serviceGuard.query();},true);query.disabled=authChecking||busy||profileSaving||!serviceState.pending;root.append(el('section',{class:'card'},notice(serviceState.message||'Hay un servicio pendiente de confirmar.'),query));}
 }
+function appendBoard(project){
+ if(!project||!canManageCompany()||clientPreview||access!=='admin')return;
+ const user=state.user.id,ticket=epoch,firm=companyKey;
+ const current=()=>authContextCurrent(ticket,user)&&!authChecking&&!busy&&!profileSaving&&canManageCompany()&&!clientPreview&&project.id===projectContextId&&companyKey===firm;
+ root.prepend(siteBoard({client,owner:user,project,services:sourceData.services.filter(s=>firm==='portfolio'||s.firm_key===firm),current,
+ onStatus:async(t,next)=>{if(!current())throw Error('Confirma tu acceso.');return api.updateTask(t,next)},
+ onRefresh:async()=>{if(current()){await reload();if(current())render()}}}));
+}
 function renderTasks(project){
  const view=projectTaskView[project.id]||{},canonical=task=>sourceData.tasks.find(t=>t.id===task.id&&t.stage_id===task.stage_id&&t.revision===task.revision&&t.status===task.status&&sourceData.stages.some(g=>g.id===t.stage_id&&sourceData.services.some(v=>v.id===g.service_id&&v.project_id===project.id&&(companyKey==='portfolio'||v.firm_key===companyKey))));
  root.replaceChildren(renderProjectTaskWorkspace({document:root.ownerDocument,project,services:data.services,stages:data.stages,tasks:data.tasks,operationalTasks:operationalData(data).tasks,view,busy:authChecking||busy||profileSaving||operationalWorkspace.getState().busy,pending:operationalWorkspace.getState().hasPending,canCreate:!authChecking&&!busy&&!operationalWorkspace.getState().hasPending&&Object.entries(operationalWorkspace.datasets().states).some(([firm,st])=>(companyKey==='portfolio'||companyKey===firm)&&st.canManage===true&&st.snapshot?.projects.some(p=>p.id===project.id)),nowDate:today(),isCurrent:()=>!authChecking&&canManageCompany()&&project.id===projectContextId,onRefresh:async()=>{if(!authChecking&&!busy){await Promise.all([reload(),operationalWorkspace.refresh()]);render();}},
@@ -1855,6 +1865,7 @@ function renderTasks(project){
  canChangeOperationalStatus:task=>operationalWorkspace.canChangeStatus(task),canEditOperationalTask:task=>operationalWorkspace.datasets().states?.[task.firm_key]?.canManage===true,onEditOperationalTask:openOperationalTask,
  onSaveOperationalStatus:async(task,status)=>{const owner=state.user?.id,ticket=epoch,result=await operationalWorkspace.setStatus(task,status);if(result&&authContextCurrent(ticket,owner)&&canManageCompany()){const current=operationalWorkspace.datasets().tasks.find(t=>t.id===task.id&&t.firm_key===task.firm_key);if(current?.status===status&&current.revision>task.revision)delete projectTaskView[project.id]?.statusDrafts?.['operational:'+task.firm_key+':'+task.id];render();}}
  }));if(message)root.prepend(notice(message,message!=='Guardado.'&&message!=='Guardando…'));
+ appendBoard(project);
 }
 
 function renderProjectNotes(project,target=root){
@@ -2047,6 +2058,7 @@ function renderAdminOverview(project,services){
  let client=info.clients.find(c=>c.id===project.client_id)||null,contacts=info.contacts.filter(c=>c.client_id===project.client_id).map(c=>({...c,is_primary:c.id===project.contact_id})),otherProjects=sourceData.projects.filter(p=>p.client_id&&p.client_id===project.client_id&&p.id!==project.id);
  if(projection){try{const choice=canonicalProject.pickerValues(project);client=projection.clients.find(c=>c.id===choice.client_id)||null;contacts=projection.contacts.filter(c=>c.client_id===choice.client_id).map(c=>({...c,is_primary:c.id===choice.contact_id}));otherProjects=sourceData.projects.filter(p=>{if(p.id===project.id||!choice.client_id)return false;try{return canonicalProject.pickerValues(p).client_id===choice.client_id;}catch{return false;}});}catch{/* Core IDs remain untouched; incomplete projection cannot expand a display group. */}}
  root.replaceChildren(renderProjectHome({document:root.ownerDocument,project,client,contacts,otherProjects,services:sourceData.services,stages:sourceData.stages,tasks:sourceData.tasks,operationalTasks:operationalData(sourceData).tasks,onOperationalTask:openOperationalTask,documents:sourceData.sharing.documents,nowDate:today(),busy:authChecking||busy||profileSaving,onAssignClient:()=>assignProjectClient(project),onAddClient:()=>addProjectClient(project),onOpenProject:openAdminProject,onNavigate:(section,context={})=>{if(section==='billing'){openSharedOverview();return;}if(section==='tasks'){projectTaskView[project.id]={...(projectTaskView[project.id]||{}),service:context.serviceId||'all'};adminGo('processes',context.serviceId||null);return;}adminGo(section==='files'?'documents':'services',context.serviceId||null);}}));
+ appendBoard(project);
 }
 
 function renderWorkspace(){

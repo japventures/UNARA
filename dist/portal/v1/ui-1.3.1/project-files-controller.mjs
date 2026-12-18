@@ -1,5 +1,6 @@
-import {createProjectFilesData,decodeProjectFilesIntent,projectFilesScopeKey,projectFilesFolderGrant} from './project-files-data.mjs';
-import {renderProjectFilesView} from './project-files-view.mjs';
+import {preflight} from './office139.mjs?v=1.3.10';
+import {createProjectFilesData,decodeProjectFilesIntent,projectFilesScopeKey,projectFilesFolderGrant} from './project-files-data.mjs?v=1.3.10';
+import {renderProjectFilesView} from './project-files-view.mjs?v=1.3.10';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,HEX=/^[0-9a-f]{64}$/;
 const FIRMS=['vision_accounts','legalkey','northreach','amplify','smartketing','umber'];
 const id=v=>typeof v==='string'&&UUID.test(v),clone=v=>structuredClone(v),key=owner=>'unara-project-files-v1:'+owner;
@@ -74,7 +75,7 @@ export function createProjectFilesHost({client,storage,getContext,onChange,onDen
   const captured=entry,ticket=++generation,live=()=>current(captured)&&ticket===generation,files=[];let record=null;
   try{
    for(const file of input.files){
-    if(!live())return {ok:false};record=await begin('upload_prepare',uploadDescription(file,folder));localFiles.set(record.value.intent.payload.id,file);state.busy=true;state.phase='saving';state.message='Cargando un archivo privado para Solo equipo…';emit();
+    if(!live())return {ok:false};await preflight(file);if(!live())return {ok:false};record=await begin('upload_prepare',uploadDescription(file,folder));localFiles.set(record.value.intent.payload.id,file);state.busy=true;state.phase='saving';state.message='Cargando un archivo privado para Solo equipo…';emit();
     const receipt=await api.write(record.value.intent,live);if(!live())return {ok:false};preparedReceipt=receipt;record=put({...record.value,stage:'storage'});
     await api.upload(receipt.result.transfer,file,live);if(!live())return {ok:false};record=put({...record.value,stage:'prepared'});
     const result=await finalizePrepared(live);if(!live()||!result.ok)return {ok:false};files.push(result.file);localFiles.delete(receipt.result.transfer.document_id);

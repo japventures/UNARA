@@ -1,4 +1,4 @@
-import {showAccountFeed,accountItems,quickFind} from './account-feed.mjs?v=1.3.8';
+import {showAccountFeed,accountItems,quickFind} from './account-feed.mjs?v=1.3.10';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {profileInitials} from '../1.5.14/avatar-initials.mjs';
 let nextShellId=0;

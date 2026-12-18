@@ -9,6 +9,7 @@ function render(state){
  root.replaceChildren(node('h1','Configura tu acceso'));root.setAttribute('aria-busy',String(state.status==='loading'));
  if(state.user?.email){const p=node('p',state.user.email);p.className='account';root.append(p);}
  if(state.message){const p=node('p',state.message);p.className='message';p.setAttribute('role','status');root.append(p);}
+ if(['needs_mfa','needs_enrollment','enrolling','challenge','verify'].includes(state.status))root.append(node('p','Si cambiaste de teléfono, solicita al administrador la recuperación de tu autenticador. No compartas tus códigos.'));
  if(state.status==='loading'){root.append(node('p','Verificando…'));return;}
  if(state.status==='accept'){root.append(node('p','Tu usuario es el correo que recibió la invitación. Al continuar, definirás tu contraseña y configurarás tu autenticador personal. No necesitas registrarte de nuevo. Nadie de UNARA necesita tu contraseña ni tus códigos.'),button('Aceptar y continuar',()=>controller.accept()));return;}
  if(state.status==='password'){
@@ -17,7 +18,7 @@ function render(state){
   for(const input of [p,confirm]){input.type='password';input.required=true;input.autocomplete='new-password';input.maxLength=1024;}
   const label=node('label','Nueva contraseña'),again=node('label','Confirma la contraseña');label.append(p);again.append(confirm);
   const submit=node('button','Guardar contraseña');submit.type='submit';form.append(label,again,submit);
-  form.addEventListener('submit',event=>{event.preventDefault();const value=p.value,repeated=confirm.value;p.value='';confirm.value='';void controller.setPassword(value,repeated);});root.append(form,button('Ya guardé mi contraseña',()=>controller.useExistingPassword()));return;
+  form.addEventListener('submit',event=>{event.preventDefault();const value=p.value,repeated=confirm.value;p.value='';confirm.value='';void controller.setPassword(value,repeated);});const more=node('details');more.append(node('summary','¿Ya habías configurado una contraseña?'),button('Continuar con mi contraseña',()=>controller.useExistingPassword()));root.append(form,more);return;
  }
  if(state.status==='confirm_password'){
   root.append(node('p','Confirma tu contraseña personal para iniciar una sesión segura antes de continuar. Esta acción no cambia la contraseña.'));
@@ -52,7 +53,7 @@ function render(state){
  }
  if(['invalid_link','expired_link','signedout'].includes(state.status)){
   const resume=node('a','Configura tu acceso');resume.href='./activate.html';root.append(resume,node('p','La configuración se puede reanudar si tu sesión sigue vigente en este navegador. Para iniciar sesión después del alta, usa tu correo y contraseña.'));
-  if(typeof onRequestContinuation==='function')appendContinuation();
+  if(typeof onRequestContinuation==='function'&&state.status!=='signedout'){resume.parentElement?.removeChild(resume);root.replaceChildren(node('h2','Solicita otro enlace de activación'),node('p','Usa el correo de la invitación. Si han pasado siete días, pide una nueva invitación al equipo.' ));appendContinuation();return;}
  }
  const back=node('a','Volver al acceso');back.href='./index.html';root.append(back);
 }
@@ -61,7 +62,7 @@ function appendContinuation(){
  const form=node('form'),email=node('input'),label=node('label','Correo que recibió la invitación'),submit=node('button','Enviar enlace para continuar'),feedback=node('p');let sent=false;
  form.noValidate=true;email.type='email';email.required=true;email.autocomplete='email';email.maxLength=254;
  label.append(email);submit.type='submit';feedback.setAttribute('role','status');
- form.append(node('h2','Retomar mi alta'),node('p','Tienes siete días desde la invitación para completar tu contraseña y autenticador. Si la verificación del correo venció, solicita un nuevo enlace para continuar con la misma cuenta.'),label,submit,feedback);
+ form.append(node('p','Tienes siete días desde la invitación para completar tu contraseña y autenticador. Si la verificación del correo venció, solicita un nuevo enlace para continuar con la misma cuenta.'),label,submit,feedback);
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(disposed||sent)return;
   const value=email.value.trim().toLowerCase();email.value='';

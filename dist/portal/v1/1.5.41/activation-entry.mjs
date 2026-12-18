@@ -10,7 +10,7 @@ async function boot(){
  try{
   if(scrubFailed||!root)throw Error('link');
   const [{readPublicConfiguration},{readActivationLink},{createActivationProgress},{mountActivation},{completeActivation},{createInvitationContinuation}]=await Promise.all([
-   import('../1.0.1/configuration.mjs'),import('../1.5.25/activation-link.mjs'),import('../1.5.27/activation-progress.mjs'),import('./activation-view.mjs'),import('../1.5.26/activation-completion.mjs'),import('./invitation-continuation.mjs')
+   import('../1.0.1/configuration.mjs'),import('../1.5.25/activation-link.mjs'),import('../1.5.27/activation-progress.mjs'),import('./activation-view.mjs?v=1.3.10'),import('../1.5.26/activation-completion.mjs'),import('./invitation-continuation.mjs')
   ]);
   if(disposed)return;
   let normalized=fragment,normalizedSb=false;

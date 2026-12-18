@@ -1,4 +1,4 @@
-import {createProjectNotesHost} from './project-notes-controller.mjs';
+import {createProjectNotesHost} from './project-notes-controller.mjs?v=1.3.10';
 const FIRMS=Object.freeze({vision_accounts:'Vision Accounts',legalkey:'LegalKey',northreach:'Northreach',amplify:'Amplify',umber:'Umber',smartketing:'Smartketing'});
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Aggregate already-scoped internal threads; "Todas" never creates a broader note scope. */

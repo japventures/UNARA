@@ -29,6 +29,7 @@ const fileIcon = file => {
   const name = String(file.name || '').toLowerCase();
   if (String(file.mimeType || '').startsWith('image/')) return 'IMG';
   if (file.mimeType === 'application/pdf' || name.endsWith('.pdf')) return 'PDF';
+  if (/\.(docx|xlsx)$/.test(name)) return name.slice(-4).toUpperCase();
   if (/\.(xlsx?|csv)$/.test(name)) return 'XLS';
   if (/\.(docx?|odt)$/.test(name)) return 'DOC';
   return 'FILE';
@@ -279,7 +280,7 @@ export function renderProjectFilesView(initial = {}) {
     heading.append(make('span', 'pfv-breadcrumb', 'Archivos /'), make('h3', '', current.name));
     const input = make('input', 'pfv-file-input');
     input.type = 'file';
-    input.accept = '.pdf,.png,.jpg,.jpeg';
+    input.accept = '.pdf,.png,.jpg,.jpeg,.docx,.xlsx';
     input.multiple = true;
     input.tabIndex = -1;
     input.setAttribute('aria-label', 'Seleccionar archivos para subir');

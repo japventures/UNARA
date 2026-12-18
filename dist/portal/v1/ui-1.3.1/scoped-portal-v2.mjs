@@ -1,5 +1,6 @@
-import {createProjectFilesHost} from './project-files-controller.mjs';
-import {createProjectNotesWorkspace} from './project-notes-workspace.mjs';
+import {siteBoard} from './site-board.mjs?v=1.3.10';
+import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.10';
+import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {createCompanyServicesController} from './company-services-controller.mjs';
 import {createCompanyServicesData} from './company-services-data.mjs';
@@ -12,7 +13,7 @@ import {createCompanyRecordsData,companyRecordsManifestKey} from './company-reco
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
 import {createTeamV2Data,mergeTeamV2Workspaces,teamV2AccessFingerprint} from './team-v2-data.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.8';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.10';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
@@ -22,7 +23,7 @@ import {HOME_TABS} from './home-summary.mjs';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {renderProjectGallery} from './project-gallery.mjs';
 import {renderProjectServices} from './project-services.mjs';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.8';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.10';
 import {renderProjectHome} from './project-home.mjs';
 
 // Separate host for scoped members and the empty authenticated shell. It never
@@ -552,6 +553,18 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     clientLabelForProject:p=>scopedClientForProject(snapshot,self,p.id)?.display_name||'Cliente no disponible',onViewChange:next=>{galleryView={...next};},onOpenProject:selectProject}));return root;
   }
   const details=homeData(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  if(['project_home','tasks','overview','services'].includes(section)&&admins.length){
+   const origin=entry,id=selectedProject.id,view=section;
+   const live=()=>current(origin)&&projectId===id&&section===view&&!navigationBusy();
+   content.append(siteBoard({client,owner:origin.owner,project:selectedProject,services:details.services.filter(s=>admins.includes(s.firm_key)&&(!companyMode||!firmKey||s.firm_key===firmKey)),current:live,
+    onStatus:async(task,next)=>{
+     const w=snapshot?.workspaces.find(w=>w.firm_key===task.firm_key);
+     const row=w?.tasks.find(r=>r.id===task.id&&r.stage_id===task.stage_id&&r.status===task.status&&r.revision===task.revision);
+     const service=w?.services.find(r=>r.id===task.service_id&&r.project_id===id);
+     if(!live()||!row||!service||!w.stages.some(g=>g.id===row.stage_id&&g.service_id===service.id)||!canEdit(w))throw Error('Actualiza el proyecto antes de cambiar el estado.');
+     return saveTask(row,next,w);
+    },onRefresh:()=>{if(live())void load()}}));
+  }
   if(section==='project_home'){
    try{
    const view=renderProjectHome({document,project:selectedProject,client:selectedClient,services:details.services,stages:details.stages,tasks:details.tasks,operationalTasks:operationalRows(),allowedFirmKeys:visibleFirms(),onOperationalTask:openIndependent,nowDate:today,busy:surfaceBusy,restrictedData:true,navigationAvailability:{services:true,tasks:true,files:filesAvailable(),billing:false,notes:notesAvailable()},
