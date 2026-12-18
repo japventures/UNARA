@@ -1,5 +1,9 @@
+import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.6';
+import {renderAmplifyWorkspace,AMPLIFY_GROUPS} from './amplify-workspace.mjs?v=1.3.11.6';
+import {amplifyDesk} from './amplify-desk.mjs?v=1.3.11.6';
+import {createAmplifyDailyLogsController} from '../1.5.27/am-daily-logs-controller.mjs';
 import {siteBoard} from './site-board.mjs?v=1.3.11.6';
-import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.10';
+import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.11.8';
 import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {createCompanyServicesController} from './company-services-controller.mjs?v=1.3.11.7';
@@ -131,6 +135,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  }
  const clearUI=()=>{accountPress?.cancel();companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
  function reset(){
+  daily.reset(true);consoleActor=null;amSection='summary';dailyBusy=false;
   servicePage=null;serviceNotice=null;savedNotice=null;accountPaused=false;accountResumeRead=null;companyMode=false;companyContinuityReload=null;projectHeading=null;instanceContext=null;companyReturn=null;resourceLoadScheduled=false;projectFilesHost?.reset();projectNotesWorkspace?.reset();operationalWorkspace?.reset();resetCompanySurfaces();++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;section='home';requestedFirm=null;homeTab='overview';homeTaskView={firm:'all',due:'all'};overviewTab='summary';pendingCreateKind=null;galleryView={query:'',company:'all',page:1};serviceViews.clear();taskViews.clear();drafts.clear();overviewViews.clear();clearUI();
  }
  function adopt(self){
@@ -217,7 +222,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   return pass.data??=operationalWorkspace.datasets();
  }
  const operationalBusy=()=>operationalWorkspace?.getState().busy===true;
- const navigationBusy=()=>busy||context().busy||companySurfaceBusy()||operationalBusy()||resourceBusy();
+ const navigationBusy=()=>dailyBusy||busy||context().busy||companySurfaceBusy()||operationalBusy()||resourceBusy();
  // Background reads must not block a user's own Settings. Writes and uncertain
  // receipts keep their original navigation guard, including unknown phases.
  const writeBusy=s=>s?.busy===true&&(s.phase??s.status)!=='loading';
@@ -382,11 +387,67 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   const captured=entry,ticket=++read,isCurrent=()=>current(captured)&&ticket===read;
   busy=true;status='loading';message='';notify();
   try{
-   const next=await api.loadScoped(captured.self,isCurrent);if(!isCurrent())return;
+   const [next,grant]=await Promise.all([api.loadScoped(captured.self,isCurrent),adminFirms().includes('amplify')?
+    Promise.resolve().then(()=>client.rpc('unara_v1311_am_access',{})).catch(()=>null):null]);
+   if(!isCurrent())return;
+   consoleActor=grant?.data===true&&!grant.error?captured:null;
    snapshot=next;status='ready';restorePending(captured.owner);resolvePending(next.workspaces);blocked=Boolean(pending)||storageFault;
    message=pending?pendingMessage:storageFault?'Las actualizaciones de tareas no están disponibles en esta pestaña.':'';drafts.clear();
   }catch(e){if(!isCurrent())return;snapshot=null;status='error';blocked=true;projectId=null;firmKey=null;message=e.message||'No se pudo consultar tu espacio.';}
   finally{if(isCurrent()){busy=false;if(status==='ready')reconcile();notify();}}
+ }
+ let consoleActor=null,amSection='summary',dailyBusy=false;
+ const hasConsole=()=>current()&&entry===consoleActor&&status==='ready'&&companyMode&&firmKey==='amplify'&&adminFirms().includes('amplify')&&
+  workspace()?.services.some(s=>s.project_id===projectId&&s.firm_key==='amplify'&&s.active===true);
+ const daily=createAmplifyDailyLogsController({
+  client:{rpc:(name,args)=>client.rpc(name.replace('unara_v1_am_','unara_v1311_am_'),args)},storage,
+  getContext:()=>({owner:entry?.owner,epoch:entry?.epoch,context:entry,allowed:hasConsole()&&section==='project_home'&&amSection==='daily_logs',
+   project:project(),services:workspace()?.services||[],busy:navigationBusy(),canEdit:!blocked&&!pending&&!storageFault&&!administrativePending()}),
+  onChange:()=>{if(hasConsole()&&amSection==='daily_logs')notify();},
+  beginMutation:c=>{
+   if(!hasConsole()||c.context!==entry||c.project?.id!==projectId||navigationBusy()||blocked||pending||storageFault||administrativePending())return;
+   dailyBusy=true;return ()=>{if(c.context===entry)dailyBusy=false;};
+  },onFiles:()=>navigateProjectSection('files')
+ });
+ function openAmplify(key){
+  if(!hasConsole()||navigationBusy()||!AMPLIFY_GROUPS.some(g=>g.items.some(i=>i.key===key)))return;
+  if(key!==amSection)daily.reset();
+  closeOperational();leaveInstance();amSection=key;section='project_home';notify();
+ }
+ function renderConsole(document,content,details,selectedProject,selectedClient,surfaceBusy){
+  const origin=entry,id=projectId,tab=amSection,service=workspace().services.find(s=>s.project_id===id&&s.firm_key==='amplify'&&s.active);
+  const valid=()=>current(origin)&&hasConsole()&&projectId===id&&section==='project_home'&&tab===amSection&&!navigationBusy();
+  const slot=document.createElement('div');slot.dataset.amPanel=tab;content.append(slot);
+  if(surfaceBusy){slot.textContent='Consultando la obra…';return;}
+  if(['invoices','client_updates','notification_history','plans_specs','videos','subs_vendors','internal_users'].includes(tab)){
+   slot.append(amplifyDesk({client,owner:origin.owner,project:selectedProject,service,current:valid,initial:tab}));return;
+  }
+  if(tab==='daily_logs'){slot.append(daily.render(document));return;}
+  const files=projectFilesHost.getState();
+  const documents=files.projectId===id&&files.canRead?files.visibleDocuments.filter(d=>d.project_id===id&&['general','amplify'].includes(d.folder_key))
+    .map(d=>({...d,active:true,shared_with_client:d.client_visible,service_id:d.folder_key==='general'?null:service.id})):null;
+  const display=(clientRow=selectedClient,contacts=[])=>{
+   const target={...selectedProject,client_id:clientRow?.id||null};
+   slot.replaceChildren(renderAmplifyWorkspace({document,section:tab,data:{...details,projects:[target],documents},
+    workspaceInfo:{clients:clientRow?[clientRow]:[],contacts},view:{projectId:id},busy:surfaceBusy,
+    onChangeProject:()=>{if(valid())content.querySelector('.amp-picker select')?.focus();},
+    onSection:key=>{if(valid())openAmplify(key);},onOpenProject:()=>{if(valid())showOverview();},
+    onOpenTasks:()=>{if(valid())navigateProjectSection('tasks');},onOpenFiles:()=>{if(valid())navigateProjectSection('files');}}));
+  };
+  display();
+  if(tab==='client_contacts'||tab==='job_details'){
+   const directory=document.createElement('button');directory.type='button';directory.textContent='Directorio de Amplify';
+   directory.onclick=()=>{if(valid())openCompanyAdmin('amplify','crm');};content.append(directory);
+   if(selectedClient)void recordsProbe.read({owner:origin.owner,firmKey:'amplify',panel:'crm'},valid).then(result=>{
+    if(!valid()||!slot.isConnected)return;
+    const row=result.clients.find(c=>c.id===selectedClient.id);if(!row)return;
+    const contacts=result.links.filter(link=>link.client_id===row.id).flatMap(link=>{
+     const person=result.people.find(r=>r.id===link.person_id);
+     return person?[{...person.profile,id:person.id,display_name:person.display_name,role_label:link.role_label,client_id:row.id}]:[];
+    });
+    display({...row.profile,id:row.id,display_name:row.display_name},contacts);
+   }).catch(()=>{if(slot.isConnected&&valid())slot.append('No se pudieron actualizar los contactos. Consulta el directorio.');});
+  }
  }
  function selectProject(id){
   if(!current()||navigationBusy()||!visibleProjects().some(v=>v.id===id))return;
@@ -431,6 +492,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  }
  function selectFirm(key){
   if(!current()||navigationBusy()||!visibleFirms().includes(key))return;
+  amSection='summary';daily.reset();
   rememberCompany(key);closeOperational();leaveInstance();if(!project()||!firmsForProject().some(w=>w.firm_key===key)){requestedFirm=key;projectId=null;firmKey=null;section='projects';galleryView={...galleryView,company:key,page:1};notify();return;}
   firmKey=key;companyMode=true;requestedFirm=null;section='project_home';notify();
  }
@@ -520,7 +582,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(!current()){root.append(el('p',{role:'status',text:'Actualizando tu acceso…'}));return root;}
   const c=context(),self=entry.self;
   if(self.kind==='scoped'&&status==='ready'&&!busy&&!c.busy)void operationalWorkspace.ensureLoaded();
-  const selectedProject=project();if(selectedProject&&status==='ready')warmProjectFiles();const surfaceBusy=busy||c.busy||operationalBusy()||resourceBusy()||accountResumeRead?.phase==='loading',projectTitle=selectedProject?.title||(operationalWorkspace.isOpen()&&projectHeading?.owner===entry.owner&&projectHeading.epoch===entry.epoch&&projectHeading.id===projectId?projectHeading.title:null);
+  const selectedProject=project();if(selectedProject&&status==='ready')warmProjectFiles();const surfaceBusy=dailyBusy||busy||c.busy||operationalBusy()||resourceBusy()||accountResumeRead?.phase==='loading',projectTitle=selectedProject?.title||(operationalWorkspace.isOpen()&&projectHeading?.owner===entry.owner&&projectHeading.epoch===entry.epoch&&projectHeading.id===projectId?projectHeading.title:null);
   const admins=adminFirms(),createInContext=admins.length>0&&(!firmKey||admins.includes(firmKey)),scoped=self.kind==='scoped',roleLabel=admins.length?'Admin':self.memberships?.some(m=>m.capabilities.includes('tasks.status.write'))?'Coordinator':'View only';
   const accountActions=[{key:'refresh',label:'Actualizar acceso',enabled:scoped,onSelect:refreshAccess}];
   if(admins.length)accountActions.push({key:'company',label:'Administración de empresas',enabled:true,onSelect:()=>openCompanyAdmin(admins[0],'operations')});
@@ -548,6 +610,9 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(scoped&&section==='company_admin'&&instanceContext)renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de '+FIRMS[firmKey],kind:'company',items:[['project_home','Home'],['services','Servicios'],['tasks','Tareas'],['files','Archivos'],['notes','Notas']].map(([key,label])=>({key,label,active:key==='services'&&instanceContext.kind!=='task'||key==='tasks'&&instanceContext.kind==='task',enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true)})),onNavigate:navigateProjectSection});
   else if(scoped&&section==='company_admin')uiShell.contextSlot.append(renderSettingsCompanyFolders({document,companies:Object.entries(FIRMS).filter(([key])=>key!=='casa_norte').map(([key,label])=>({key,label,disabled:!admins.includes(key)})),selectedKey:firmKey,busy:busy||context().busy||companySurfaceBusy(),onSelect:key=>openCompanyAdmin(key)}));
   else if(section==='home')renderContextNavigation({root:uiShell.contextSlot,label:'Menú 2 · Home',kind:'home',items:HOME_TABS.map(([key,label])=>({key,label,active:key===homeTab,enabled:scoped&&!surfaceBusy})),onNavigate:showHome,date:new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
+  else if(scoped&&selectedProject&&hasConsole()&&['project_home','services','tasks','files','notes'].includes(section)){
+   renderAmplifyNavigation({root:uiShell.contextSlot,section:section==='project_home'?amSection:null,busy:surfaceBusy,onNavigate:openAmplify});
+  }
   else if(scoped&&selectedProject&&section!=='overview'&&companyMode&&firmKey)renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de '+FIRMS[firmKey],kind:'company',items:[['project_home','Home'],['services','Servicios'],['files','Files'],['tasks','Tasks'],['notes','Notes']].map(([key,label])=>({key,label,active:section===key,enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true),hint:key==='files'&&!filesAvailable()?'El acceso a archivos se comprueba con los permisos de este proyecto':label})),onNavigate:navigateProjectSection});
   else if(scoped&&selectedProject&&section!=='overview')renderContextNavigation({root:uiShell.contextSlot,label:'Secciones del proyecto',kind:'project',items:[['project_home','Home'],['services','Servicios'],['tasks','Tareas'],['files','Archivos'],['notes','Notas']].map(([key,label])=>({key,label,active:section===key,enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true),hint:key==='files'&&!filesAvailable()?'El acceso a archivos se comprueba con los permisos de este proyecto':label})),onNavigate:navigateProjectSection});
   else if(scoped&&section!=='overview'&&section!=='projects')renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de proyectos',kind:'projects',items:[{key:'projects',label:'Proyectos',active:true,enabled:true}],onNavigate:showProjects});
@@ -575,7 +640,11 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     if(!current()||navigationBusy()||root.querySelector('.ops310[data-uf-dirty]')||firmKey!=='amplify'||!permitted().some(p=>p.id===picker.value)){picker.value=selectedProject.id;return;}
     requestedFirm='amplify';selectProject(picker.value);
    });
-   content.append(el('label',{class:'amp-picker'},el('strong',{text:'Amplify · Obra'}),picker));
+   const bar=el('div',{class:'amp-picker'},el('strong',{text:'Amplify · Obra'}),picker);
+   if(hasConsole())for(const [key,title] of [['services','Servicios'],['tasks','Todas las tareas'],['files','Archivos de obra'],['notes','Notas']]){
+    const action=button(title,()=>navigateProjectSection(key));action.disabled=surfaceBusy||key==='files'&&!filesAvailable();bar.append(action);
+   }
+   content.append(bar);
   }
   const selectedClient=selectedProject?scopedClientForProject(snapshot,self,selectedProject.id):null;
   if(self.kind==='no_access'){
@@ -614,10 +683,16 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     clientLabelForProject:p=>scopedClientForProject(snapshot,self,p.id)?.display_name||'Cliente no disponible',onViewChange:next=>{galleryView={...next};},onOpenProject:selectProject}));return root;
   }
   const details=homeData(),today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const inConsole=hasConsole()&&section==='project_home';
+  if(inConsole){
+   renderConsole(document,content,details,selectedProject,selectedClient,surfaceBusy);
+   if(!['tasks','schedule'].includes(amSection))return root;
+  }
   if(['project_home','tasks','overview','services'].includes(section)&&admins.length){
    const origin=entry,id=selectedProject.id,view=section;
-   const live=()=>current(origin)&&projectId===id&&section===view&&!navigationBusy();
-   content.append(siteBoard({client,owner:origin.owner,project:selectedProject,services:details.services.filter(s=>admins.includes(s.firm_key)&&(!companyMode||!firmKey||s.firm_key===firmKey)),current:live,
+   const capturedFirm=firmKey,capturedTab=amSection;
+   const live=()=>current(origin)&&projectId===id&&section===view&&firmKey===capturedFirm&&(!inConsole||hasConsole()&&amSection===capturedTab)&&!navigationBusy();
+   content.append(siteBoard({initialMode:inConsole?(amSection==='tasks'?'Tareas':'Gantt'):undefined,client,owner:origin.owner,project:selectedProject,services:details.services.filter(s=>admins.includes(s.firm_key)&&(!companyMode||!firmKey||s.firm_key===firmKey)),current:live,
     onStatus:async(task,next)=>{
      const w=snapshot?.workspaces.find(w=>w.firm_key===task.firm_key);
      const row=w?.tasks.find(r=>r.id===task.id&&r.stage_id===task.stage_id&&r.status===task.status&&r.revision===task.revision);
@@ -625,6 +700,26 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
      if(!live()||!row||!service||!w.stages.some(g=>g.id===row.stage_id&&g.service_id===service.id)||!canEdit(w))throw Error('Actualiza el proyecto antes de cambiar el estado.');
      return saveTask(row,next,w);
     },onRefresh:()=>{if(live())void load()}}));
+  }
+  if(inConsole)return root;
+  if(section==='project_home'&&companyMode&&consoleActor===entry&&self.memberships.some(m=>m.firm_key===firmKey&&m.level==='view_only'&&m.capabilities.includes('clients.read'))){
+   const origin=entry,f=firmKey,p=selectedProject.id,rows=el('div',{}),readOnly=el('details',{class:'card'},el('summary',{text:'Solo lectura · Contactos'+(f==='vision_accounts'?' y facturación':'')}),rows);
+   const live=()=>current(origin)&&readOnly.isConnected&&section==='project_home'&&companyMode&&firmKey===f&&projectId===p;
+   readOnly.addEventListener('toggle',async()=>{
+    if(!readOnly.open||!live())return;
+    rows.textContent='Consultando…';
+    try{
+     const {data,error}=await client.rpc('unara_v1311_project_consult',{f,p});
+     if(!live())return;
+     if(error||data?.owner!==origin.owner||data?.firm!==f||data?.project!==p)throw Error();
+     rows.replaceChildren();
+     for(const c of data.contacts)rows.append(el('p',{text:[c.name,c.role].filter(Boolean).join(' · ')}));
+     if(!data.contacts.length)rows.append(el('p',{text:'Sin contactos vinculados.'}));
+     for(const b of data.billing)rows.append(el('p',{text:[b.service,b.status,b.reference,b.notes].filter(Boolean).join(' · ')}));
+     if(f==='vision_accounts'&&!data.billing.length)rows.append(el('p',{text:'Sin facturación registrada.'}));
+    }catch{if(live())rows.textContent='No se pudo confirmar la consulta. Vuelve a abrir este panel.';}
+   });
+   content.append(readOnly);
   }
   if(section==='project_home'){
    try{
@@ -704,5 +799,5 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   return root;
  }
  return Object.freeze({adopt,load,render,reset,deferAccountRender,verifyCompanyAdminContinuity,resumeCompanyAfterContinuity,getFeed,pauseUI:pauseForAccount,navigate:railSection,selectCompany:selectFirm,manageCompany:openCompanyAdmin,getState:()=>({mode:entry?.self.kind||null,status,busy:busy||operationalBusy()||resourceBusy(),blocked,files:projectFilesHost?.getState(),notes:projectNotesWorkspace?.getState(),operationalOpen:operationalWorkspace.isOpen(),hasPending:Boolean(pending)||storageFault||hasCompanyCatalogPending()||operationalWorkspace.getState().hasPending||projectFilesHost?.getState().pending||projectNotesWorkspace?.getState().pending,projectId,firmKey,section,requestedFirm,homeTab,overviewTab,adminPanel,instanceContext:instanceContext?{...instanceContext}:null}),
-  dispose(){if(disposed)return;companyAdmin?.dispose();companyOperations?.dispose();companyRecords?.dispose();companyServices?.dispose();operationalWorkspace?.dispose();projectFilesHost?.dispose();projectNotesWorkspace?.dispose();reset();disposed=true;}});
+  dispose(){if(disposed)return;daily.dispose();companyAdmin?.dispose();companyOperations?.dispose();companyRecords?.dispose();companyServices?.dispose();operationalWorkspace?.dispose();projectFilesHost?.dispose();projectNotesWorkspace?.dispose();reset();disposed=true;}});
 }
