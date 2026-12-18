@@ -12,3 +12,8 @@
 .ops310 td input{display:block;width:125px}.ops310 summary{padding:10px;font-weight:600;background:#f5f8f8;cursor:pointer;margin:5px 0}
 .ops310 [role=status]:not(:empty){padding:10px;background:#f9f4e9;border-radius:6px;margin:8px 0}.ops310 :disabled{opacity:.6;cursor:default}
 @media(max-width:620px){.ops310{padding:8px;font-size:13px}.ops310.expanded{inset:3px}.ops310 header strong,.ops310 select{width:100%}.ops310 td:first-child{max-width:135px;min-width:100px}}
+.task-note{padding:10px 14px;margin:9px 0;background:#f3f8f7;border-left:3px solid #387269;border-radius:4px;overflow-wrap:anywhere}
+.task-note small{color:#456661;font-weight:600}.task-note p{margin:4px 0;white-space:pre-wrap}
+.quick-checks{min-width:125px}.quick-checks summary{cursor:pointer;font-size:12px;color:#245653;padding:5px 0}
+.quick-checks[open]{min-width:196px}.quick-checks button,.quick-checks input{display:block;width:100%;margin:5px 0;text-align:left;box-sizing:border-box}
+.quick-checks button[aria-pressed=true]{color:#51786e;text-decoration:line-through}

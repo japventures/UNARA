@@ -1,0 +1,23 @@
+.amp311{border:1px solid #d4e1e6;border-radius:11px;background:#fff;padding:14px 16px;margin:12px 0;overflow-wrap:anywhere}
+.amp311 .d-chips,.amp311 .d-toolbar{margin:10px 0}
+.amp311 .d-chips button.chosen{background:#143955;color:white}
+.amp311 .desk-row{border-top:1px solid #dde6ed;padding:10px 0}
+.amp311 .desk-row p{margin:7px 0;white-space:pre-wrap;font-size:13px}
+.amp311 .desk-stat{background:#f2f7f9;padding:10px;border-radius:7px;display:grid;gap:5px}
+.amp311 .desk-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:14px}
+.amp311 .desk-title small{margin-right:auto}
+.amp311 .desk-form{display:grid;gap:12px;max-width:730px}
+.amp311 .desk-form :is(input,textarea){font:inherit;display:block;max-width:100%;width:100%;border:1px solid #b8c8cf;padding:9px;border-radius:6px;margin-top:5px;background:white;color:#183642}
+.amp311 .desk-form textarea{min-height:85px}
+.amp311 .desk-list{max-height:59vh;overflow:auto}
+.amp311 .desk-row .d-toolbar:empty{display:none}
+.amp311 summary{cursor:pointer}
+@media(max-width:660px){.amp311 .d-chips{flex-wrap:nowrap;overflow:auto}.amp311 .d-chips button{flex:none}.amp311{padding:10px}}
+
+.amp311 .desk-form[hidden]{display:none}.amp311 .d-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}.amp311 [aria-pressed=true]{background:#143955;color:white}.amp311 input,.amp311 textarea{min-width:0;box-sizing:border-box}.amp311 .desk-list{max-height:65vh;overflow:auto}.amp311 .desk-title h3{margin-right:auto}
+
+.am-context-nav{background:#163955;min-height:46px;padding:0 16px;gap:0}
+.am-context-nav .am-context-trigger,.am-context-nav .am-context-trigger .am-context-caret{color:#fff;background:transparent;font-weight:500;font-size:13px}
+.am-context-nav .am-context-trigger:hover,.am-context-nav .am-context-group[open]>.am-context-trigger,.am-context-nav .am-context-group.is-current>.am-context-trigger{background:#254e72;color:white;border-color:#7bc5ff}
+.am-context-nav .am-context-options{z-index:110;max-width:calc(100vw - 40px)}
+@media(max-width:760px){.am-context-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 4px}.am-context-nav .am-context-trigger{padding:4px;font-size:12px;line-height:1.15;white-space:normal}}

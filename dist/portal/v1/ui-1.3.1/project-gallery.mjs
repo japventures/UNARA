@@ -30,7 +30,7 @@ export function renderProjectGallery({document,projects=[],clients=[],services=[
  }
  const coverMap=Array.isArray(covers)?new Map(covers.filter(row=>row&&typeof row.project_id==='string').map(row=>[row.project_id,row])):covers instanceof Map?covers:new Map(covers&&typeof covers==='object'?Object.entries(covers):[]);
  const allowedKey=key=>Object.hasOwn(FIRMS,key)&&key!=='casa_norte'&&(!Array.isArray(allowedFirmKeys)||allowedFirmKeys.includes(key));const companyKey=allowedKey(view.company)?view.company:allowedKey(view.firm)?view.firm:'all';
- const local={query:typeof view.query==='string'?view.query.slice(0,240):'',company:companyKey,page:Number.isSafeInteger(view.page)&&view.page>0?view.page:1};
+ const local={layout:view.layout==='gallery'?'gallery':'list',risk:['risk','clear','idle'].includes(view.risk)?view.risk:'all',query:typeof view.query==='string'?view.query.slice(0,240):'',company:companyKey,page:Number.isSafeInteger(view.page)&&view.page>0?view.page:1};
  let visibleRevision=0,lastVisibleKey=null;
  const coverNodes=new Map();
  const root=el('section',{class:'unara-project-gallery','aria-label':'Galería de proyectos'});
@@ -38,16 +38,47 @@ export function renderProjectGallery({document,projects=[],clients=[],services=[
  const toolbar=el('div',{class:'pg-toolbar',role:'search','aria-label':'Buscar y filtrar proyectos'}),search=el('input',{type:'search',name:'project_search',maxLength:240,placeholder:'Buscar proyecto o cliente',value:local.query,disabled:busy,'aria-label':'Buscar proyecto o cliente',autocomplete:'off'}),searchBox=el('label',{class:'pg-search'},icon('search'),search);
  const company=el('select',{name:'project_company',disabled:busy,'aria-label':'Filtrar proyectos por empresa'},el('option',{value:'all',text:'Todas las empresas'}),...Object.entries(FIRMS).filter(([key])=>key!=='casa_norte').map(([value,text])=>el('option',{value,text,disabled:Array.isArray(allowedFirmKeys)&&!allowedFirmKeys.includes(value)})));company.value=local.company;
  const companyLabel=el('label',{class:'pg-company-filter'},el('span',{text:'Empresa'}),company);
- toolbar.append(searchBox);if(local.company!=='all')toolbar.append(companyLabel);header.append(toolbar);root.append(header);
+ const risk=el('select',{'aria-label':'Estado del proyecto',disabled:busy},...Object.entries({all:'Todos los estados',risk:'En riesgo',clear:'Al día',idle:'Sin tareas'}).map(([value,text])=>el('option',{value,text})));
+ risk.value=local.risk;
+ risk.addEventListener('change',()=>{local.risk=risk.value;local.page=1;remember();renderGrid()});
+ const toggle=button('',()=>{local.layout=local.layout==='list'?'gallery':'list';remember();renderGrid()});
+ toolbar.append(searchBox,companyLabel,el('label',{class:'pg-company-filter'},el('span',{text:'Estado'}),risk),toggle);header.append(toolbar);root.append(header);
  const results=el('p',{class:'pg-results',role:'status','aria-live':'polite'}),grid=el('div',{class:'pg-grid'}),pagination=el('nav',{class:'pg-pagination','aria-label':'Páginas de proyectos'});
  root.append(results,grid,pagination);
  function remember(){onViewChange?.({...local});}
  function clientFor(project){return project.client_id?clientMap.get(project.client_id)||null:null;}
  function clientLabel(project){if(typeof clientLabelForProject==='function')return clientLabelForProject(project)||'Cliente no disponible';const client=clientFor(project);return client?.display_name||(!project.client_id?'Cliente por asignar':'Cliente no disponible');}
- function filteredProjects(){const query=fold(local.query);return source.filter(project=>(local.company==='all'||firmsByProject.get(project.id)?.has(local.company))&&(!query||fold((project.title||'')+' '+(typeof clientLabelForProject==='function'?clientLabel(project):clientFor(project)?.display_name||'')).includes(query))).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),'es',{numeric:true,sensitivity:'base'}));}
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City'}).format(new Date());
+ const stats=new Map(source.map(p=>[p.id,{rows:[],late:0,held:0,done:0}]));
+ const done=t=>['completed','not_applicable'].includes(t.status);
+ const predecessors=new Map(array(tasks).filter(t=>stageById.has(t?.stage_id)).map(t=>[t.id,t]));
+ function addTask(t,id){
+  const d=stats.get(id);
+  if(!d||t.status==='not_applicable')return;
+  if(done(t)){d.done++;return}
+  const pre=predecessors.get(t.predecessor_id);
+  if(t.status==='blocked'||t.dependency_blocked||pre&&!done(pre))d.held++;
+  if(!t.dependency_blocked&&t.due_on&&t.due_on<today)d.late++;
+  d.rows.push(t);
+ }
+ for(const t of predecessors.values())addTask(t,stageById.get(t.stage_id).projectId);
+ for(const t of array(operationalTasks))if(t&&allowedKey(t.firm_key))addTask({...t,assignee_label:t.assignee_label||t.assignment?.label},t.project_id);
+ for(const d of stats.values()){
+  d.rows.sort((a,b)=>(a.due_on||'9999').localeCompare(b.due_on||'9999'));
+  d.total=d.done+d.rows.length;d.risk=d.late||d.held?'risk':d.total?'clear':'idle';
+  d.label=d.risk==='risk'?[d.late&&d.late+' vencidas',d.held&&d.held+' bloqueadas'].filter(Boolean).join(' · '):d.total?(d.rows.length?'Al día':'Completado'):'Sin tareas';
+ }
+ function line(p){
+  const d=stats.get(p.id),next=d.rows[0],pct=d.total?Math.round(d.done*100/d.total):null;
+  const item=(title,detail)=>el('span',{},el('strong',{text:title}),el('small',{text:detail}));
+  const row=button('',onOpenProject?()=>onOpenProject(p.id):null,{className:'pg-line',ariaLabel:'Abrir proyecto: '+p.title});
+  row.append(item(p.title,clientLabel(p)),item(next?.title||'Sin pendientes',next?.due_on||'Sin vencimiento'),item(next?.assignee_label||(next?'Sin asignar':'—'),'Responsable'),el('span',{},el('strong',{text:pct===null?'—':pct+'%'}),el('progress',{max:100,value:pct||0})),el('span',{class:'pg-'+d.risk,text:d.label}));
+  return row;
+ }
+ function filteredProjects(){const query=fold(local.query);return source.filter(project=>(local.risk==='all'||stats.get(project.id).risk===local.risk)&&(local.company==='all'||firmsByProject.get(project.id)?.has(local.company))&&(!query||fold((project.title||'')+' '+(typeof clientLabelForProject==='function'?clientLabel(project):clientFor(project)?.display_name||'')).includes(query))).sort((a,b)=>stats.get(b.id).late-stats.get(a.id).late||stats.get(b.id).held-stats.get(a.id).held||String(a.title||'').localeCompare(String(b.title||''),'es',{numeric:true,sensitivity:'base'}));}
  function empty(title,text,clear=false){
   const panel=el('div',{class:'pg-empty'},icon('folder'),el('h2',{text:title}),el('p',{text}));
-  if(clear)panel.append(button('Limpiar filtros',()=>{local.query='';local.company='all';local.page=1;search.value='';company.value='all';remember();renderGrid();search.focus();}));
+  if(clear)panel.append(button('Limpiar filtros',()=>{local.risk=risk.value='all';local.query='';local.company='all';local.page=1;search.value='';company.value='all';remember();renderGrid();search.focus();}));
   return panel;
  }
  function placeholder(status){
@@ -74,7 +105,7 @@ export function renderProjectGallery({document,projects=[],clients=[],services=[
   heading.append(open);body.append(heading);
   const stages=activeStages.get(project.id);
   const stageLabel=stages?.size===1?[...stages.values()][0]:stages?.size>1?stages.size+' etapas en curso':null;
-  body.append(el('p',{class:'pg-project-client',text:stageLabel||'Activo'}));
+  body.append(el('p',{class:'pg-project-client',text:clientLabel(project)+' · '+stats.get(project.id).label+(stageLabel?' · '+stageLabel:'')}));
   article.append(cover,body);
   const coverActions=el('div',{class:'pg-cover-actions'});
   if(typeof onCoverRequest==='function'||showDisabledCoverControls){const choose=button(hasCover?'Cambiar foto':'Añadir foto',()=>onCoverRequest(project),{className:'pg-cover-button',ariaLabel:(hasCover?'Cambiar':'Añadir')+' foto de portada de '+title});choose.disabled=busy||typeof onCoverRequest!=='function';if(choose.disabled)choose.title='La edición de portada no está habilitada para este acceso';choose.prepend(icon('camera'));coverActions.append(choose);}
@@ -89,6 +120,8 @@ export function renderProjectGallery({document,projects=[],clients=[],services=[
   queueMicrotask(()=>{if(revision!==visibleRevision||!root.isConnected)return;try{const result=onVisibleProjects([...ids]);if(result&&typeof result.catch==='function')void result.catch(()=>{});}catch{/* The host owns photo loading errors and their visible state. */}});
  }
  function renderGrid(){
+  const list=local.layout==='list';
+  grid.className=list?'pg-lines':'pg-grid';toggle.textContent=list?'Ver galería':'Ver lista';toggle.setAttribute('aria-label',toggle.textContent);
   const rows=filteredProjects(),total=rows.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));local.page=Math.max(1,Math.min(local.page,pages));
   const visible=rows.slice((local.page-1)*PAGE_SIZE,local.page*PAGE_SIZE);coverNodes.clear();grid.replaceChildren();pagination.replaceChildren();
   if(!source.length){results.textContent='0 proyectos';grid.append(empty('Todavía no hay proyectos','Crea un proyecto para comenzar a organizar sus servicios y archivos.'));pagination.hidden=true;announceVisible([]);return;}
@@ -96,7 +129,8 @@ export function renderProjectGallery({document,projects=[],clients=[],services=[
   const from=(local.page-1)*PAGE_SIZE+1,to=from+visible.length-1;
   results.textContent=total===1?'1 proyecto':total+' proyectos';
   if(total>PAGE_SIZE)results.textContent+=' · Mostrando '+from+'–'+to;
-  for(const project of visible)grid.append(card(project));
+  if(list)grid.append(el('div',{class:'pg-line pg-caps'},...['Proyecto / cliente','Próxima actividad','Responsable','Avance','Estado'].map(text=>el('span',{text}))));
+  for(const project of visible)grid.append(list?line(project):card(project));
   pagination.hidden=pages<=1;
   if(pages>1){
    const previous=button('Anterior',()=>{if(local.page<=1)return;local.page--;remember();renderGrid();grid.querySelector('.pg-title-button')?.focus();},{ariaLabel:'Página anterior de proyectos'});previous.disabled=busy||local.page<=1;

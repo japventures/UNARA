@@ -1,4 +1,5 @@
-import {buildHomeSummary} from './home-summary.mjs';
+import {showHistory} from './history.mjs?v=1.3.11.6';
+import {buildHomeSummary} from './home-summary.mjs?v=1.3.11.6';
 import {FIRMS} from '../1.5.43/model.mjs';
 
 // Use the very same task visibility rules as Home. Nothing is persisted.
@@ -38,13 +39,14 @@ export function showAccountFeed({shell,el,getFeed,activity,account}){
  close.addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{dialog.remove();if(account.isConnected&&!account.disabled)account.focus();},{once:true});
  dialog.append(el('header',{},el('h2',{text:title}),close));
+ if(activity){shell.append(dialog);dialog.showModal();void showHistory(dialog,getFeed);return;}
  let rows;
  try{rows=accountItems(getFeed(),activity);}catch{}
  if(!rows)dialog.append(el('p',{role:'status',text:'No se pudieron consultar las tareas. Vuelve a Home y actualiza el portal.'}));
  else{
-  dialog.append(el('p',{text:activity?'Último cambio con fecha por tarea visible. Se muestran hasta 50 tareas.':'Tareas visibles bloqueadas, vencidas o con vencimiento en los próximos siete días, incluido hoy.'}));
-  if(!rows.length)dialog.append(el('p',{role:'status',text:activity?'Sin cambios con fecha en esta vista.':'Sin alertas en esta vista.'}));
-  for(const row of activity?rows.slice(0,50):rows)dialog.append(el('article',{},el('span',{text:row.note}),el('strong',{text:row.title}),el('small',{text:row.context})));
+  dialog.append(el('p',{text:'Tareas visibles bloqueadas, vencidas o con vencimiento en los próximos siete días, incluido hoy.'}));
+  if(!rows.length)dialog.append(el('p',{role:'status',text:'Sin alertas en esta vista.'}));
+  for(const row of rows)dialog.append(el('article',{},el('span',{text:row.note}),el('strong',{text:row.title}),el('small',{text:row.context})));
  }
  shell.append(dialog);
  dialog.showModal();

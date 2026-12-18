@@ -1,0 +1,80 @@
+@font-face{font-family:Inter;src:url(inter.woff2)}
+*{box-sizing:border-box}
+body{margin:0;font:13px Inter,Arial,sans-serif;background:#f7f9f8;color:#14383e;display:grid;grid-template-columns:164px minmax(0,1fr)}
+button{font:inherit;cursor:pointer}
+aside{display:flex;flex-direction:column;padding:0 10px;background:white;border-right:1px solid #dfe8e6;height:100vh;position:sticky;top:0;overflow:auto;gap:3px}
+.brand{padding:22px 13px;color:#102f38;letter-spacing:4px;font-size:19px}
+.brand small,.jobs small{display:block;font-size:10px;letter-spacing:1.4px;margin-top:5px;color:#80704f}
+aside button{font-size:13px;color:#32494e;display:flex;gap:10px;align-items:center;border:0;background:none;padding:11px 12px;border-radius:7px;text-align:left}
+aside button:nth-child(6),aside button:nth-child(12){margin-top:14px}
+aside button:before{content:'';width:7px;height:7px;border:1.4px solid #728888;border-radius:2px}
+aside button:nth-child(n+6):before{border-radius:50%;background:#83a6a1;border:none}
+aside button:nth-child(9):before{background:#3273db}
+aside button:hover{background:#f1f5f5}
+aside button.sel{background:#183f49;color:white}
+aside .sel:before{border-color:#d6b37c}
+.frame,main,.work{min-width:0}
+.mast{background:#112f39;color:white;height:54px;display:flex;padding:0 26px;align-items:center;gap:16px}
+.mast strong{font-size:16px;margin-right:auto}
+.mast span{font-size:11px;color:#dae9e8}
+.mast button{border:1px solid #53747b;color:white;background:none;padding:7px 10px;font-size:12px;border-radius:6px}
+main{padding:18px 26px 30px;margin:auto;max-width:1700px}
+main>.unara-admin-home>.d-tabs{margin:-10px 0 21px}
+main .line,dialog .line,.meter,.legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+.line h2{font-size:21px;letter-spacing:-.55px;margin:0 auto 0 0}
+.meter{margin:0}
+.paper,dialog{background:white;border:1px solid #dee6e5;padding:16px;border-radius:12px;margin-top:15px}
+dialog{width:min(620px,95%);max-height:88vh;margin:auto;padding:22px}
+dialog::backdrop{background:#0c233862}
+dialog.u311>input,.fields :is(input,select){width:100%;max-width:100%;display:block;margin-top:5px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.check{display:flex;align-items:center;gap:7px}
+.warn{color:#ac441e}
+.scroll{overflow:auto}
+.sheet{width:100%;border-collapse:collapse;font-size:12px}
+.sheet th,.sheet td{text-align:left;padding:5px 9px;border-bottom:1px solid #ebeff2;white-space:nowrap}
+.sheet th{font-size:11px;color:#5b6e77;background:#f3f6f8;padding-block:9px;font-weight:550}
+.sheet tr:hover td{background:#f6f9fc}
+.u311 .sheet button{min-height:26px;padding:3px 8px}
+.u311 button.text{border:none;color:#205688;white-space:normal;justify-content:flex-start;text-align:left;font-weight:550;min-width:150px;padding-left:0}
+.u311 button.pill{padding:4px 9px;border:none;background:#ebf1f6;color:#455970;font-size:11px}
+.u311 button.completed{background:#e3f4ee;color:#146344}
+.u311 button.in_progress{background:#e3efff;color:#184eac}
+.u311 button.blocked{background:#fff1de;color:#975310}
+.u311 button.primary,.u311 button.on{background:#225bb6;color:white}
+.jobmode{padding:0}
+.amp{background:white;display:grid;grid-template-columns:175px minmax(0,1fr);min-height:calc(100vh - 54px);color:#192f46;grid-template-rows:44px auto}
+.amp.wide{position:fixed;inset:0;overflow:auto;z-index:12}
+.amp.wide .build311{max-height:calc(100vh - 260px)}
+.amp .modules{grid-column:1/-1;display:flex;align-items:stretch;padding:0 12px;overflow:auto;background:#143955;gap:3px}
+.modules button,.jobs button{flex:none;border:none;background:none;border-radius:0;font-size:12px;font-weight:550;color:white}
+.modules button.active{border-bottom:3px solid #81cfff;background:#234e70}
+.jobs{border-right:1px solid #dee6ee;padding:19px 10px}
+.jobs strong{letter-spacing:1px;padding:8px}
+.jobs small{margin:22px 0 10px 8px;color:#687d8c;font-size:10px}
+.jobs input{width:100%;margin:10px 0}
+.jobs button{justify-content:start;color:#35485c;width:100%;border-radius:5px}
+.jobs .active{background:#e4f3ff;color:#144ea4}
+.work{padding:6px 22px 24px}
+.work .line>:last-child{margin-left:auto}
+.work .d-tabs{margin:0 0 15px}
+.work .d-tabs .chosen{border-color:#2364bd;color:#174eac}
+.legend{font-size:11px;color:#4f6171;margin:10px 0}
+.legend span:before{display:inline-block;content:'';width:8px;height:8px;border-radius:2px;background:#16806f;margin-right:5px}
+.legend span:nth-child(2):before{background:#2868c6}.legend span:nth-child(3):before{background:#91b4d5}.legend span:nth-child(4):before{background:#e4a65e}
+.work details summary{padding:10px;background:#edf3f8;cursor:pointer;font-weight:600}
+.work .draft{width:100%;height:230px;border-radius:8px;border:1px solid #b5c4d0;padding:12px;font:inherit}
+@media(max-width:940px){.amp{grid-template-columns:minmax(0,1fr)}.jobs{display:none}body{grid-template-columns:minmax(0,1fr)}aside{height:auto;flex-direction:row;position:static;padding:5px 7px}aside button{flex:none}aside button:nth-child(n){margin:0}.brand{padding:9px 8px;font-size:14px}.brand small,aside button:before{display:none}.mast{padding:0 14px}.work,main{padding:15px 12px}.amp{min-height:80vh}.mast span{font-size:10px}.mast button{padding:5px}.work .line select{max-width:100%;flex:1}.paper{padding:8px}.fields{grid-template-columns:1fr}.mast strong{font-size:13px}.mast{gap:8px}}
+
+@media(max-width:680px){main .work .line select{flex:1 1 134px}.work .line input[type=search]{max-width:100%;flex:1 1 100%}.work .line select[aria-label="Escala de obra"]{flex:1 1 100px}}
+.work details .sheet{table-layout:fixed;min-width:760px}
+.work details .sheet th:nth-child(1){width:132px}
+.work details .sheet th:nth-child(3){width:115px}
+.work details .sheet th:nth-child(n+4){width:84px}
+.work details .sheet td button.text{min-width:0}
+
+.task-note{padding:10px 14px;margin:9px 0;background:#f3f8f7;border-left:3px solid #387269;border-radius:4px;overflow-wrap:anywhere}
+.task-note small{color:#456661;font-weight:600}.task-note p{margin:4px 0;white-space:pre-wrap}
+.quick-checks{min-width:125px}.quick-checks summary{cursor:pointer;font-size:12px;color:#245653;padding:5px 0}
+.quick-checks[open]{min-width:196px}.quick-checks button,.quick-checks input{display:block;width:100%;margin:5px 0;text-align:left;box-sizing:border-box}
+.quick-checks button[aria-pressed=true]{color:#51786e;text-decoration:line-through}

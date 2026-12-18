@@ -1,135 +1,161 @@
-import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
-import {HOME_TABS,calendarDate,buildHomeSummary,homeGanttModel} from './home-summary.mjs';
-const dateText=day=>calendarDate(day)?new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')):'Por configurar';
-export function renderAdminHome({document:doc,data={},nowDate,onNewTask,onCreateProject,onOpenProject,onTask,onOperationalTask,operationalTasks=[],onAllProjects,taskView={},onTaskViewChange,busy=false,firmScope='all',scopeLabel=null,allowedFirms,tab='overview',onTabChange,showNavigation=false}={}){
- if(!doc?.createElement)throw new TypeError('Falta el documento del Home.');
- const el=(tag,props={},...children)=>{const n=doc.createElement(tag);for(const[k,v]of Object.entries(props)){if(k==='text')n.textContent=String(v??'');else if(k==='class')n.className=v;else if(k in n)n[k]=v;else n.setAttribute(k,String(v));}for(const child of children.flat())if(child!=null)n.append(child.nodeType?child:doc.createTextNode(String(child)));return n;};
- const button=(text,action,props={})=>{const n=el('button',{type:'button',text,...props,disabled:busy||typeof action!=='function'});n.addEventListener('click',()=>{if(!n.disabled)action();});return n;};
- const chosen=HOME_TABS.some(([key])=>key===tab)?tab:'overview',root=el('section',{class:'unara-admin-home','aria-label':'Home del equipo','data-home-tab':chosen});
- if(showNavigation){const nav=el('nav',{class:'unara-context-tabs','aria-label':'Menú 2 · Home'});for(const[key,text]of HOME_TABS){const b=button(text,typeof onTabChange==='function'?()=>onTabChange(key):undefined);b.setAttribute('aria-current',key===chosen?'page':'false');nav.append(b);}root.append(nav);}
- const today=calendarDate(nowDate)||new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const heading=el('header',{class:'uah-heading'},el('h1',{text:HOME_TABS.find(([key])=>key===chosen)[1]}));root.append(heading);
- let summary;try{summary=buildHomeSummary(data,{today,firmScope,allowedFirms,operationalTasks});}catch{root.append(el('p',{class:'uah-empty',role:'status',text:'La información del Home no está disponible en esta lectura.'}));return root;}
- root.append(el('p',{class:'uah-muted uah-global-scope',text:scopeLabel?'Información de '+scopeLabel:'Información de tus empresas y equipos disponibles'}));
- const taskKey=task=>task.task_kind==='operational'?task.key:task.id,targetFor=task=>summary.taskTargets.get(taskKey(task)),taskAction=(task,target)=>task.task_kind==='operational'?(typeof onOperationalTask==='function'?()=>onOperationalTask(task,target):undefined):(typeof onTask==='function'?()=>onTask(task,target):undefined),taskList=el('ul',{class:'uah-task-list'});
- const isBlocked=t=>t.status==='blocked'||t.dependency_blocked===true;
- function row(task){
-  const target=targetFor(task),project=summary.projectMap.get(target.projectId),service=summary.serviceMap.get(target.serviceId),day=calendarDate(task.due_on),blocked=task.dependency_blocked===true;
-  return el('li',{class:'uah-task-row'},el('div',{class:'uah-task-copy'},button(task.title||'Tarea sin título',taskAction(task,target),{class:'uah-task-title'}),el('p',{class:'uah-muted',text:(project?.title||'Proyecto')+' · '+(FIRMS[target.firmKey]||target.firmKey)+(task.task_kind==='operational'?' · Tarea independiente':'')}),el('p',{class:'uah-muted',text:task.assignee_label||'Responsable por asignar'})),el('div',{class:'uah-task-state'},el('span',{class:'uah-date-badge','data-state':!blocked&&day&&day<today?'overdue':'normal',text:blocked?'En espera de la tarea anterior':day?(day<today?'Vencida · ':day===today?'Hoy · ':'')+dateText(day):'Sin fecha definida'}),el('small',{text:STATUSES[task.status]||'Estado por revisar'})));
+import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs'
+import {HOME_TABS,calendarDate,buildHomeSummary,homeGanttModel} from './home-summary.mjs?v=1.3.11.6'
+import {controls,stamp,mark,initials,match} from './compact-kit.mjs'
+import {timeline} from './timeline.mjs?v=1.3.11.6'
+
+export function renderAdminHome(props){
+ const {document:doc,data,nowDate,onNewTask,onOpenProject,onTask,onOperationalTask,operationalTasks=[],onAllProjects,taskView={},onTaskViewChange,busy=false,firmScope='all',scopeLabel,allowedFirms,tab='overview',onTabChange,showNavigation=false,demo=false}=props
+ const {e,b,select}=controls(doc,busy)
+ const chosen=HOME_TABS.find(([key])=>key===tab)||HOME_TABS[0]
+ const root=e('section','unara-admin-home u311')
+ root.dataset.homeTab=chosen[0]
+ root.setAttribute('aria-label','Home del equipo')
+ if(showNavigation){
+  const nav=e('nav','d-tabs')
+  for(const [key,label] of HOME_TABS)nav.append(b(label,()=>onTabChange(key),key===tab?'chosen':''))
+  root.append(nav)
  }
- if(chosen==='tasks'){
-  const panel=el('section',{class:'uah-panel uah-tasks'},el('h2',{text:'Tareas del Equipo'})),caption=el('p',{class:'uah-muted uah-caption',role:'status'}),filters=el('nav',{class:'uah-filters','aria-label':'Filtrar tareas del equipo'}),filterButtons=new Map(),pager=el('div',{class:'uah-filters','aria-label':'Páginas de tareas'});
-  const initial=taskView&&typeof taskView==='object'?taskView:{},fixed=summary.firms.includes(firmScope)?firmScope:null;
-  let selectedFirm=fixed||(summary.firms.includes(initial.firm)?initial.firm:'all'),due=['all','overdue','upcoming','blocked','undated'].includes(initial.due)?initial.due:'all',page=1;
-  const options=[['all','Todos mis equipos'],...Object.entries(FIRMS).filter(([key])=>key!=='casa_norte')],select=el('select',{name:'home_team','aria-label':'Equipo de las tareas',disabled:busy||Boolean(fixed)},options.map(([value,text])=>el('option',{value,text,disabled:value!=='all'&&!summary.firms.includes(value)})));select.value=selectedFirm;
-  const remember=()=>{if(typeof onTaskViewChange==='function')onTaskViewChange({firm:selectedFirm,due});};
-  function paint(){
-   const late=new Set(summary.overdue.map(taskKey)),upcoming=new Set(summary.upcoming.map(taskKey));
-   const selected=summary.pending.filter(t=>(selectedFirm==='all'||targetFor(t).firmKey===selectedFirm)&&(due==='overdue'?late.has(taskKey(t)):due==='upcoming'?upcoming.has(taskKey(t)):due==='blocked'?isBlocked(t):due==='undated'?!calendarDate(t.due_on):true)).slice().sort((a,b)=>(calendarDate(a.due_on)||'9999-12-31').localeCompare(calendarDate(b.due_on)||'9999-12-31')||String(a.id).localeCompare(String(b.id)));
-   const pages=Math.max(1,Math.ceil(selected.length/50));page=Math.min(page,pages);for(const[key,node]of filterButtons)node.setAttribute('aria-pressed',String(key===due));
-   taskList.replaceChildren(...selected.slice((page-1)*50,page*50).map(row));if(!selected.length)taskList.append(el('li',{class:'uah-empty',text:'No hay tareas pendientes para este filtro.'}));
-   caption.textContent=selected.length+' tareas pendientes · '+(selectedFirm==='all'?'todos mis equipos':FIRMS[selectedFirm])+(pages>1?' · página '+page+' de '+pages:'');
-   pager.replaceChildren();if(pages>1){const prev=button('Anterior',()=>{page--;paint();}),next=button('Siguiente',()=>{page++;paint();});prev.disabled=busy||page<=1;next.disabled=busy||page>=pages;pager.append(prev,next);}
+ const today=calendarDate(nowDate)||new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City'}).format(new Date())
+ let s
+ try{s=buildHomeSummary(data,{today,firmScope,allowedFirms,operationalTasks})}catch{root.append(e('p','','No se pudo consultar el panorama del equipo.'));return root}
+ const target=t=>s.taskTargets.get(t.task_kind==='operational'?t.key:t.id)
+ const late=new Set(s.overdue),soon=new Set(s.upcoming),blocked=t=>t.dependency_blocked===true||t.status==='blocked'
+ const flag={all:()=>true,overdue:t=>late.has(t),upcoming:t=>soon.has(t),blocked,undated:t=>!calendarDate(t.due_on),completed:t=>t.status==='completed'}
+ const done=progress(s.tasks),byId=new Map(s.serviceTasks.map(t=>[t.id,t]))
+ const header=e('header','d-heading',e('div','',e('h1','',chosen[1]),e('p','d-muted',[scopeLabel,s.projects.length===1?'1 proyecto activo':s.projects.length+' proyectos activos',s.services.length+' servicios',s.pending.length+' pendientes'].filter(Boolean).join('  ·  '))))
+ if(!demo){
+  const link=e('a','d-demo','Ver proyecto DEMO ↗')
+  link.href=new URL('./demo.html',doc.baseURI).href;link.target='_blank';link.rel='noopener noreferrer'
+  header.append(link)
+  if(onNewTask&&tab==='overview')header.append(b('+ Nueva tarea',onNewTask,'d-primary'))
+ }
+ root.append(header)
+ const view=(due,firm=firmScope)=>onTaskViewChange&&onTabChange?()=>{onTaskViewChange({firm,due});onTabChange('tasks')}:null
+ const sortDate=(a,b)=>(calendarDate(a.due_on)||'9999').localeCompare(calendarDate(b.due_on)||'9999')||a.title.localeCompare(b.title,'es')
+ const project=t=>s.projectMap.get(target(t).projectId)?.title||'Proyecto'
+ const owner=t=>t.assignee_label||'Sin asignar'
+ function row(t,small=false){
+  const k=target(t),firm=FIRMS[k.firmKey],action=t.task_kind==='operational'?onOperationalTask:onTask
+  const pred=t.dependency_blocked&&byId.get(t.predecessor_id)
+  const reason=t.dependency_blocked?'Espera a '+(pred?.title||'la tarea anterior'):t.status==='blocked'?'Bloqueo registrado':''
+  const state=t.dependency_blocked?'Dependencia':STATUSES[t.status]||'Por revisar'
+  const name=e('strong','d-cut',t.title),assign=e('span','d-owner',e('i','d-avatar',initials(owner(t))),e('span','d-cut',owner(t)))
+  const label=[project(t),firm].join(' · ')
+  const copy=e('span','d-copy',name,e('small','d-cut',small?label:reason||s.serviceMap.get(k.serviceId)?.title||'Tarea independiente'))
+  const day=calendarDate(t.due_on),due=e('span','d-date'+(late.has(t)?' late':''),day===today?'Hoy':day?stamp(day,today):'Sin fecha')
+  const n=b('',action?()=>action(t,k):null,'d-row'+(small?' d-mini':''))
+  n.title=[t.title,label,owner(t),reason||state,day].filter(Boolean).join(' · ')
+  n.append(copy)
+  if(!small)n.append(e('span','d-copy d-project',e('span','d-cut',project(t)),e('small','d-cut',firm)))
+  n.append(assign,e('span','d-state '+(blocked(t)?'hold':t.status),state),due)
+  return n
+ }
+ const groups=[['overdue','Vencidas'],['upcoming','Próximos 7 días'],['blocked','Bloqueadas']]
+ const hint='Dependencia = falta cerrar una tarea anterior. Bloqueada = el equipo registró un impedimento.'
+ if(tab==='tasks'){
+  const fixed=s.firms.includes(firmScope),initial=taskView||{}
+  let firm=fixed?firmScope:s.firms.includes(initial.firm)?initial.firm:'all',due=Object.hasOwn(flag,initial.due)?initial.due:'all',page=1,sort='date',direction=1
+  const teams=e('div','d-tabs'),filters=e('div','d-chips'),rows=e('div','d-list'),caption=e('small','d-muted'),pager=e('div','d-pager'),heads=e('div','d-row d-label'),box=e('section','d-panel')
+  caption.setAttribute('role','status')
+  const query=e('input','');query.type='search';query.placeholder='Buscar tarea, proyecto o persona';query.setAttribute('aria-label',query.placeholder)
+  const people=select('Responsable',[['','Todos los responsables'],...[...new Set(s.tasks.map(owner))].sort().map(x=>[x,x])],()=>paint(true))
+  const change=()=>{onTaskViewChange?.({firm,due});paint(true)}
+  if(!fixed)for(const key of ['all',...s.firms]){
+   const btn=b(FIRMS[key]||'Todos',()=>{firm=key;change()})
+   btn.dataset.firm=key;teams.append(btn)
   }
-  select.addEventListener('change',()=>{if(busy||fixed)return;selectedFirm=summary.firms.includes(select.value)?select.value:'all';page=1;remember();paint();});
-  for(const[key,label]of [['all','Todas'],['overdue','Vencidas'],['upcoming','Próximos 7 días'],['blocked','Bloqueadas'],['undated','Sin fecha']]){const b=button(label,()=>{due=key;page=1;remember();paint();},{class:'uah-filter'});filterButtons.set(key,b);filters.append(b);}
-  panel.append(el('label',{class:'uah-team-filter'},el('span',{text:'Equipo'}),select),filters,caption,taskList,pager);paint();root.append(panel);return root;
- }
- if(chosen==='gantt'){
-  const panel=el('section',{class:'uah-panel uah-gantt'},el('h2',{text:'Gantt UNARA'}));
-  const controls=el('div',{class:'uah-filters'}),chart=el('div',{class:'uah-gantt-results'});
-  const picker=(label,all)=>{
-   const select=el('select',{'aria-label':label,disabled:busy},el('option',{value:'',text:all}));
-   controls.append(el('label',{class:'uah-team-filter'},el('span',{text:label}),select));
-   return select;
-  };
-  const projectPicker=picker('Proyecto','Todos los proyectos'),servicePicker=picker('Servicio','Todos los servicios y tareas');
-  const scheduledProjects=new Set([...summary.services,...summary.operationalTasks].map(row=>row.project_id));
-  for(const project of summary.projects.filter(row=>scheduledProjects.has(row.id)))projectPicker.append(el('option',{value:project.id,text:project.title}));
-  function servicesInProject(){
-   return summary.services.filter(row=>!projectPicker.value||row.project_id===projectPicker.value);
+  for(const [key,label] of [['all','Pendientes'],...groups,['undated','Sin fecha'],['completed','Terminadas']]){
+   const btn=b(label,()=>{due=key;change()});btn.dataset.key=key;filters.append(btn)
   }
-  function updateServices(){
-   servicePicker.options.length=1;
-   for(const service of servicesInProject()){
-    const project=summary.projectMap.get(service.project_id);
-    servicePicker.append(el('option',{value:service.id,text:projectPicker.value?service.title:service.title+' · '+project.title}));
-   }
+  for(const [key,label] of [['name','Tarea'],['project','Proyecto'],['owner','Responsable'],['state','Estado'],['date','Vence']]){
+   const btn=b(label,()=>{direction=sort===key?-direction:1;sort=key;paint(true)})
+   btn.dataset.sort=key;btn.dataset.label=label;heads.append(btn)
   }
-  function drawChart(){
-   chart.replaceChildren();
-   const services=servicesInProject().filter(row=>!servicePicker.value||row.id===servicePicker.value);
-   const operationalTasks=summary.operationalTasks.filter(row=>!servicePicker.value&&(!projectPicker.value||row.project_id===projectPicker.value));
-   const model=homeGanttModel({...summary,services,operationalTasks});
-  if(model.start&&model.end)chart.append(el('p',{class:'uah-gantt-window',text:dateText(model.start)+' — '+dateText(model.end)}));
-  if(!model.rows.length)chart.append(el('p',{class:'uah-empty',text:'Todavía no hay servicios ni tareas independientes para mostrar.'}));
-  for(const item of model.rows){
-   const independent=item.kind==='operational',task=item.task,service=item.service,stageIds=new Set(independent?[]:summary.stages.filter(g=>g.service_id===service.id).map(g=>g.id)),counts=progress(independent?[task]:summary.serviceTasks.filter(t=>stageIds.has(t.stage_id))),firmKey=independent?task.firm_key:service.firm_key,projectId=independent?task.project_id:service.project_id,track=el('div',{class:'uah-gantt-track','aria-label':item.dated?'Del '+dateText(item.start)+' al '+dateText(item.end):'Fechas por configurar'});
-   if(item.dated){const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),bar=doc.createElementNS(ns,'rect');svg.setAttribute('viewBox','0 0 100 32');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');bar.setAttribute('class','uah-gantt-bar');bar.setAttribute('x',String(item.left));bar.setAttribute('y','6');bar.setAttribute('width',String(item.width));bar.setAttribute('height','20');bar.setAttribute('rx','1');svg.append(bar);track.append(svg);}else track.append(el('span',{class:'uah-muted',text:'Fechas por configurar'}));
-   chart.append(el('article',{class:'uah-gantt-row','data-task-kind':independent?'operational':'service','data-gantt-key':item.key},el('div',{},button(item.project?.title||'Proyecto',typeof onOpenProject==='function'?()=>onOpenProject(projectId):undefined,{class:'uah-project-title'}),independent?button(task.title,taskAction(task,targetFor(task)),{class:'uah-task-title'}):el('p',{class:'uah-muted',text:service.title}),el('p',{class:'uah-muted',text:FIRMS[firmKey]+(independent?' · Tarea independiente':'')}),el('small',{text:dateText(item.start)+' — '+dateText(item.end)})),track,el('span',{class:'uah-muted',text:counts.total?counts.completed+'/'+counts.total+' tareas · '+counts.percent+'%':'Sin tareas aplicables'})));
+  const value={name:t=>t.title,project,owner,state:t=>blocked(t)?'blocked':t.status,date:t=>calendarDate(t.due_on)||'9999'}
+  function paint(reset=false){
+   if(reset)page=1
+   const selected=(due==='completed'?s.tasks:s.pending).filter(t=>(firm==='all'||target(t).firmKey===firm)&&flag[due](t)&&(!people.value||owner(t)===people.value)&&match([t.title,owner(t),project(t),FIRMS[target(t).firmKey],s.serviceMap.get(target(t).serviceId)?.title],query.value))
+   selected.sort((a,b)=>direction*value[sort](a).localeCompare(value[sort](b),'es')||sortDate(a,b))
+   for(const btn of teams.children)btn.setAttribute('aria-pressed',String(btn.dataset.firm===firm))
+   for(const btn of filters.children)btn.setAttribute('aria-pressed',String(btn.dataset.key===due))
+   for(const btn of heads.children)btn.textContent=btn.dataset.label+(btn.dataset.sort===sort?(direction===1?' ↑':' ↓'):'')
+   const pages=Math.max(1,Math.ceil(selected.length/40))
+   page=Math.min(page,pages)
+   rows.replaceChildren(...selected.slice((page-1)*40,page*40).map(t=>row(t)))
+   if(!selected.length)rows.append(e('p','d-muted','No hay tareas con estos filtros.'))
+   caption.textContent=selected.length+' tareas'+(pages>1?' · página '+page+' de '+pages:'')
+   pager.replaceChildren(caption)
+   if(pages>1)pager.append(b('Anterior',page>1?()=>{page--;paint()}:null),b('Siguiente',page<pages?()=>{page++;paint()}:null))
   }
-  }
-  projectPicker.addEventListener('change',()=>{updateServices();drawChart();});
-  servicePicker.addEventListener('change',drawChart);
-  panel.append(controls,chart);updateServices();drawChart();
-  root.append(panel);return root;
+  query.oninput=()=>paint(true)
+  box.append(teams,e('div','d-toolbar',query,people,filters),heads,rows,pager,e('small','d-hint',hint))
+  paint();root.append(box);return root
  }
- const metrics=el('dl',{class:'uah-metrics'});for(const[name,value]of [['Proyectos activos',summary.projects.length],['Proyectos con tareas vencidas',summary.lateProjects],['Tareas aplicables',summary.tasks.filter(task=>task.status!=='not_applicable').length],['Tareas pendientes',summary.pending.length],['Tareas vencidas',summary.overdue.length],['Servicios activos',summary.services.length],['Próximos 7 días',summary.upcoming.length]])metrics.append(el('div',{},el('dt',{text:name}),el('dd',{text:value})));
- function overdueAction(firm){
-  if(typeof onTaskViewChange!=='function'||typeof onTabChange!=='function')return undefined;
-  return ()=>{onTaskViewChange({firm,due:'overdue'});onTabChange('tasks');};
+ if(tab==='gantt'){
+  root.append(timeline({s,doc,busy,onOpenProject,onOperationalTask,target,today,homeGanttModel}))
+  return root
  }
- const teams=el('section',{class:'uah-panel uah-team-summary'},el('h2',{text:'Resumen por empresa / equipo'})),table=el('table',{class:'uah-summary-table'}),head=el('tr');for(const name of ['Empresa / equipo','Proyectos activos','Proyectos con atrasos','Tareas aplicables','Tareas pendientes','Tareas vencidas'])head.append(el('th',{scope:'col',text:name}));const body=el('tbody');for(const team of summary.teams){const tr=el('tr');tr.append(el('th',{scope:'row',text:FIRMS[team.key]}));for(const value of [team.projects,team.lateProjects,team.total,team.pending])tr.append(el('td',{text:value}));
-  const cell=el('td');
-  if(team.overdue>0)cell.append(button(String(team.overdue),overdueAction(team.key),{class:'uah-link','aria-label':'Ver tareas vencidas de '+FIRMS[team.key]+': '+team.overdue}));
-  else cell.textContent='0';
-  tr.append(cell);body.append(tr);}table.append(el('thead',{},head),body);teams.append(el('div',{class:'uah-table-scroll',role:'region',tabIndex:0,'aria-label':'Resumen por empresa y equipo; desplaza para ver todas las columnas'},table));if(!summary.teams.length)teams.append(el('p',{class:'uah-empty',text:'No hay empresas disponibles en esta lectura.'}));
- heading.append(button('+ Nueva tarea',onNewTask,{class:'ui-new'}));
- const indicators=el('div',{class:'ui-indicators'});
- for(const [key,label,count] of [
-  ['overdue','Vencidas',summary.overdue.length],
-  ['upcoming','Próximos 7 días',summary.upcoming.length],
-  ['blocked','Bloqueadas',summary.pending.filter(isBlocked).length]
- ]){
-  const action=typeof onTaskViewChange==='function'&&typeof onTabChange==='function'
-   ?()=>{onTaskViewChange({firm:firmScope,due:key});onTabChange('tasks');}:undefined;
-  const control=button('',action,{class:'ui-indicator','data-due':key});
-  const ns='http://www.w3.org/2000/svg',ring=doc.createElementNS(ns,'svg');
-  ring.setAttribute('viewBox','0 0 40 40');ring.setAttribute('aria-hidden','true');
-  for(const arc of [false,true]){
-   const circle=doc.createElementNS(ns,'circle');
-   for(const [k,v] of Object.entries({cx:20,cy:20,r:17,pathLength:100}))circle.setAttribute(k,String(v));
-   if(arc)circle.setAttribute('stroke-dasharray',String(count*100/Math.max(1,summary.pending.length))+' 100');
-   ring.append(circle);
-  }
-  control.append(ring,el('strong',{text:count}),el('span',{text:label}));
-  indicators.append(control);
+ const cards=e('div','d-cards')
+ for(const [key,label] of groups){
+  const items=s.pending.filter(flag[key]),n=b('',view(key),'d-kpi '+key)
+  const deps=items.filter(t=>t.dependency_blocked).length
+  n.append(e('span','',label),e('strong','',items.length),e('small','',key==='blocked'?deps+' por dependencia · '+(items.length-deps)+' por estado':key==='overdue'?(s.lateProjects===1?'1 proyecto con atraso':s.lateProjects+' proyectos con atraso'):(items.filter(t=>t.due_on===today).length===1?'1 vence hoy':items.filter(t=>t.due_on===today).length+' vencen hoy')))
+  if(key==='blocked')n.title=hint
+  cards.append(n)
  }
- const byDate=(a,b)=>(calendarDate(a.due_on)||'9999').localeCompare(calendarDate(b.due_on)||'9999');
- const ordered=summary.pending.slice().sort(byDate);
- const attention=el('section',{class:'uah-panel uah-tasks'},el('div',{class:'uah-panel-heading'},
-  el('h2',{text:'Requiere atención'}),button('Ver vencidas',overdueAction(firmScope),{class:'uah-link'})));
- const priority=new Set([...summary.overdue.sort(byDate),...ordered.filter(t=>t.due_on===today||isBlocked(t)),...ordered]);
- for(const task of [...priority].slice(0,5))taskList.append(row(task));
- if(!priority.size)taskList.append(el('li',{class:'uah-empty',text:'Sin tareas pendientes en esta vista.'}));
- attention.append(taskList);
- const projects=el('section',{class:'uah-panel uah-projects'},el('div',{class:'uah-panel-heading'},
-  el('h2',{text:'Proyectos en curso'}),button('Ver todos',onAllProjects,{class:'uah-link'})));
- const nextByProject=new Map();
- for(const t of ordered){
-  const id=targetFor(t)?.projectId,previous=nextByProject.get(id);
-  if(!previous||isBlocked(previous)&&!isBlocked(t))nextByProject.set(id,t);
+ const card=b('',view('completed'),'d-kpi completed')
+ card.append(e('span','','Avance global'),e('strong','',done.total?done.percent+'%':'—'),e('small','',done.completed+' de '+done.total+' tareas'))
+ cards.append(card)
+ const panel=(name,link,click)=>e('section','d-panel',e('div','d-subhead',e('h2','',name),b(link,click,'d-link')))
+ const urgent=panel('Requiere atención','Ver tareas →',view('all')),projects=panel('Proyectos en curso','Ver todos →',onAllProjects)
+ const ordered=s.pending.slice().sort(sortDate)
+ const priority=[...new Set([...ordered.filter(t=>late.has(t)||t.due_on===today),...ordered.filter(blocked),...ordered.filter(t=>soon.has(t))])]
+ const marked=new Set(),leading=[],rest=[],repeated=[],shown=new Set()
+ for(const t of priority){
+  const k=target(t),key=[k.projectId,k.firmKey,late.has(t)?'late':t.due_on===today?'today':'other'].join('/')
+  const same=[k.firmKey,t.title,owner(t),t.due_on].join('/')
+  if(shown.has(same))repeated.push(t)
+  else if(marked.has(key))rest.push(t)
+  else leading.push(t)
+  marked.add(key);shown.add(same)
  }
- for(const p of summary.projects.slice(0,6)){
-  const next=nextByProject.get(p.id);
-  const stage=next?.task_kind==='operational'?'Tarea independiente':summary.stageMap.get(next?.stage_id)?.title;
-  const open=button('',typeof onOpenProject==='function'?()=>onOpenProject(p.id):undefined,{class:'ui-project'});
-  open.append(el('strong',{text:p.title||'Proyecto sin título'}),el('span',{text:stage||(next?'En curso':'Sin pendientes')}),
-   el('small',{text:next?(isBlocked(next)?'En espera · ':'Siguiente · ')+next.title:'Ver ficha del proyecto'}));
-  projects.append(open);
+ const ranked=[...leading,...rest,...repeated].sort((a,b)=>Number(late.has(b))-Number(late.has(a))||Number(b.due_on===today)-Number(a.due_on===today))
+ for(const t of ranked.slice(0,6))urgent.append(row(t,true))
+ if(s.overdue.length>6)urgent.append(b('Ver las '+s.overdue.length+' vencidas →',view('overdue'),'d-link'))
+ if(!priority.length)urgent.append(e('p','d-muted','No hay tareas urgentes.'))
+ const forProject=new Map()
+ for(const t of s.tasks){const id=target(t).projectId;if(!forProject.has(id))forProject.set(id,[]);forProject.get(id).push(t)}
+ for(const p of s.projects.slice(0,6)){
+  const group=forProject.get(p.id)||[],ratio=progress(group),next=ordered.find(t=>target(t).projectId===p.id&&!blocked(t))||ordered.find(t=>target(t).projectId===p.id)
+  const btn=b('',onOpenProject?()=>onOpenProject(p.id):null,'d-proj')
+  const desc=next?(blocked(next)?'En espera · ':'')+next.title:ratio.total?'Sin pendientes':'Sin tareas'
+  btn.title=p.title+' · '+desc
+  btn.append(e('span','d-copy',e('strong','d-cut',p.title),e('small','d-cut',desc)),mark(doc,ratio.percent),e('strong','',ratio.total?ratio.percent+'%':'—'))
+  projects.append(btn)
  }
- if(!summary.projects.length)projects.append(el('p',{class:'uah-empty',text:'Todavía no hay proyectos activos disponibles.'}));
- root.append(indicators,el('div',{class:'ui-panels'},attention,projects),
-  el('details',{class:'ui-totals'},el('summary',{text:'Indicadores y resumen por empresa'}),metrics,teams));
- return root;
+ if(!s.projects.length)projects.append(e('p','d-muted','Sin proyectos activos.'))
+ const teams=e('section','d-panel',e('div','d-subhead',e('h2','','Avance por equipo')))
+ for(const team of s.teams){
+  const btn=b('',view('all',team.key),'d-team')
+  const ratio=team.total?Math.round(100*(team.total-team.pending)/team.total):null
+  btn.append(e('strong','',FIRMS[team.key]),mark(doc,ratio),e('span','',ratio===null?'—':ratio+'%'),e('span','',team.pending+(team.pending===1?' pendiente':' pendientes')),e('span',team.overdue?'late':'',team.overdue+(team.overdue===1?' vencida':' vencidas')))
+  teams.append(btn)
+ }
+ const load=panel('Carga por responsable','Ver equipo →',view('all'))
+ const counts=new Map()
+ for(const t of s.pending){
+  const name=owner(t),n=counts.get(name)||{open:0,late:0}
+  n.open++;if(late.has(t))n.late++;counts.set(name,n)
+ }
+ for(const [name,n]of [...counts].sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open).slice(0,8))load.append(e('div','d-load',e('strong','',name),n.open+' abiertas',e('span',n.late?'late':'',n.late+' vencidas')))
+ if(!counts.size)load.append(e('p','d-muted','Sin tareas pendientes.'))
+ const recent=e('section','d-panel',e('div','d-subhead',e('h2','','Actividad reciente')))
+ const edits=s.tasks.map(t=>({t,time:Date.parse(t.updated_at||t.completed_at||t.created_at)})).filter(o=>Number.isFinite(o.time)).sort((a,b)=>b.time-a.time)
+ for(const {t,time}of edits.slice(0,4)){
+  const k=target(t),open=t.task_kind==='operational'?onOperationalTask:onTask
+  const text=e('div','recent-text',b(t.title,open?()=>open(t,k):null,'d-link'),e('div','d-muted',project(t)+' · '+new Date(time).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})))
+  recent.append(text)
+ }
+ root.append(cards,e('div','d-grid',e('div','d-side',urgent,load),e('div','d-side',projects,teams,edits.length?recent:null)))
+ return root
 }

@@ -1,8 +1,9 @@
-import {siteBoard} from './site-board.mjs?v=1.3.10';
+import {amplifyDesk} from './amplify-desk.mjs?v=1.3.11.6';
+import {siteBoard} from './site-board.mjs?v=1.3.11.6';
 import {loadRequests,receiveUpload,openSignature} from './client-requests.mjs?v=1.3.10';
 import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.10';
 import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
-import {renderServiceInstanceView} from './service-instance-view.mjs';
+import {renderServiceInstanceView} from './service-instance-view.mjs?v=1.3.11.7';
 import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.10';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {ownProfileIdentity} from './own-profile-identity.mjs';
@@ -16,9 +17,10 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.10';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.11.7';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
-import {clientScopeFingerprint,createContinuityMask} from '../1.5.31/auth-continuity.mjs';
+import {clientScopeFingerprint} from '../1.5.31/auth-continuity.mjs';
+import {navigationMask} from './navigation-mask.mjs?v=1.3.11.6';
 import {createMercuryNorthreachSetup} from '../1.5.29/mercury-nr-setup.mjs';
 import {createTeamInvitesData} from '../1.5.20/team-invites-data.mjs';
 import {createTeamActivationData} from '../1.5.26/team-activation-data.mjs';
@@ -29,7 +31,7 @@ import {createAmplifyDailyLogsController} from '../1.5.27/am-daily-logs-controll
 import {bindDocumentTitleSuggestion} from '../1.5.27/document-naming-ui.mjs';
 import {createMercuryVaStatus} from '../1.5.28/mercury-va-status.mjs';
 import {createOverviewData} from '../1.5.13/overview-data.mjs';
-import {renderProjectOverview,renderOverviewProjectPicker} from './project-overview.mjs';
+import {renderProjectOverview,renderOverviewProjectPicker} from './project-overview.mjs?v=1.3.11.6';
 import {createAuth} from '../1.5.31/auth.mjs';
 import {createData} from '../1.5.45/data.mjs';
 import {FIRMS,STATUSES,progress,projectTasks,serviceTasks,nextTask,checkService,plannedWindow} from '../1.5.43/model.mjs';
@@ -40,12 +42,12 @@ import {renderClientView} from './client-view.mjs?v=1.3.10';
 import {openClientPortal} from './client-portal-broker.mjs?v=1.3.10';
 import {createClientPreviewData} from '../1.5.43/client-preview-data.mjs';
 import {createReadLifecycle} from '../1.3.0/read-lifecycle.mjs';
-import {renderTimeline} from '../1.3.0/timeline.mjs';
+import {renderTimeline} from '../1.3.0/timeline.mjs?v=1.3.11.6';
 import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.10';
+import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
 import {renderFileHub} from './file-hub.mjs';
-import {renderAdminHome} from './admin-home.mjs';
+import {renderAdminHome} from './admin-home.mjs?v=1.3.11.6';
 import {renderProjectCreate} from './project-create.mjs';
 import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
@@ -70,13 +72,13 @@ import {createWorkspaceData} from './workspace-data.mjs';
 import {createServiceWriteGuard} from '../1.5.54/service-write-guard.mjs';
 import {renderCatalogSettings} from './catalog-settings.mjs';
 import {renderProjectHome} from './project-home.mjs';
-import {renderProjectServices} from './project-services.mjs';
-import {renderProjectGallery} from './project-gallery.mjs';
+import {renderProjectServices} from './project-services.mjs?v=1.3.11.7';
+import {renderProjectGallery} from './project-gallery.mjs?v=1.3.11.6';
 import {createProjectCovers,validateCoverFile} from '../1.5.8/project-covers-data.mjs';
 import {renderProjectTasks} from './project-tasks.mjs';
 import {projectCompanySnapshot} from '../1.3.0/company-snapshot.mjs';
-import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs';
-import {renderAmplifyNavigation} from '../1.5.18/amplify-navigation.mjs';
+import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs?v=1.3.11.6';
+import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.6';
 
 /** UI instance using an ordinary Supabase client supplied by its caller. */
 export function mountPortal({root:outerRoot,client,bindAuthRequest}) {
@@ -209,7 +211,7 @@ function accountCompanies(){return canManageCompany()?(companyNavigation?.getSta
 function openAccountSettings(view){
  serviceEditContext=null;serviceTaskEditContext=null;
  if(operationalWorkspace?.isOpen())operationalWorkspace.close();
- if(authChecking||busy||profileSaving||projectCreatePending||state.status!=='ready'||!data&&!(['profile','teams','security'].includes(view)||['catalog','company'].includes(view)&&scopedSettingsFirms().length>0)||!['profile','company','security','catalog','documents','teams','integrations'].includes(view)||!canOpenSettings(view))return;
+ if(authChecking||busy||profileSaving||projectCreatePending||state.status!=='ready'||!data&&!(['profile','teams','security'].includes(view)||['catalog','company'].includes(view)&&scopedSettingsFirms().length>0)||!['profile','company','security','catalog','documents','teams','integrations'].includes(view)||!canOpenSettings(view))return false;
  clearClientPreview();
  if(accountOwnerId!==state.user.id){resetAccountSettings();accountOwnerId=state.user.id;}
  shell?.closeCreate(false);shell?.closeAccount(false);closeWorkspace();if(createFlow==='signature_request')createFlow=null;createSelection=null;signatureView={projectId:null,documentId:null};projectCreateOpen=false;
@@ -971,7 +973,7 @@ function renderSharedOverview(){
  if(!selectedProject()){projectPicker({section:'overview'});return;}
  if(!overviewSession)overviewSession={owner:state.user.id,epoch,project:projectContextId,company:companyKey,context:companyContextRevision};const session=overviewSession;
  const snapshot=overviewState.snapshot,project=snapshot?.projects.find(p=>p.id===projectContextId)||null,services=(snapshot?.services||[]).filter(v=>companyKey==='portfolio'||v.firm_key===companyKey);
- root.replaceChildren(renderProjectOverview({document:root.ownerDocument,project,services,loadState:overviewState,busy:authChecking||busy||profileSaving,operationalTasks:operationalData(sourceData).tasks,onOperationalTask:openOperationalTask,
+ root.replaceChildren(renderProjectOverview({onOpenFirm:requestProjectCompany,document:root.ownerDocument,project,services,loadState:overviewState,busy:authChecking||busy||profileSaving,operationalTasks:operationalData(sourceData).tasks,onOperationalTask:openOperationalTask,
    getView:()=>project?sharedOverviewViews.get(project.id):null,
    onViewChange:next=>{if(!authChecking&&!busy&&overviewContextCurrent(session)&&project&&next?.projectId===project.id)sharedOverviewViews.set(project.id,structuredClone(next));},
    activeTab:sharedOverviewTab,onTabChange:tab=>{if(!authChecking&&!busy&&overviewContextCurrent(session))sharedOverviewTab=tab;},
@@ -1340,7 +1342,17 @@ function openAmplifySection(section){
  amSection=section;message='';render();focusHeading();
 }
 function renderCurrentAmplify(){
- if(amCurrentSection()==='daily_logs'){root.replaceChildren(amDailyController.render(root.ownerDocument));return;}
+ const section=amCurrentSection();
+ if(['internal_users','subs_vendors','invoices','notification_history','client_updates','plans_specs','videos'].includes(section)){
+  const project=selectedProject(),user=state.user.id,ticket=epoch;
+  const service=sourceData.services.find(s=>s.project_id===project?.id&&s.active&&s.firm_key==='amplify');
+  const current=()=>authContextCurrent(ticket,user)&&!authChecking&&canManageCompany()&&companyKey==='amplify'&&project?.id===projectContextId&&section===amCurrentSection();
+  root.replaceChildren(button((project?.title||'Elegir obra')+' ▾',()=>projectPicker({company:'amplify'})));
+  if(!service||!current()){root.append(notice('Selecciona una obra con el servicio de Amplify activo.'));return;}
+  root.append(amplifyDesk({client,project,service,owner:user,current,initial:section}));
+  return;
+ }
+ if(amCurrentSection()==='daily_logs'){root.replaceChildren(button((selectedProject()?.title||'Elegir obra')+' ▾',()=>projectPicker({company:'amplify'})),amDailyController.render(root.ownerDocument));return;}
  if(amView.projectId&&!data.projects.some(project=>project.id===amView.projectId))amView={projectId:null};
  root.replaceChildren(renderAmplifyWorkspace({document:root.ownerDocument,section:amCurrentSection(),onSection:openAmplifySection,onChangeProject:()=>projectPicker({company:'amplify'}),data,workspaceInfo:workspaceInfo(),view:amView,busy:authChecking||busy||profileSaving,
  onProjectSelect:id=>{if(authChecking||busy||profileSaving||id!==projectContextId)return;if(id&&!data.projects.some(project=>project.id===id))return;amView={projectId:id||null};render();focusHeading();},
@@ -1348,6 +1360,7 @@ function renderCurrentAmplify(){
  onOpenFiles:id=>{if(authChecking||busy||profileSaving)return;if(id){openDocumentProject(id);return;}goGlobal('documents');},
  onOpenTasks:id=>{if(authChecking||busy||profileSaving)return;openWorkspace({firm:'amplify',...(id?{projectId:id}:{})});}
  }));
+ if(['tasks','schedule'].includes(section)&&selectedProject())appendBoard(selectedProject(),section==='tasks'?'Tareas':'Gantt');
 }
 function renderCompanyTimeline(){
  root.replaceChildren(el('h1',{text:companyKey==='portfolio'?'Cronograma general':'Cronograma · '+FIRMS[companyKey]}),notice('Avance de coordinación calculado con tareas. El avance físico de obra aún no está conectado.'));
@@ -1365,7 +1378,7 @@ function ensureShell(){
  ensureAccountPhoto();
  if(!shell){root=outerRoot;shell=createPortalShell({root:outerRoot,admin:access==='admin',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{client:true,contract:true,signature_request:true,charge:false,progress:true,client_request:true},onNavigate:section=>['projects','overview','documents'].includes(section)&&access!=='client'?projectRailSection(section):goGlobal(section),onCreate:beginCreate,onRefresh:refreshCurrent,onSignOut:()=>auth.signOut(),searchable:access==='admin',getFeed:()=>{if(clientPreview||!ownAccountReady()||authChecking||!['admin','staff'].includes(access))return null;
  const op=operationalData(data);
- return {today:today(),data:{...data,projects:op.projects},owner:state.user.id,email:state.user.email,
+ return {readIndependent(f,p){return client.rpc('unara_v1311_operational_history',{owner_id:this.owner,f,p})},readEvents(f,p){return client.rpc('unara_v139_operations',{owner_id:this.owner,f,p,op:'read',arg:{},request:crypto.randomUUID()})},today:today(),data:{...data,projects:op.projects},owner:state.user.id,email:state.user.email,
   openProject:openAdminProject,openTask:openHomeTask,openIndependent:openOperationalTask,
   clientFor:id=>{const cid=data.projects.find(p=>p.id===id)?.client_id;return cid&&data.clients?.find(c=>c.id===cid)?.display_name;},
   operationalTasks:op.tasks,firmScope:companyKey==='portfolio'?'all':companyKey};
@@ -1848,13 +1861,17 @@ function renderServices(project){
  }));
  if(serviceState.blocked){const query=button('Consultar resultado',()=>{void serviceGuard.query();},true);query.disabled=authChecking||busy||profileSaving||!serviceState.pending;root.append(el('section',{class:'card'},notice(serviceState.message||'Hay un servicio pendiente de confirmar.'),query));}
 }
-function appendBoard(project){
+function appendBoard(project,initialMode){
  if(!project||!canManageCompany()||clientPreview||access!=='admin')return;
  const user=state.user.id,ticket=epoch,firm=companyKey;
  const current=()=>authContextCurrent(ticket,user)&&!authChecking&&!busy&&!profileSaving&&canManageCompany()&&!clientPreview&&project.id===projectContextId&&companyKey===firm;
- root.prepend(siteBoard({client,owner:user,project,services:sourceData.services.filter(s=>firm==='portfolio'||s.firm_key===firm),current,
+ const board=siteBoard({initialMode,client,owner:user,project,services:sourceData.services.filter(s=>firm==='portfolio'||s.firm_key===firm),current,
  onStatus:async(t,next)=>{if(!current())throw Error('Confirma tu acceso.');return api.updateTask(t,next)},
- onRefresh:async()=>{if(current()){await reload();if(current())render()}}}));
+ onRefresh:async()=>{if(current()){await reload();if(current())render()}}});
+ if(initialMode&&root.firstElementChild?.firstElementChild){
+  const frame=root.firstElementChild;
+  frame.replaceChildren(frame.firstElementChild,board);
+ }else root.prepend(board);
 }
 function renderTasks(project){
  const view=projectTaskView[project.id]||{},canonical=task=>sourceData.tasks.find(t=>t.id===task.id&&t.stage_id===task.stage_id&&t.revision===task.revision&&t.status===task.status&&sourceData.stages.some(g=>g.id===t.stage_id&&sourceData.services.some(v=>v.id===g.service_id&&v.project_id===project.id&&(companyKey==='portfolio'||v.firm_key===companyKey))));
@@ -1900,6 +1917,7 @@ function renderAuth(){
  if(state.message)card.append(notice(state.message,state.status==='error'));
  if(state.status==='needs_mfa'){
    card.append(el('p',{text:'Confirma el segundo factor de tu cuenta.'}));
+   if(state.factors.length)card.append(el('details',{},el('summary',{text:'¿Cambiaste de celular?'}),el('p',{text:'Si conservas otro autenticador registrado, selecciónalo para entrar y configura el nuevo desde Settings. Si perdiste todos, solicita al administrador que verifique tu identidad y restablezca el segundo factor. Después vuelve a iniciar sesión para vincular el nuevo dispositivo. Nunca compartas códigos.'})));
    if(!state.factors.length){card.append(el('p',{class:'muted',text:'Si recibiste tu primera invitación, completa tu alta. Si Admin restableció tu 2FA, recupera tu autenticador.'}),button('Completar mi alta',()=>{if(state.status==='needs_mfa'&&!state.factors.length)root.ownerDocument.defaultView.location.assign('./activate.html');}),button('Recuperar mi autenticador',()=>{if(state.status==='needs_mfa'&&!state.factors.length)root.ownerDocument.defaultView.location.assign('./mfa-setup.html');},true));}
    if(state.factors.length){const f=el('form',{},field('Autenticador','factor','text',state.factors.map(x=>[x.id,x.friendly_name])),field('Código de seis dígitos','code'),el('button',{text:'Verificar',type:'submit'}));f.elements.code.inputMode='numeric';f.elements.code.autocomplete='one-time-code';f.onsubmit=e=>{e.preventDefault();void auth.verify(f.elements.factor.value,f.elements.code.value);f.elements.code.value='';};card.append(f);}
    card.append(button('Cerrar sesión',()=>auth.signOut(),true));return;
@@ -2039,7 +2057,7 @@ function openAdminProject(id){
  if(authChecking||busy||profileSaving||!canManageCompany()||!sourceData.projects.some(p=>p.id===id&&p.status==='active'))return;
  const firm=pendingCompanyKey,section=pendingProjectSection;setProjectContext(id);pendingCompanyKey=null;pendingProjectSection=null;
  if(firm){requestProjectCompany(firm);if(section==='documents')openProjectFilesInContext(id);return;}
- if(section==='overview'){openSharedOverview();return;}
+ if(!section||section==='overview'){openSharedOverview();return;}
  if(section==='documents'){openProjectFilesInContext();return;}
  if(companyKey!=='portfolio')companyNavigation?.selectCompany('portfolio');data=projectWorkspaceSnapshot(sourceData,companyKey);
  processEditProject=false;projectCreateOpen=false;projectId=id;serviceId=null;globalSection='projects';adminSection='overview';taskFilter='all';message='';render();focusHeading();
@@ -2152,6 +2170,9 @@ function renderPortalContent(){
   const snapshot=data,owner=state.user.id,ticket=epoch;
   const current=()=>authContextCurrent(ticket,owner)&&!authChecking&&access==='client'&&snapshot===data;
   renderClientView({root,data,view:clientView,onRequest:(id,kind,file)=>kind==='sign'?openSignature(client,snapshot,id,current,root,()=>reload()):receiveUpload(client,snapshot,id,kind,file,current),onNavigate:next=>{clientView=next;render();focusHeading();},onRefresh:()=>reload(),onSignOut:()=>auth.signOut(),onDownload:downloadDocument,downloadState,nowDate:today(),onOpenWorkspace:openWorkspace});
+  const selected=data.projects.find(x=>x.id===clientView.projectId)||(!clientView.projectId&&data.projects.length===1?data.projects[0]:null);
+  const ampService=selected&&data.services.find(x=>x.active&&x.project_id===selected.id&&x.firm_key==='amplify');
+  if(ampService&&(!clientView.firmKey||clientView.firmKey==='amplify'))root.prepend(amplifyDesk({client,owner,project:selected,service:ampService,current,customer:true}));
   return;
  }
  root.replaceChildren();
@@ -2285,7 +2306,7 @@ function renderPortalContent(){
   onChange:requestCanonicalRender,
   onDenied:()=>{canonicalProject?.reset();clientDirectory?.reset();settingsAccessDenied();}
  });
- authMask=createContinuityMask(outerRoot);
+ authMask=navigationMask(outerRoot);
  auth=createAuth(client,onPortalAuthState=next=>{
  if(next.status==='ready'&&next.revalidating===true&&next.sessionChanged!==true&&state.status==='ready'&&state.user?.id===next.user?.id){beginAuthContinuity();return;}
  if(next.status==='ready'&&next.revalidated===true&&next.sessionChanged!==true&&state.status==='ready'&&state.user?.id===next.user?.id){void finishAuthContinuity(next);return;}

@@ -12,13 +12,13 @@ function factory(document){
 const dateText=value=>value?new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')):'Sin fecha';
 /** Consolidated presentation only. Every supplied dataset must already be
  * authorized by its reader. No fetch, Auth operation, or provider integration. */
-export function renderProjectOverview({document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,onOperationalTask,details=null,operationalTasks=[],allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,getView,view=null,onViewChange,permissions={},panels={}}={}){
+export function renderProjectOverview({onOpenFirm,document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,onOperationalTask,details=null,operationalTasks=[],allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,getView,view=null,onViewChange,permissions={},panels={}}={}){
  const el=factory(document),status=loadState?.status||'loading',root=el('section',{class:'unara-project-overview po55 po60','aria-label':'Overview del proyecto','aria-busy':busy||status==='loading'||status==='idle'?'true':'false'});
  const button=(title,fn,disabled=false)=>{const n=el('button',{type:'button',class:'po-button',text:title,disabled:busy||disabled||typeof fn!=='function'});n.addEventListener('click',()=>{if(!n.disabled)fn();});return n;};
  const notice=(title,error=false)=>el('p',{class:'po-notice'+(error?' po-notice--error':''),role:error?'alert':'status',text:title});
  const heading=el('header',{class:'po-heading'},el('div',{class:'po-heading-copy'},el('h2',{text:'Overview'}),el('p',{class:'po-muted',text:project?.title||'Todos los servicios del proyecto en un solo lugar.'}))),actions=el('div',{class:'po-actions'});
  actions.append(button('Cambiar proyecto',onChangeProject),button('Actualizar',onRefresh,status==='loading'||status==='idle'));heading.append(actions);root.append(heading);
- const tabs=[['summary','Resumen'],['services','Servicios'],['tasks','Tareas'],['gantt','Gantt'],['billing','Billing'],['notes','Notas'],['files','Archivos']];
+ const tabs=[['summary','Resumen'],['services','Servicios'],['tasks','Tareas'],['gantt','Gantt'],['billing','Cobros'],['notes','Notas'],['files','Archivos']];
  const available=key=>['summary','services','tasks','gantt'].includes(key)||(permissions[key]===true&&typeof panels[key]==='function');
  let selected=tabs.some(([key])=>key===activeTab)&&available(activeTab)?activeTab:'summary';
  const nav=el('nav',{class:'po55-menu','aria-label':'Menú 2 · Overview'}),body=el('div',{class:'po55-panel'}),buttons=new Map();
@@ -42,7 +42,7 @@ export function renderProjectOverview({document,project=null,services=[],loadSta
    if(s.stage_count!==null)meta.append(el('span',{text:s.completed_stage_count+'/'+s.stage_count+' etapas completadas'}));
    meta.append(el('span',{class:s.overdue_count?'po-overdue':'po-no-overdue',text:s.overdue_count?s.overdue_count+' tareas atrasadas':'Sin tareas atrasadas'}));
    if(s.start_on||s.end_on)meta.append(el('span',{text:dateText(s.start_on)+' → '+dateText(s.end_on)}));
-   card.append(meta);grid.append(card);
+   card.append(meta);if(typeof onOpenFirm==='function')card.append(button('Abrir '+FIRMS[s.firm_key],()=>onOpenFirm(s.firm_key)));grid.append(card);
   }return grid;
  }
  function renderSummary(){

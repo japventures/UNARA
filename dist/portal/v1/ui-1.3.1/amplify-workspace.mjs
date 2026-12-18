@@ -1,15 +1,11 @@
+import {scheduleView} from './construction.mjs'
 export const AMPLIFY_GROUPS=Object.freeze([
- {key:'summary',label:'Summary',items:[{key:'summary',label:'Summary'}]},
- {key:'job_details',label:'Job Details',items:[{key:'job_details',label:'Job Details'}]},
- {key:'schedule',label:'Schedule',items:[{key:'schedule',label:'Schedule'}]},
- {key:'daily_logs',label:'Daily Logs',items:[{key:'daily_logs',label:'Daily Logs'}]},
- {key:'tasks',label:'Tasks',items:[{key:'tasks',label:'Tasks'}]},
- {key:'plans_specs',label:'Plans and Specs',items:[{key:'plans_specs',label:'Plans and Specs'}]},
- {key:'client_updates',label:'Client Updates',items:[{key:'client_updates',label:'Client Updates'}]},
- {key:'documents',label:'Documents',items:[{key:'documents',label:'Documents'}]},
- {key:'files',label:'Files',items:[{key:'photos',label:'Photos'},{key:'videos',label:'Videos'}]},
- {key:'notification_history',label:'Notification History',items:[{key:'notification_history',label:'Notification History'}]},
- {key:'invoices',label:'Billing',items:[{key:'invoices',label:'Billing'}]}
+ {"key":"jobs","label":"Obra","items":[{"key":"summary","label":"Resumen"},{"key":"job_details","label":"Ficha de obra"}]},
+ {"key":"management","label":"Gestión de obra","items":[{"key":"schedule","label":"Cronograma"},{"key":"daily_logs","label":"Bitácora"},{"key":"tasks","label":"Tareas"},{"key":"plans_specs","label":"Planos y especificaciones"},{"key":"client_updates","label":"Actualizaciones al cliente"}]},
+ {"key":"files","label":"Archivos","items":[{"key":"documents","label":"Documentos"},{"key":"photos","label":"Fotos"},{"key":"videos","label":"Videos"}]},
+ {"key":"messaging","label":"Mensajería","items":[{"key":"notification_history","label":"Historial de notificaciones"}]},
+ {"key":"financial","label":"Finanzas","items":[{"key":"invoices","label":"Facturas"}]},
+ {"key":"directory","label":"Directorio","items":[{"key":"internal_users","label":"Equipo interno"},{"key":"subs_vendors","label":"Subcontratistas y proveedores"},{"key":"client_contacts","label":"Contactos del cliente"}]}
 ].map(group=>Object.freeze({...group,items:Object.freeze(group.items.map(item=>Object.freeze(item)))})));
 
 const STATUS={pending:'Por iniciar',in_progress:'En curso',blocked:'Bloqueada',waiting:'En espera',waiting_on_client:'En espera del cliente',completed:'Completada',not_applicable:'No aplica'};
@@ -89,7 +85,7 @@ export function renderAmplifyWorkspace({document,section='summary',data={},works
   function display(index){
    const items=ranges[index][1];
    controls.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===index)));
-   list.replaceChildren(items.length?taskRows(items,items.length):el('p',{class:'amw-muted',text:'Sin tareas en este periodo.'}));
+   list.replaceChildren(items.length?taskRows(items,8):el('p',{class:'amw-muted',text:'Sin tareas en este periodo.'}));if(items.length>8&&onSection)list.append(button('Ver las '+items.length+' tareas en el tablero',()=>onSection('tasks')));
   }
   ranges.forEach(([name,items],index)=>{
    const control=button(name+' · '+items.length,()=>display(index));
@@ -132,13 +128,18 @@ export function renderAmplifyWorkspace({document,section='summary',data={},works
    panel.append(chart);
   }
   const unplanned=rows.filter(row=>!scheduled.includes(row));if(unplanned.length){panel.append(el('h4',{text:'Sin fechas completas'}));for(const row of unplanned)panel.append(el('p',{class:'amw-muted',text:row.service.title+' · '+projectName(row.service.project_id)}));}
+  if(selected&&tasks.length){
+   const detail=el('div',{}),show=(calendar,zoom)=>detail.replaceChildren(scheduleView(document,tasks,{today:asOf,calendar,zoom}));
+   panel.append(el('h4',{text:'Actividades de obra'}),button('Calendario',()=>show(true)),...['Día','Semana','Mes'].map(unit=>button(unit,()=>show(false,unit))),detail);
+   show(false,'Semana');
+  }
   root.append(panel);
  }
  function files(kind){
   if(rawDocuments===null){pending(labelFor(kind),'No se pudo consultar la fuente de archivos. Vuelve a actualizar la información del portal.');return;}
-  const photos=kind==='photos',rows=documents.filter(row=>photos?['image/png','image/jpeg'].includes(row.media_type):row.media_type==='application/pdf');
+  const photos=kind==='photos',rows=documents.filter(row=>photos?['image/png','image/jpeg'].includes(row.media_type):['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'].includes(row.media_type));
   const panel=card(photos?'Fotos registradas':'Documentos registrados',el('p',{class:'amw-muted',text:'Archivos autorizados de esta selección. Los archivos generales conservan su contexto de proyecto.'}));
-  if(!rows.length)panel.append(empty(photos?'Todavía no hay fotos':'Todavía no hay documentos',photos?'Las imágenes PNG o JPEG que registres aparecerán aquí.':'Los documentos PDF que registres aparecerán aquí.'));
+  if(!rows.length)panel.append(empty(photos?'Todavía no hay fotos':'Todavía no hay documentos',photos?'Las imágenes PNG o JPEG que registres aparecerán aquí.':'Los documentos PDF, Word y Excel que registres aparecerán aquí.'));
   else{const ul=el('ul',{class:'amw-list'});for(const row of rows){const general=row.service_id==null?'General del proyecto':'Amplify';ul.append(el('li',{},el('div',{},el('strong',{text:row.title||row.file_name||'Archivo'}),el('p',{class:'amw-muted',text:(row.file_name||'')+' · '+projectName(row.project_id)+' · '+general})),el('div',{class:'amw-list-side'},el('span',{class:'amw-badge',text:row.shared_with_client?'Compartido':'Interno'}),el('small',{text:timestampLabel(row.created_at)}))));}panel.append(ul);}
   panel.append(button('Ver archivos',openFiles));root.append(panel);
  }
@@ -159,18 +160,6 @@ export function renderAmplifyWorkspace({document,section='summary',data={},works
  else if(currentSection==='tasks')root.append(card('Tareas de Amplify',el('p',{class:'amw-muted',text:'Tareas registradas en los servicios de Amplify de esta selección.'}),taskRows([...tasks].sort((a,b)=>(a.due_on||'9999').localeCompare(b.due_on||'9999')),12),button('Abrir tareas',openTasks,true)));
  else if(currentSection==='documents'||currentSection==='photos')files(currentSection);
  else if(currentSection==='client_contacts')clientContacts();
- else{
-  const descriptions={
-   daily_logs:'La bitácora diaria de obra aún no está conectada. Aquí se registrarán los reportes diarios cuando se habilite.',
-   plans_specs:'Aún no existe una clasificación de planos y especificaciones. Consulta los archivos registrados del proyecto mientras se conecta esta sección.',
-   client_updates:'Las actualizaciones al cliente todavía no están conectadas. Los cambios de tareas no se publican como actualizaciones automáticas.',
-   videos:'La carga y reproducción de videos todavía no están habilitadas.',
-   notification_history:'El historial de notificaciones todavía no está conectado.',
-   invoices:'La consulta de facturas todavía no está conectada.',
-   internal_users:'El directorio de usuarios internos todavía no está conectado.',
-   subs_vendors:'El directorio de subcontratistas y proveedores todavía no está conectado.'
-  };
-  pending(labelFor(currentSection),descriptions[currentSection]||'Esta sección todavía no está conectada.',currentSection==='plans_specs'?button('Ver archivos',openFiles):null);
- }
+ else root.append(empty('Selecciona una obra','Elige una obra activa para consultar esta sección.'));
  return root;
 }

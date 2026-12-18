@@ -10,9 +10,10 @@ const addDays=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*86400000).toISOSt
 export function buildHomeSummary(data,{today,firmScope='all',allowedFirms=HOME_FIRMS,operationalTasks=[]}={}){
  if(!calendarDate(today))throw new TypeError('Falta la fecha del panorama general.');
  if(!['projects','services','stages','tasks'].every(k=>Array.isArray(data?.[k])))throw new TypeError('Falta la lectura del panorama general.');
- const allowed=new Set(Array.isArray(allowedFirms)?allowedFirms.filter(k=>HOME_FIRMS.includes(k)):[]),firms=HOME_FIRMS.filter(k=>allowed.has(k)&&(firmScope==='all'||firmScope===k)),firmSet=new Set(firms);
+ const available=allowedFirms?.includes?.('casa_norte')&&data.projects.some(p=>p.disposition==='retain')?[...HOME_FIRMS,'casa_norte']:HOME_FIRMS
+ const allowed=new Set(Array.isArray(allowedFirms)?allowedFirms.filter(k=>available.includes(k)):[]),firms=available.filter(k=>allowed.has(k)&&(firmScope==='all'||firmScope===k)),firmSet=new Set(firms);
  const activeProjects=new Map(data.projects.filter(p=>p.status==='active').map(p=>[p.id,p])),operational=operationalSummaryRows(operationalTasks,{projectIds:new Set(activeProjects.keys()),allowedFirms:firms});
- const services=data.services.filter(s=>s.active===true&&firmSet.has(s.firm_key)&&activeProjects.has(s.project_id)),projectIds=new Set([...services.map(s=>s.project_id),...operational.map(t=>t.project_id)]);
+ const services=data.services.filter(s=>s.active===true&&firmSet.has(s.firm_key)&&activeProjects.has(s.project_id)&&(s.firm_key!=='casa_norte'||activeProjects.get(s.project_id).disposition==='retain')),projectIds=new Set([...services.map(s=>s.project_id),...operational.map(t=>t.project_id)]);
  for(const p of activeProjects.values())if(Array.isArray(p.firms)&&p.firms.some(k=>firmSet.has(k)))projectIds.add(p.id);
  // An unconfigured project is meaningful only inside the supplied authorized directory.
  if(firmScope==='all'&&firms.length)for(const p of activeProjects.values())if(!data.services.some(s=>s.project_id===p.id&&s.active===true)&&!operationalTasks.some(t=>t?.project_id===p.id))projectIds.add(p.id);

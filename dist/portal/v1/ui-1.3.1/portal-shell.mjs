@@ -1,4 +1,4 @@
-import {showAccountFeed,accountItems,quickFind} from './account-feed.mjs?v=1.3.10';
+import {showAccountFeed,accountItems,quickFind} from './account-feed.mjs?v=1.3.11.6';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {profileInitials} from '../1.5.14/avatar-initials.mjs';
 let nextShellId=0;
@@ -109,12 +109,29 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  const notificationButton=feedButton('Notificaciones',false);
  const activityButton=feedButton('Registro de actividad',true);
  const accountBusy=()=>state.accountBlocked===true||(typeof state.accountBusy==='boolean'?state.accountBusy:state.busy);
- const settingsButton=button('Settings',()=>{if(accountBusy())return;closeAccount(false);onAccountNavigate?.('profile');});settingsButton.append(el('span',{text:'Settings'}),el('small',{text:'Configurar cuenta →'}));
- const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(settingsButton);if(typeof getFeed==='function')accountPanel.append(notificationButton,activityButton);accountPanel.append(accountSignout);
+ const profileNotice=el('p',{role:'status',hidden:true});
+ // Keep focus on the native control while a mouse click is in flight.
+ // WebKit can otherwise move focus outside the popup before dispatching click.
+ accountPanel.addEventListener('mousedown',event=>{
+  const target=event.target.closest?.('button:enabled');
+  if(event.button!==0||!target||!accountPanel.contains(target))return;
+  event.preventDefault();target.focus({preventScroll:true});
+ });
+ const settingsButton=button('Settings',()=>{
+  if(accountBusy())return;
+  const opened=onAccountNavigate?.('profile');
+  if(opened===false&&!disposed){
+   profileNotice.hidden=false;
+   profileNotice.textContent='La cuenta se está actualizando. Intenta abrir Settings de nuevo en unos segundos.';
+   return;
+  }
+  closeAccount(false);
+ });settingsButton.setAttribute('data-profile-navigation','');settingsButton.append(el('span',{text:'Settings'}),el('small',{text:'Configurar cuenta →'}));
+ const accountSignout=button('Cerrar sesión',()=>signOut());accountSignout.textContent='Cerrar sesión';accountPanel.append(settingsButton,profileNotice);if(typeof getFeed==='function')accountPanel.append(notificationButton,activityButton);accountPanel.append(accountSignout);
  function closeAccount(restoreFocus=true){if(accountPanel.hidden)return;accountPanel.hidden=true;account.setAttribute('aria-expanded','false');if(restoreFocus&&!disposed&&!account.disabled)account.focus?.();}
  function openAccount(){if(!accountPanel.hidden||disposed||account.disabled||accountBusy()||typeof onAccountNavigate!=='function')return;closeCreate(false);const counter=notificationButton.querySelector('small');
   try{const n=accountItems(getFeed(),false).length;counter.textContent=n===1?'1 pendiente':n+' pendientes';}catch{counter.textContent='Ver →';}
-  accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
+  profileNotice.hidden=true;accountPanel.hidden=false;account.setAttribute('aria-expanded','true');settingsButton.focus?.();}
  function toggleAccount(){if(accountPanel.hidden)openAccount();else closeAccount();}
  accountPanel.addEventListener('focusout',event=>{if(event.relatedTarget&&!accountPanel.contains(event.relatedTarget)&&event.relatedTarget!==account)closeAccount(false);});
  shell.append(rail,main,panel,accountPanel);root.replaceChildren(shell);doc.body?.classList?.add('unara-portal-app');skipLink?.setAttribute('href','#unara-main-content');
