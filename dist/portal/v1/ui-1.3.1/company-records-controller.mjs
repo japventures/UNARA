@@ -174,5 +174,9 @@ export function createCompanyRecordsController({client,storage,getContext,onChan
  function storageChanged(event){const c=context();if(disposed||!allowed(c)||event?.key!==journalKey(c.owner))return;restoreJournal(c.owner);needsFresh=true;emit();}
  globalThis.addEventListener?.('storage',storageChanged);
  function dispose(){if(disposed)return;archiveWorkspace.dispose();mergeWorkspace.dispose();globalThis.removeEventListener?.('storage',storageChanged);generation++;disposed=true;authorized=false;journal=null;state=empty();}
- return Object.freeze({open,openForProject,projectState:()=>({busy:state.busy,pending:!!journal||!!state.lifecyclePending}),async openCreate(kind){sync();const captured=snapshot();await open();if(current(captured))newRecord(kind);},load,render,reset,getState,dispose});
+ async function openRecord(kind,id){
+  sync();const s=snapshot();
+  if(await open()&&current(s)&&authorized&&!state.busy&&!state.editor&&!state.linkEditor&&row(kind,id))await inspect(kind,id);
+ }
+ return Object.freeze({open,openRecord,openForProject,projectState:()=>({busy:state.busy,pending:!!journal||!!state.lifecyclePending}),async openCreate(kind){sync();const captured=snapshot();await open();if(current(captured))newRecord(kind);},load,render,reset,getState,dispose});
 }

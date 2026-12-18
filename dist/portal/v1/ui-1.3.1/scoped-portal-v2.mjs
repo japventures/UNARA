@@ -1,4 +1,4 @@
-import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.6';
+import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.9';
 import {renderAmplifyWorkspace,AMPLIFY_GROUPS} from './amplify-workspace.mjs?v=1.3.11.6';
 import {amplifyDesk} from './amplify-desk.mjs?v=1.3.11.6';
 import {createAmplifyDailyLogsController} from '../1.5.27/am-daily-logs-controller.mjs';
@@ -10,9 +10,10 @@ import {createCompanyServicesController} from './company-services-controller.mjs
 import {createCompanyServicesData} from './company-services-data.mjs';
 import {createCompanyAdminController} from './company-admin-controller.mjs';
 import {createCompanyAdminData} from './company-admin-data.mjs';
-import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.6';
+import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.11.9';
 import {createCompanyOperationsData} from './company-operations-data.mjs';
-import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.6';
+import {createDirectory,directoryCompanies} from './staff-directory.mjs?v=1.3.11.9';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.11.9';
 import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs?v=1.3.6';
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
@@ -134,11 +135,11 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   timer=setTimeout(flush,3000);
  }
  const clearUI=()=>{accountPress?.cancel();companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
- function reset(){
+ function reset(){directory.reset();
   daily.reset(true);consoleActor=null;amSection='summary';dailyBusy=false;
   servicePage=null;serviceNotice=null;savedNotice=null;accountPaused=false;accountResumeRead=null;companyMode=false;companyContinuityReload=null;projectHeading=null;instanceContext=null;companyReturn=null;resourceLoadScheduled=false;projectFilesHost?.reset();projectNotesWorkspace?.reset();operationalWorkspace?.reset();resetCompanySurfaces();++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;section='home';requestedFirm=null;homeTab='overview';homeTaskView={firm:'all',due:'all'};overviewTab='summary';pendingCreateKind=null;galleryView={query:'',company:'all',page:1};serviceViews.clear();taskViews.clear();drafts.clear();overviewViews.clear();clearUI();
  }
- function adopt(self){
+ function adopt(self){directory.reset();
   const c=context();
   if(disposed||!self||!['scoped','no_access'].includes(self.kind)||self.user_id!==c.owner||c.allowed!==true||!Number.isSafeInteger(c.epoch))
    throw new TypeError('Falta un acceso confirmado para este portal.');
@@ -170,9 +171,14 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   try{key=storage?.getItem('unara:last-company:'+entry.owner);}catch{}
   return keys.includes(key)?key:keys[0];
  }
- function openCompanyAdmin(key=adminFirms()[0],panel=adminPanel,createKind=null){
+ const directory=createDirectory({client,companies:FIRMS,notify,authorize:(owner,isCurrent)=>typeof waitForAuthorization==='function'?waitForAuthorization(owner,entry?.epoch,isCurrent):true});
+ function showDirectory(){
+  if(!current()||navigationBusy()||!directoryCompanies(entry.self).length)return;
+  closeOperational();leaveInstance();resetCompanySurfaces();directory.reset();companyMode=false;projectId=null;requestedFirm=null;firmKey=null;section='directory';notify();
+ }
+ function openCompanyAdmin(key=adminFirms()[0],panel=adminPanel,createKind=null,record=null){
   if(!current()||navigationBusy()||companySurfaceBusy()||!adminFirms().includes(key)||!adminModules.some(([kind])=>kind===panel))return;
-  rememberCompany(key);closeOperational();instanceContext=null;companyReturn=null;resetCompanySurfaces();projectId=null;requestedFirm=null;firmKey=key;adminPanel=panel;section='company_admin';const controller=activeCompanyController();if(createKind&&typeof controller.openCreate==='function')void controller.openCreate(createKind);else controller.open();notify();
+  rememberCompany(key);closeOperational();instanceContext=null;companyReturn=null;resetCompanySurfaces();projectId=null;requestedFirm=null;firmKey=key;adminPanel=panel;section='company_admin';const controller=activeCompanyController();if(record&&panel==='crm')void controller.openRecord(record.kind,record.id);else if(createKind&&typeof controller.openCreate==='function')void controller.openCreate(createKind);else controller.open();notify();
  }
  function companyContext(panel){return {allowed:current()&&section==='company_admin'&&(panel==='records'?['crm','documents','billing'].includes(adminPanel):adminPanel===panel),owner:entry?.owner,epoch:entry?.epoch,firmKey,adminCandidate:adminFirms().includes(firmKey),accessRevisionKey:entry?teamV2AccessFingerprint(entry.self):'',busy:context().busy===true||busy,blocked:blocked===true||administrativePending(panelJournal(adminPanel)),panel:adminPanel,projectId:instanceContext?.projectId||null};}
  const closeCompanyAdmin=()=>{if(current()){if(instanceContext){returnFromInstance();return;}resetCompanySurfaces();section='home';firmKey=null;notify();onRefreshAccess();}};
@@ -375,7 +381,8 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  function reconcile(){
   const firms=visibleFirms();if(!firms.includes(requestedFirm))requestedFirm=null;
   if(section==='company_admin'){requestedFirm=null;if(!adminFirms().includes(firmKey)||instanceContext&&!visibleProjects().some(p=>p.id===instanceContext.projectId)){resetCompanySurfaces();instanceContext=null;companyReturn=null;projectId=null;section='home';firmKey=null;}else projectId=instanceContext?.projectId||null;return;}
-  if(section==='home'||section==='projects'){projectId=null;firmKey=null;companyMode=false;return;}
+  if(section==='directory'&&!directoryCompanies(entry.self).length)section='home';
+  if(section==='directory'||section==='home'||section==='projects'){projectId=null;firmKey=null;companyMode=false;return;}
   if(!visibleProjects().some(v=>v.id===projectId)){if(projectId&&awaitingOperationalProjects())return;projectId=null;firmKey=null;return;}
   if(section==='overview'){firmKey=null;companyMode=false;return;}
   if(section==='project_home'){if(firmKey&&!firms.includes(firmKey))firmKey=null;return;}
@@ -426,8 +433,11 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   const files=projectFilesHost.getState();
   const documents=files.projectId===id&&files.canRead?files.visibleDocuments.filter(d=>d.project_id===id&&['general','amplify'].includes(d.folder_key))
     .map(d=>({...d,active:true,shared_with_client:d.client_visible,service_id:d.folder_key==='general'?null:service.id})):null;
-  const display=(clientRow=selectedClient,contacts=[])=>{
-   const target={...selectedProject,client_id:clientRow?.id||null};
+  let metadata={},cardClient=selectedClient,cardContacts=[];
+  const display=(clientRow=cardClient,contacts=cardContacts)=>{
+   cardClient=clientRow;cardContacts=contacts;
+   const target={...selectedProject,...metadata,client_id:clientRow?.id||null};
+   if(!target.contact_id&&contacts.length===1)target.contact_id=contacts[0].id;
    slot.replaceChildren(renderAmplifyWorkspace({document,section:tab,data:{...details,projects:[target],documents},
     workspaceInfo:{clients:clientRow?[clientRow]:[],contacts},view:{projectId:id},busy:surfaceBusy,
     onChangeProject:()=>{if(valid())content.querySelector('.amp-picker select')?.focus();},
@@ -435,6 +445,12 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     onOpenTasks:()=>{if(valid())navigateProjectSection('tasks');},onOpenFiles:()=>{if(valid())navigateProjectSection('files');}}));
   };
   display();
+  if(tab==='job_details')void operationsProbe.self(origin.owner,'amplify',valid)
+   .then(scope=>operationsProbe.read(scope,valid)).then(result=>{
+    if(!valid()||!slot.isConnected)return;
+    const row=result.projects.find(p=>p.id===id);
+    if(row){metadata={development_route:row.development_route,disposition:row.disposition,created_at:row.created_at,contact_id:row.contact_id};display();}
+   }).catch(()=>{if(slot.isConnected&&valid())slot.append('No se pudo completar la ficha de obra.');});
   if(tab==='client_contacts'||tab==='job_details'){
    const directory=document.createElement('button');directory.type='button';directory.textContent='Directorio de Amplify';
    directory.onclick=()=>{if(valid())openCompanyAdmin('amplify','crm');};content.append(directory);
@@ -498,7 +514,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  }
  function showOverview(){if(!current()||navigationBusy())return;closeOperational();leaveInstance();section='overview';firmKey=null;requestedFirm=null;notify();}
  function showTasks(){if(!current()||navigationBusy()||!project())return;closeOperational();leaveInstance();section='tasks';firmKey=visibleFirms().includes(firmKey)?firmKey:firmsForProject()[0]?.firm_key||visibleFirms()[0]||null;notify();}
- function railSection(key){if(key==='documents'){if(project()&&filesAvailable())navigateProjectSection('files');else if(!project()&&adminFirms().length)openCompanyAdmin(recentCompany(adminFirms()),'documents');return;}if(key==='overview'){showOverview();return;}if(key==='home'){showHome();return;}if(key==='projects')showProjects();}
+ function railSection(key){if(key==='clients')return showDirectory();if(key==='documents'){if(project()&&filesAvailable())navigateProjectSection('files');else if(!project()&&adminFirms().length)openCompanyAdmin(recentCompany(adminFirms()),'documents');return;}if(key==='overview'){showOverview();return;}if(key==='home'){showHome();return;}if(key==='projects')showProjects();}
  function hasCompanyCatalogPending(){return administrativePending();}
  function canEdit(w=workspace()){
   return current()&&!context().busy&&!busy&&!operationalBusy()&&!operationalWorkspace.getState().hasPending&&!blocked&&!pending&&!storageFault&&!hasCompanyCatalogPending()&&status==='ready'&&entry.self.kind==='scoped'&&
@@ -531,7 +547,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   }finally{if(isCurrent()){busy=false;notify();}else if(current(captured)&&ticket===read){busy=false;notify();}}
  }
  function refreshAccess(){if(!current()||navigationBusy())return;onRefreshAccess();}
- function pauseForAccount(){servicePage=null;accountPaused=true;clearUI();}
+ function pauseForAccount(){directory.reset();servicePage=null;accountPaused=true;clearUI();}
  async function readAccountSurface(held){
   if(accountResumeRead!==held||!current(held.entry)||section!=='company_admin'||firmKey!==held.firm||adminPanel!==held.panel)return;
   const controller=activeCompanyController();
@@ -554,7 +570,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   const held={entry,firm:firmKey,panel:adminPanel,phase:'loading'};accountResumeRead=held;
   queueMicrotask(()=>void readAccountSurface(held));
  }
- function render(document){
+ function render(document){if(section!=='directory')directory.reset();
   if(section!=='services'||servicePage?.id!==projectId)servicePage=null;
   if(section!=='services'&&section!=='company_admin')serviceNotice=null;
   const previous=renderPass;
@@ -593,7 +609,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    onCreate:key=>{if(!current()||navigationBusy())return;if(key==='progress'){showHome('tasks');return;}beginCreate(key);},
    searchable:scoped&&section!=='company_admin'&&section!=='create_company',getFeed,onAccountNavigate:()=>{if(!current()||accountNavigationBusy())return false;if(typeof onSettings==='function')return onSettings();return onSecurity?.()??false;},onNavigate:scoped?railSection:undefined,onSignOut:()=>{if(current())onSignOut();}});
   uiShell.setState({admin:false,workspace:true,staff:true,readOnlyOverview:section==='overview',accountRoleLabel:scoped?roleLabel:'Mi cuenta',busy:surfaceBusy,accountBusy:accountNavigationBusy(),
-   active:section==='home'?'home':section==='overview'&&selectedProject?'overview':'projects',userEmail:typeof c.email==='string'?c.email:'',title:projectTitle||(section==='home'?'Home':section==='company_admin'?(adminPanel==='crm'?'Clientes':adminPanel==='documents'?'Archivos':'Settings'):section==='create_company'?'Crear':section==='overview'?'Overview':'Proyectos'),contextCompany:selectedProject&&companyMode&&(['project_home','services','tasks','files','notes'].includes(section)||section==='company_admin'&&instanceContext)?firmKey:null,canManageCompany:false,canNavigateCompanies:true,clientPreviewControlVisible:Boolean(selectedProject),clientPreviewAvailable:false});
+   active:section==='home'?'home':section==='overview'&&selectedProject?'overview':'projects',userEmail:typeof c.email==='string'?c.email:'',title:projectTitle||(section==='home'?'Home':section==='directory'?'Clientes':section==='company_admin'?(adminPanel==='crm'?'Clientes':adminPanel==='documents'?'Archivos':'Settings'):section==='create_company'?'Crear':section==='overview'?'Overview':'Proyectos'),contextCompany:selectedProject&&companyMode&&(['project_home','services','tasks','files','notes'].includes(section)||section==='company_admin'&&instanceContext)?firmKey:null,canManageCompany:false,canNavigateCompanies:true,clientPreviewControlVisible:Boolean(selectedProject),clientPreviewAvailable:false});
   root.addEventListener('pointerdown',watchAccountPress,true);
   root.addEventListener('keydown',watchAccountPress,true);
   if(restoreAccount){
@@ -609,13 +625,13 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   uiShell.setCompanyNavigation(true,surfaceBusy,false);uiShell.setContextNavigation(true,surfaceBusy);
   if(scoped&&section==='company_admin'&&instanceContext)renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de '+FIRMS[firmKey],kind:'company',items:[['project_home','Home'],['services','Servicios'],['tasks','Tareas'],['files','Archivos'],['notes','Notas']].map(([key,label])=>({key,label,active:key==='services'&&instanceContext.kind!=='task'||key==='tasks'&&instanceContext.kind==='task',enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true)})),onNavigate:navigateProjectSection});
   else if(scoped&&section==='company_admin')uiShell.contextSlot.append(renderSettingsCompanyFolders({document,companies:Object.entries(FIRMS).filter(([key])=>key!=='casa_norte').map(([key,label])=>({key,label,disabled:!admins.includes(key)})),selectedKey:firmKey,busy:busy||context().busy||companySurfaceBusy(),onSelect:key=>openCompanyAdmin(key)}));
-  else if(section==='home')renderContextNavigation({root:uiShell.contextSlot,label:'Menú 2 · Home',kind:'home',items:HOME_TABS.map(([key,label])=>({key,label,active:key===homeTab,enabled:scoped&&!surfaceBusy})),onNavigate:showHome,date:new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
+  else if(section==='home')renderContextNavigation({root:uiShell.contextSlot,label:'Menú 2 · Home',kind:'home',items:[...HOME_TABS,...(directoryCompanies(self).length?[['clients','Clientes']]:[])].map(([key,label])=>({key,label,active:key===homeTab,enabled:scoped&&!surfaceBusy})),onNavigate:key=>key==='clients'?showDirectory():showHome(key),date:new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())});
   else if(scoped&&selectedProject&&hasConsole()&&['project_home','services','tasks','files','notes'].includes(section)){
    renderAmplifyNavigation({root:uiShell.contextSlot,section:section==='project_home'?amSection:null,busy:surfaceBusy,onNavigate:openAmplify});
   }
   else if(scoped&&selectedProject&&section!=='overview'&&companyMode&&firmKey)renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de '+FIRMS[firmKey],kind:'company',items:[['project_home','Home'],['services','Servicios'],['files','Files'],['tasks','Tasks'],['notes','Notes']].map(([key,label])=>({key,label,active:section===key,enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true),hint:key==='files'&&!filesAvailable()?'El acceso a archivos se comprueba con los permisos de este proyecto':label})),onNavigate:navigateProjectSection});
   else if(scoped&&selectedProject&&section!=='overview')renderContextNavigation({root:uiShell.contextSlot,label:'Secciones del proyecto',kind:'project',items:[['project_home','Home'],['services','Servicios'],['tasks','Tareas'],['files','Archivos'],['notes','Notas']].map(([key,label])=>({key,label,active:section===key,enabled:!surfaceBusy&&(key==='files'?filesAvailable():key==='notes'?notesAvailable():true),hint:key==='files'&&!filesAvailable()?'El acceso a archivos se comprueba con los permisos de este proyecto':label})),onNavigate:navigateProjectSection});
-  else if(scoped&&section!=='overview'&&section!=='projects')renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de proyectos',kind:'projects',items:[{key:'projects',label:'Proyectos',active:true,enabled:true}],onNavigate:showProjects});
+  else if(scoped&&section!=='overview'&&section!=='projects'&&section!=='directory')renderContextNavigation({root:uiShell.contextSlot,label:'Secciones de proyectos',kind:'projects',items:[{key:'projects',label:'Proyectos',active:true,enabled:true}],onNavigate:showProjects});
   else uiShell.setContextNavigation(false);
   {
    const handlers={};for(const key of ['portfolio',...visibleFirms()])handlers[key]={home:scoped?showHome:undefined,projects:scoped?showProjects:undefined,overview:scoped?showOverview:undefined,documents:selectedProject?(filesAvailable()?()=>navigateProjectSection('files'):undefined):admins.length?()=>openCompanyAdmin(admins.includes(key)?key:admins[0],'documents'):undefined};
@@ -623,7 +639,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
    if(selectedProject&&companyMode&&(['project_home','tasks','services','files','notes'].includes(section)||section==='company_admin'&&instanceContext)&&visibleFirms().includes(firmKey))companyNavigation.selectCompany(firmKey);
    companyNavigation.markSection(section==='home'?'home':selectedProject&&section==='overview'?'overview':'projects');
    const presentation={getState:companyNavigation.getState,getMenu:companyNavigation.getMenu,getRailMenu:()=>companyNavigation.getRailMenu().filter(item=>['home','projects','overview','documents'].includes(item.key)),subscribe:companyNavigation.subscribe};
-   companyMenu=mountCompanyMenu({root:uiShell.companySlot,navigation:presentation,onCompanySelect:selectFirm,onSectionSelect:railSection,showClients:true,isClientsActive:()=>section==='company_admin'&&adminPanel==='crm',clientsEnabled:admins.length>0,onOpenClients:()=>{if(admins.length)openCompanyAdmin(recentCompany(admins),'crm');}});
+   companyMenu=mountCompanyMenu({root:uiShell.companySlot,navigation:presentation,onCompanySelect:selectFirm,onSectionSelect:railSection,showClients:true,isClientsActive:()=>section==='directory'||section==='company_admin'&&adminPanel==='crm',clientsEnabled:directoryCompanies(self).length>0,onOpenClients:showDirectory});
   }
   const content=uiShell.content;
   if(savedNotice&&savedNotice.owner===entry.owner&&savedNotice.firm===firmKey&&section==='company_admin'&&savedNotice.until>Date.now()){
@@ -641,9 +657,12 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     requestedFirm='amplify';selectProject(picker.value);
    });
    const bar=el('div',{class:'amp-picker'},el('strong',{text:'Amplify · Obra'}),picker);
+   const quick=el('select',{'aria-label':'Accesos de obra',class:'amp-quick',disabled:surfaceBusy},el('option',{value:'',text:'Más…'}));
    if(hasConsole())for(const [key,title] of [['services','Servicios'],['tasks','Todas las tareas'],['files','Archivos de obra'],['notes','Notas']]){
+    quick.append(el('option',{value:key,text:title,disabled:key==='files'&&!filesAvailable()}));
     const action=button(title,()=>navigateProjectSection(key));action.disabled=surfaceBusy||key==='files'&&!filesAvailable();bar.append(action);
    }
+   if(hasConsole()){quick.onchange=()=>{const key=quick.value;quick.value='';if(key)navigateProjectSection(key);};bar.append(quick);}
    content.append(bar);
   }
   const selectedClient=selectedProject?scopedClientForProject(snapshot,self,selectedProject.id):null;
@@ -658,6 +677,11 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(status==='error'||!snapshot){
    content.append(el('section',{class:'card'},el('h2',{text:'Actualiza tu acceso'}),el('p',{text:'Vuelve a actualizar para consultar tu espacio.'})));return root;
   }
+  if(section==='directory'){
+   const origin=entry;
+   content.append(directory.render({document,access:self,live:()=>current(origin)&&section==='directory'&&!accountPaused,admins,open:(key,target)=>openCompanyAdmin(key,'crm',null,target),busy:surfaceBusy}));
+   return root;
+  }
   if(operationalWorkspace.isOpen()){content.append(operationalWorkspace.render(document,{projectId:selectedProject?.id||null,firmKey:companyMode?firmKey:null}));return root;}
   // Recovery remains reachable even when a pending receipt temporarily removes
   // an operational-only project from the ready-only directory. Never replay here.
@@ -670,7 +694,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   if(section==='company_admin'){
    const menu=el('nav',{class:'row unara-company-admin-modules','aria-label':'Menú 2 · Company administration'});
    for(const [key,label]of adminModules){const item=button(label,()=>openCompanyAdmin(firmKey,key));item.disabled=busy||context().busy||companySurfaceBusy()||key==='billing'&&firmKey!=='vision_accounts';item.setAttribute('aria-current',key===adminPanel?'page':'false');menu.append(item);}menu.append(button('Volver a Home',()=>{if(!companySurfaceBusy()&&!busy&&!context().busy)closeCompanyAdmin();}));content.append(menu);
-   const controller=activeCompanyController(),surface=controller.render(document);content.append(surface);if(adminPanel==='crm'){menu.remove();const folders=surface.querySelector('[data-menu2=clients]');if(folders){uiShell.contextSlot.replaceChildren(folders);uiShell.setContextNavigation(true,busy||context().busy||companySurfaceBusy());if(admins.length>1){const choose=el('select',{class:'scope-firm-picker','aria-label':'Empresa del directorio',disabled:busy||context().busy||companySurfaceBusy()},admins.map(key=>el('option',{value:key,text:FIRMS[key]})));choose.value=firmKey;choose.addEventListener('change',()=>openCompanyAdmin(choose.value,'crm'));uiShell.contextSlot.append(choose);}}}const state=controller.getState();if(state.phase==='idle'||state.status==='idle')void controller.load();return root;
+   const controller=activeCompanyController(),surface=controller.render(document);content.append(surface);if(adminPanel==='crm'){menu.remove();if(directoryCompanies(self).length&&!controller.getState().editor)surface.before(button('Todas las empresas',showDirectory));const folders=surface.querySelector('[data-menu2=clients]');if(folders){uiShell.contextSlot.replaceChildren(folders);uiShell.setContextNavigation(true,busy||context().busy||companySurfaceBusy());if(admins.length>1){const choose=el('select',{class:'scope-firm-picker','aria-label':'Empresa del directorio',disabled:busy||context().busy||companySurfaceBusy()},admins.map(key=>el('option',{value:key,text:FIRMS[key]})));choose.value=firmKey;choose.addEventListener('change',()=>openCompanyAdmin(choose.value,'crm'));uiShell.contextSlot.append(choose);}}}const state=controller.getState();if(state.phase==='idle'||state.status==='idle')void controller.load();return root;
   }
   if(section==='home'){
    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -784,6 +808,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   }
   if(section==='overview'){
    const overviewEntry=entry,overviewProjectId=selectedProject.id;
+   if(directoryCompanies(self).length)content.append(button('Directorio de clientes',showDirectory));
    const overviewCurrent=()=>current(overviewEntry)&&section==='overview'&&project()?.id===overviewProjectId;
    const workspaces=snapshot.workspaces.filter(w=>visibleFirms().includes(w.firm_key)),details={services:workspaces.flatMap(w=>w.services),stages:workspaces.flatMap(w=>w.stages),tasks:workspaces.flatMap(w=>w.tasks)},today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const services=details.services.filter(service=>service.project_id===selectedProject.id).map(service=>{

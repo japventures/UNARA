@@ -1,0 +1,35 @@
+.ud-all{color:#15383c;background:white;border:1px solid #dce6e5;border-radius:14px;padding:clamp(14px,2vw,28px);min-width:0;max-width:100%;box-sizing:border-box}
+.ud-all>header,.ud-all>nav,.ud-all .ud-actions,.ud-all .ud-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ud-all>header{justify-content:space-between;background:none;color:inherit;padding:0;height:auto;position:static}
+.ud-all h2{margin:4px 0;font-size:1.55rem}
+.ud-all small{color:#517173;letter-spacing:.06em}
+.ud-all :is(button,input,select){font:inherit;font-size:.9rem;color:inherit;min-height:38px;min-width:0;max-width:100%;border-radius:8px;background:white;border:1px solid #cbdcda;padding:7px 12px}
+.ud-all button{cursor:pointer;font-weight:600}
+.ud-all button:hover{background:#eff7f5}
+.ud-all>nav{margin:12px 0 18px;border-bottom:1px solid #dce6e5}
+.ud-all>nav button{border:0;border-bottom:3px solid transparent;border-radius:0}
+.ud-all>nav [aria-current]{border-color:#24675c;color:#175a51}
+.unara-app-shell .ud-all :is(button,input,select){width:auto;margin:0}
+.unara-app-shell .ud-all input{flex:1 1 200px}
+.unara-app-shell .ud-all .ud-actions{justify-content:flex-end}
+.ud-all .ud-count{font-size:.85rem;color:#537274;margin:14px 0}
+.ud-all table{border-collapse:collapse;width:100%;font-size:.92rem;table-layout:fixed}
+.ud-all th,.ud-all td{border:0;border-bottom:1px solid #e6eeed;padding:9px 10px;text-align:left;overflow-wrap:anywhere}
+.ud-all th{background:#f5f8f7;font-size:.8rem;color:#466065}
+.ud-all th:nth-child(n+3),.ud-all .ud-number{width:16%;text-align:right;font-variant-numeric:tabular-nums}
+.ud-all .ud-number span{display:none}
+.ud-all .ud-name,.ud-all .ud-firm{border:0;min-height:30px;text-align:left;padding:3px 0;overflow-wrap:anywhere;color:#166155}
+.ud-all .ud-firm{display:inline-block;min-height:0;background:#edf5f3;border-radius:6px;margin:2px;font-size:.79rem;padding:6px 8px}
+.ud-all span.ud-firm{color:#45595c;background:#f4f5f5}
+.ud-all button:is(.ud-name,.ud-firm):hover{text-decoration:underline}
+.ud-all table+.ud-actions{margin-top:16px;justify-content:flex-end}
+@media(max-width:760px){
+ .unara-app-shell .ud-all .ud-filters input{flex-basis:100%}
+ .ud-all .ud-filters select{flex:1 1 auto}
+ .ud-all table,.ud-all tbody,.ud-all td{display:block}
+ .ud-all thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .ud-all tbody tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e2ebe9;padding:7px 0}
+ .ud-all td{border:0;grid-column:1/-1;padding:3px}
+ .ud-all .ud-number{grid-column:auto;width:auto;font-size:.8rem;text-align:left}
+ .ud-all .ud-number span{display:inline;color:#547173}
+}

@@ -17,7 +17,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.11.8';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.11.9';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint} from '../1.5.31/auth-continuity.mjs';
 import {navigationMask} from './navigation-mask.mjs?v=1.3.11.6';
@@ -78,7 +78,7 @@ import {createProjectCovers,validateCoverFile} from '../1.5.8/project-covers-dat
 import {renderProjectTasks} from './project-tasks.mjs';
 import {projectCompanySnapshot} from '../1.3.0/company-snapshot.mjs';
 import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs?v=1.3.11.6';
-import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.6';
+import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.9';
 
 /** UI instance using an ordinary Supabase client supplied by its caller. */
 export function mountPortal({root:outerRoot,client,bindAuthRequest}) {
@@ -529,7 +529,7 @@ function renderScopedSecurity(){
  if(!scopedSecurityShell){
   scopedSecurityShell=createPortalShell({root:outerRoot,admin:false,workspace:true,userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),createAvailability:{project:false,client:false,task:false,document:false},onNavigate:available?navigate:undefined,onSignOut:()=>auth.signOut(),getFeed:available?teamV2Portal?.getFeed:undefined,onAccountNavigate:view=>openAccountSettings(view==='profile'?'profile':'security'),accountActions:[{key:'refresh',label:'Actualizar acceso',enabled:true,onSelect:refreshCurrent},{key:'company',label:'Administración de empresas',enabled:admins.length>0,onSelect:()=>{if(authChecking||busy||profileSaving)return;closeAccountSettings();teamV2Portal?.manageCompany(admins[0],'operations');}},{key:'teams',label:'Equipo',enabled:canManageTeam(),onSelect:()=>openAccountSettings('teams')}]});
   const handlers={};for(const key of ['portfolio',...firms])handlers[key]={home:available?()=>navigate('home'):undefined,projects:available?()=>navigate('projects'):undefined,overview:available?()=>navigate('overview'):undefined,documents:admins.length?()=>navigate('documents'):undefined};
-  scopedAccountNavigation=createCompanyNavigation({companyKeys:firms,showPortfolio:true,handlers});scopedAccountMenu=mountCompanyMenu({root:scopedSecurityShell.companySlot,navigation:scopedAccountNavigation,onSectionSelect:navigate,onCompanySelect:key=>{if(authChecking||busy||profileSaving||!firms.includes(key))return;closeAccountSettings();teamV2Portal?.selectCompany(key);},showClients:true,clientsEnabled:admins.length>0,onOpenClients:()=>{if(authChecking||busy||profileSaving||!admins.length)return;closeAccountSettings();teamV2Portal?.manageCompany(admins[0],'crm');}});
+  scopedAccountNavigation=createCompanyNavigation({companyKeys:firms,showPortfolio:true,handlers});scopedAccountMenu=mountCompanyMenu({root:scopedSecurityShell.companySlot,navigation:scopedAccountNavigation,onSectionSelect:navigate,onCompanySelect:key=>{if(authChecking||busy||profileSaving||!firms.includes(key))return;closeAccountSettings();teamV2Portal?.selectCompany(key);},showClients:true,clientsEnabled:available&&selfAccessSnapshot.activation_ready&&selfAccessSnapshot.memberships.some(m=>firms.includes(m.firm_key)&&['company_admin','view_only'].includes(m.level)&&m.capabilities.includes('clients.read')),onOpenClients:()=>navigate('clients')});
  }
  scopedSecurityShell.setState({admin:false,workspace:true,staff:true,accountRoleLabel:admins.length?'Admin':available&&selfAccessSnapshot.memberships.some(m=>m.capabilities.includes('tasks.status.write'))?'Coordinator':available?'View only':'Mi cuenta',busy:authChecking||busy||profileSaving,title:'Settings',userEmail:state.user?.email||'',...accountAvatarNames(),userPhotoUrl:currentAccountPhotoUrl(),canManageCompany:false,canNavigateCompanies:true,clientPreviewAvailable:false});
  scopedSecurityShell.setCompanyNavigation(true,authChecking||busy||profileSaving,false);scopedSecurityShell.setContextNavigation(false,false);
