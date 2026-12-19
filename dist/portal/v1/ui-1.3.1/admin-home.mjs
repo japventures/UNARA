@@ -1,7 +1,8 @@
+import {previewFor} from './demo-coordinator.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs'
 import {HOME_TABS,calendarDate,buildHomeSummary,homeGanttModel} from './home-summary.mjs?v=1.3.11.6'
 import {controls,stamp,mark,initials,match} from './compact-kit.mjs'
-import {timeline} from './timeline.mjs?v=1.3.11.6'
+import {timeline} from './timeline.mjs?v=1.3.11.12'
 
 export function renderAdminHome(props){
  const {document:doc,data,nowDate,onNewTask,onOpenProject,onTask,onOperationalTask,operationalTasks=[],onAllProjects,taskView={},onTaskViewChange,busy=false,firmScope='all',scopeLabel,allowedFirms,tab='overview',onTabChange,showNavigation=false,demo=false}=props
@@ -33,7 +34,7 @@ export function renderAdminHome(props){
  const view=(due,firm=firmScope)=>onTaskViewChange&&onTabChange?()=>{onTaskViewChange({firm,due});onTabChange('tasks')}:null
  const sortDate=(a,b)=>(calendarDate(a.due_on)||'9999').localeCompare(calendarDate(b.due_on)||'9999')||a.title.localeCompare(b.title,'es')
  const project=t=>s.projectMap.get(target(t).projectId)?.title||'Proyecto'
- const owner=t=>t.assignee_label||'Sin asignar'
+ const owner=t=>t.assignee_label||previewFor(t,s.serviceMap.get(target(t)?.serviceId))||'Sin asignar'
  function row(t,small=false){
   const k=target(t),firm=FIRMS[k.firmKey],action=t.task_kind==='operational'?onOperationalTask:onTask
   const pred=t.dependency_blocked&&byId.get(t.predecessor_id)
@@ -92,7 +93,7 @@ export function renderAdminHome(props){
   paint();root.append(box);return root
  }
  if(tab==='gantt'){
-  root.append(timeline({s,doc,busy,onOpenProject,onOperationalTask,target,today,homeGanttModel}))
+  root.append(timeline({s,doc,busy,onOpenProject,onOperationalTask,onTask,target,today,homeGanttModel}))
   return root
  }
  const cards=e('div','d-cards')
@@ -147,7 +148,7 @@ export function renderAdminHome(props){
   const name=owner(t),n=counts.get(name)||{open:0,late:0}
   n.open++;if(late.has(t))n.late++;counts.set(name,n)
  }
- for(const [name,n]of [...counts].sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open))load.append(e('div','d-load',e('strong','',name),n.open+' abiertas',e('span',n.late?'late':'',n.late+' vencidas')))
+ for(const [name,n]of [...counts].sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open))load.append(e('div','d-load',e('strong','',name),n.open+(n.open===1?' abierta':' abiertas'),e('span',n.late?'late':'',n.late+' vencidas')))
  if(!counts.size)load.append(e('p','d-muted','Sin tareas pendientes.'))
  const recent=e('section','d-panel',e('div','d-subhead',e('h2','','Actividad reciente')))
  const edits=s.tasks.map(t=>({t,time:Date.parse(t.updated_at||t.completed_at||t.created_at)})).filter(o=>Number.isFinite(o.time)).sort((a,b)=>b.time-a.time)

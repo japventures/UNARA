@@ -22,14 +22,14 @@ import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
-import {renderAdminHome} from './admin-home.mjs?v=1.3.11.11';
-import {renderProjectOverview} from './project-overview.mjs?v=1.3.11.6';
+import {renderAdminHome} from './admin-home.mjs?v=1.3.11.12';
+import {renderProjectOverview} from './project-overview.mjs?v=1.3.11.12';
 import {HOME_TABS} from './home-summary.mjs?v=1.3.11.6';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {renderProjectGallery} from './project-gallery.mjs?v=1.3.11.6';
 import {renderProjectServices} from './project-services.mjs?v=1.3.11.7';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.10';
-import {renderProjectHome} from './project-home.mjs';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.11.12';
+import {renderProjectHome} from './project-home.mjs?v=1.3.11.12';
 
 // Separate host for scoped members and the empty authenticated shell. It never
 // invokes a legacy loader, client preview, legacy document reader, or global Admin API.

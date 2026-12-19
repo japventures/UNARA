@@ -1,3 +1,4 @@
+import {previewFor} from './demo-coordinator.mjs';
 import {buildProjectTaskModel,groupProjectTaskRows,projectTaskCounts,reconcileProjectStatusDraft,PROJECT_TASK_STATUSES,PROJECT_TASK_FIRMS} from './project-task-model.mjs';
 
 /** Shared, presentation-only project task list. No RPC, storage or parent writes.
@@ -46,7 +47,7 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
  const expandedGroup=key=>Object.hasOwn(local.expandedGroups,key)?local.expandedGroups[key]===true:local.showSubtasks;
  const expandedStage=key=>Object.hasOwn(local.expandedStages,key)?local.expandedStages[key]===true:local.showSubtasks;
  const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
- function filtered(){const query=fold(local.query);return model.rows.filter(row=>(local.source==='all'||(local.source==='services'?row.domain==='service':row.domain==='operational'))&&(!query||fold([row.task.title,row.origin,row.stage?.title,row.service?.title,row.task.assignee_label,row.task.assignment?.label,PROJECT_TASK_FIRMS[row.firmKey]].filter(Boolean).join(' ')).includes(query)));}
+ function filtered(){const query=fold(local.query);return model.rows.filter(row=>(local.source==='all'||(local.source==='services'?row.domain==='service':row.domain==='operational'))&&(!query||fold([row.task.title,row.origin,row.stage?.title,row.service?.title,row.task.assignee_label||previewFor(row.task,row.service),row.task.assignment?.label,PROJECT_TASK_FIRMS[row.firmKey]].filter(Boolean).join(' ')).includes(query)));}
  function paint(){
   const focused=root.contains(doc.activeElement)?doc.activeElement.getAttribute?.('data-focus-key'):null;
   const rows=filtered(),counts=projectTaskCounts(rows),selected=rows.filter(row=>local.tab==='active'?!['completed','not_applicable'].includes(row.task.status):['completed','not_applicable'].includes(row.task.status));
@@ -112,7 +113,7 @@ export function renderProjectTaskWorkspace({document:doc,project,services=[],sta
   const dates=row.phase.key==='waiting'
    ? ['Fechas pendientes de la tarea anterior']
    : [task.starts_on?'Inicio '+task.starts_on:null,task.due_on?'Vence '+task.due_on:'Sin vencimiento'];
-  const article=el('article',{class:'ptw-task','data-task-domain':row.domain,'data-task-key':row.key,'data-task-id':task.id},el('div',{class:'ptw-task-copy'},el('span',{class:'ptw-origin',text:legacy?'Subtarea':row.origin}),el('h4',{text:task.title}),el('p',{class:'ptw-task-meta',text:[...dates,task.assignee_label||task.assignment?.label||(task.assignment?.kind==='client'?'Cliente':'Sin asignar')].filter(Boolean).join(' · ')})),el('span',{class:'ptw-state','data-phase':row.phase.key,text:row.phase.label}));
+  const article=el('article',{class:'ptw-task','data-task-domain':row.domain,'data-task-key':row.key,'data-task-id':task.id},el('div',{class:'ptw-task-copy'},el('span',{class:'ptw-origin',text:legacy?'Subtarea':row.origin}),el('h4',{text:task.title}),el('p',{class:'ptw-task-meta',text:[...dates,task.assignee_label||task.assignment?.label||previewFor(task,row.service)||(task.assignment?.kind==='client'?'Cliente':'Sin asignar')].filter(Boolean).join(' · ')})),el('span',{class:'ptw-state','data-phase':row.phase.key,text:row.phase.label}));
   const select=el('select',{'aria-label':'Estado de '+task.title,'data-focus-key':'project-tasks:'+row.key+':status',disabled:locked||!canStatus||typeof saveCallback!=='function'||reconciled.stale},allowedStatuses.map(([value,label])=>el('option',{value,text:label,disabled:waiting&&!['pending','blocked'].includes(value)})));select.value=draft.status;
   select.dataset.ufDirty=String(draft.status!==draft.baseStatus);
   let committing=false;

@@ -1,6 +1,6 @@
 import {FIRMS,STATUSES} from '../1.5.43/model.mjs';
 import {createCompanyFolderMark} from '../1.5.7/company-folder-marks.mjs';
-import {projectOverviewModel,overviewGanttAssignees,normalizeOverviewGanttView,filteredOverviewGantt,overviewGanttRange,overviewGanttGeometry} from './project-overview-model.mjs';
+import {projectOverviewModel,overviewGanttAssignees,normalizeOverviewGanttView,filteredOverviewGantt,overviewGanttRange,overviewGanttGeometry} from './project-overview-model.mjs?v=1.3.11.12';
 
 const text=value=>typeof value==='string'?value.trim():'';
 const label=text,rows=value=>Array.isArray(value)?value:[];

@@ -1,7 +1,8 @@
+import {previewFor} from './demo-coordinator.mjs';
 import {controls,stamp} from './compact-kit.mjs'
 import {FIRMS,progress} from '../1.5.43/model.mjs'
 const DAY=86400000
-export function timeline({s,doc,busy,onOpenProject,onOperationalTask,target,today,homeGanttModel}){
+export function timeline({s,doc,busy,onOpenProject,onOperationalTask,onTask,target,today,homeGanttModel}){
  const {e,b,select}=controls(doc,busy)
  const root=e('section','d-panel d-time'),chart=e('div','d-scroll')
  const projects=select('Proyecto',[['','Todos los proyectos'],...s.projects.map(p=>[p.id,p.title])],()=>{update();paint()})
@@ -82,6 +83,26 @@ export function timeline({s,doc,busy,onOpenProject,onOperationalTask,target,toda
     row.title=[p.title,o.title,FIRMS[o.firm_key],when,ratio.completed+'/'+ratio.total+' tareas'].join(' · ')
     row.append(e('span','d-copy',e('strong','d-cut',o.title),e('small','d-cut',FIRMS[o.firm_key]+' · '+when)),lane,e('span','d-copy',e('strong','',ratio.total?ratio.percent+'%':'—'),e('small','',ratio.completed+' / '+ratio.total)))
     area.append(row)
+    if(!one)for(const task of byService.get(o.id)||[]){
+     const label=previewFor(task,o)
+     if(!label)continue
+     const from=Date.parse(task.starts_on),to=Date.parse(task.due_on)+DAY
+     const track=e('span','d-track '+o.firm_key)
+     const plot=svgNode('svg',{width:'100%',height:32,'aria-hidden':'true'})
+     for(const [x]of ticks)plot.append(svgNode('line',{x1:x+'%',x2:x+'%',y1:0,y2:32,stroke:'#e5ebea'}))
+     if(span>0&&from<to&&from<end&&to>start){
+      const left=offset(Math.max(start,from)),width=offset(Math.min(end,to))-left
+      plot.append(svgNode('rect',{x:left+'%',y:13,width:width+'%',height:6,rx:3,fill:'currentColor',opacity:.72}))
+     }else track.append(e('small','','Sin fechas en este rango'))
+     if(at>=0&&at<100)plot.append(svgNode('line',{x1:at+'%',x2:at+'%',y1:0,y2:32,stroke:'#b45629','stroke-width':1.6}))
+     track.append(plot)
+     const open=onTask?()=>onTask(task,target(task)):onOpenProject?()=>onOpenProject(id):null
+     const line=b('',open,'d-lane d-coordinator')
+     const range=from<to?stamp(task.starts_on,today)+' – '+stamp(task.due_on,today):'Fechas por configurar'
+     line.title=[task.title,label,range].join(' · ')
+     line.append(e('span','d-copy',e('strong','',label),e('small','',task.title)),track,e('small','',Number.isFinite(to)?stamp(task.due_on,today):'—'))
+     area.append(line)
+    }
    }
   }
   chart.append(area)

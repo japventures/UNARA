@@ -1,3 +1,4 @@
+import {demoCoordinator} from './demo-coordinator.mjs';
 import {operationalSummaryRows} from './operational-summary.mjs';
 import {FIRMS,STATUSES} from '../1.5.43/model.mjs';
 
@@ -40,7 +41,7 @@ export function projectOverviewModel({project,services=[],details=null,operation
    for(const task of rows(source.tasks).filter(t=>t?.stage_id===stage.id).sort(position)){
     if(typeof task.id!=='string'||!task.id||taskIds.has(task.id)||!Object.hasOwn(STATUSES,task.status)||!text(task.title))throw new TypeError('No se pudieron confirmar las tareas del proyecto.');
     taskIds.add(task.id);
-    const item=Object.freeze({id:task.id,service_id:aggregate.id,firm_key:aggregate.firm_key,service_title:text(detail?.title)||FIRMS[aggregate.firm_key],stage_title:text(stage.title)||'Etapa',title:text(task.title),status:task.status,starts_on:day(task.starts_on)?task.starts_on:null,due_on:day(task.due_on)?task.due_on:null,assignee_label:text(task.assignee_label)||null,dependency_blocked:task.dependency_blocked===true,predecessor_id:typeof task.predecessor_id==='string'?task.predecessor_id:null,overdue:task.dependency_blocked!==true&&day(task.due_on)&&task.due_on<nowDate&&!['completed','not_applicable'].includes(task.status)});
+    const item=Object.freeze({id:task.id,service_id:aggregate.id,firm_key:aggregate.firm_key,service_title:text(detail?.title)||FIRMS[aggregate.firm_key],stage_title:text(stage.title)||'Etapa',title:text(task.title),status:task.status,starts_on:day(task.starts_on)?task.starts_on:null,due_on:day(task.due_on)?task.due_on:null,assignee_label:text(task.assignee_label)||demoCoordinator(task,project.id,aggregate.id,aggregate.firm_key)||null,dependency_blocked:task.dependency_blocked===true,predecessor_id:typeof task.predecessor_id==='string'?task.predecessor_id:null,overdue:task.dependency_blocked!==true&&day(task.due_on)&&task.due_on<nowDate&&!['completed','not_applicable'].includes(task.status)});
     mapped.push(item);taskRows.push(item);
    }
   }

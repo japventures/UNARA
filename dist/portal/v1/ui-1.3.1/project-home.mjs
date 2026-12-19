@@ -1,3 +1,4 @@
+import {previewFor} from './demo-coordinator.mjs';
 import {FIRMS,progress} from '../1.5.43/model.mjs';
 import {operationalSummaryRows} from './operational-summary.mjs';
 import {timelineRows} from '../1.3.0/timeline.mjs';
@@ -196,7 +197,7 @@ export function renderProjectHome({document,project,client=null,contacts=[],othe
   const taskList=el('ul',{class:'uph-task-list'});
   for(const task of openTasks.slice(0,6)){
    const[state,stateText]=taskStatus(task,today),service=serviceMap.get(stageMap.get(task.stage_id)?.service_id),date=day(task.due_on);
-   taskList.append(el('li',{},el('div',{class:'uph-task-copy'},button(text(task.title,'Tarea'),taskNavigation(task),{class:'uph-task-title'})||el('strong',{text:text(task.title,'Tarea')}),muted((task.task_kind==='operational'?FIRMS[task.firm_key]+' · Tarea independiente':FIRMS[service?.firm_key]||'Servicio')+(text(task.assignee_label)?' · '+task.assignee_label:''))),el('div',{class:'uph-task-meta'},el('span',{class:'uph-status','data-state':state,text:stateText}),el('span',{class:'uph-task-date',text:date?dayText(date):'Sin fecha'}))));
+   taskList.append(el('li',{},el('div',{class:'uph-task-copy'},button(text(task.title,'Tarea'),taskNavigation(task),{class:'uph-task-title'})||el('strong',{text:text(task.title,'Tarea')}),muted((task.task_kind==='operational'?FIRMS[task.firm_key]+' · Tarea independiente':FIRMS[service?.firm_key]||'Servicio')+(text(task.assignee_label)||previewFor(task,service)?' · '+(task.assignee_label||previewFor(task,service)):''))),el('div',{class:'uph-task-meta'},el('span',{class:'uph-status','data-state':state,text:stateText}),el('span',{class:'uph-task-date',text:date?dayText(date):'Sin fecha'}))));
   }
   tasksCard.append(taskList);
  }
