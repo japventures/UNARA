@@ -125,7 +125,7 @@ export function renderAdminHome(props){
  if(!priority.length)urgent.append(e('p','d-muted','No hay tareas urgentes.'))
  const forProject=new Map()
  for(const t of s.tasks){const id=target(t).projectId;if(!forProject.has(id))forProject.set(id,[]);forProject.get(id).push(t)}
- for(const p of s.projects.slice(0,6)){
+ for(const p of s.projects){
   const group=forProject.get(p.id)||[],ratio=progress(group),next=ordered.find(t=>target(t).projectId===p.id&&!blocked(t))||ordered.find(t=>target(t).projectId===p.id)
   const btn=b('',onOpenProject?()=>onOpenProject(p.id):null,'d-proj')
   const desc=next?(blocked(next)?'En espera · ':'')+next.title:ratio.total?'Sin pendientes':'Sin tareas'
@@ -147,7 +147,7 @@ export function renderAdminHome(props){
   const name=owner(t),n=counts.get(name)||{open:0,late:0}
   n.open++;if(late.has(t))n.late++;counts.set(name,n)
  }
- for(const [name,n]of [...counts].sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open).slice(0,8))load.append(e('div','d-load',e('strong','',name),n.open+' abiertas',e('span',n.late?'late':'',n.late+' vencidas')))
+ for(const [name,n]of [...counts].sort((a,b)=>b[1].late-a[1].late||b[1].open-a[1].open))load.append(e('div','d-load',e('strong','',name),n.open+' abiertas',e('span',n.late?'late':'',n.late+' vencidas')))
  if(!counts.size)load.append(e('p','d-muted','Sin tareas pendientes.'))
  const recent=e('section','d-panel',e('div','d-subhead',e('h2','','Actividad reciente')))
  const edits=s.tasks.map(t=>({t,time:Date.parse(t.updated_at||t.completed_at||t.created_at)})).filter(o=>Number.isFinite(o.time)).sort((a,b)=>b.time-a.time)

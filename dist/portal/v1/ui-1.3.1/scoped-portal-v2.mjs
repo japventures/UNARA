@@ -22,7 +22,7 @@ import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
-import {renderAdminHome} from './admin-home.mjs?v=1.3.11.6';
+import {renderAdminHome} from './admin-home.mjs?v=1.3.11.11';
 import {renderProjectOverview} from './project-overview.mjs?v=1.3.11.6';
 import {HOME_TABS} from './home-summary.mjs?v=1.3.11.6';
 import {renderContextNavigation} from './context-navigation.mjs';
