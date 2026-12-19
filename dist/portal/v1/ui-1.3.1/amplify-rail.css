@@ -10,11 +10,17 @@
 .am11 .am11-bell span{display:none}
 .am11 .am11-rail .am11-btn[aria-current]{background:#e1eeef;color:#103e48;box-shadow:inset 3px 0 #bd995e}
 @media(min-width:1024px){
- .unara-shell-main:has(.unara-context-slot:not([hidden]) .am11){--am-width:106px;margin-left:calc(var(--unara-rail-width) + var(--am-width))}
- .unara-shell-main:has(.am11-mini){--am-width:54px}
- .am11 .am11-rail{position:fixed;inset:0 auto 0 var(--unara-rail-width);width:var(--am-width);flex-direction:column;align-items:stretch;background:#f4f8f8;color:#355962;border-right:1px solid #d5e3e4;padding:10px 4px;gap:6px}
- .am11 .am11-rail button{flex-direction:column;border-radius:8px;min-height:64px;padding:8px 0;font-size:12px}
- .am11 .am11-rail .am11-fold{flex-direction:row-reverse;letter-spacing:1px;text-transform:uppercase;font-size:10px;gap:1px;min-height:48px}
+ .unara-shell-main:has(.unara-context-slot:not([hidden]) .am11){--am-width:var(--unara-rail-width)}
+ .unara-shell-main:has(.unara-context-slot:not([hidden]) .am11)>.unara-shell-content{margin-inline-start:var(--am-width)}
+ .unara-shell-header:has(.am11) :is(.unara-shell-context-row,.unara-context-slot,.am11){position:static}
+ .unara-shell-header .unara-shell-context-row:has(.unara-context-slot:not([hidden]) .am11){background:#173b55}
+ .unara-shell-header .unara-context-slot:has(.am11){background:#173b55;display:flex;align-items:stretch}
+ .unara-shell-header .unara-context-slot:has(.am11) .am11{width:100%}
+ .unara-shell-header .unara-shell-context-row:has(.am11) .unara-client-preview-toggle{background:#fff;color:#153c4a}
+ .unara-shell-main:has(.unara-context-slot:not([hidden]) .am11-mini){--am-width:52px}
+ .am11 .am11-rail{position:absolute;inset:100% auto auto 0;height:calc(100vh - 100%);height:calc(100dvh - 100%);box-sizing:border-box;width:var(--am-width);overscroll-behavior:contain;flex-direction:column;align-items:stretch;background:#f4f8f8;color:#355962;border-right:1px solid #d5e3e4;padding:10px 4px;gap:6px}
+ .am11 .am11-rail button{flex-direction:column;border-radius:8px;min-height:54px;padding:7px 0;font-size:11px;gap:5px}
+ .am11 .am11-rail .am11-fold{flex-direction:column;letter-spacing:.5px;text-transform:uppercase;font-size:9px;gap:2px;min-height:44px}
  .am11-mini .am11-rail span{display:none}
  .am11-mini .am11-fold svg{transform:rotate(180deg)}
 }
