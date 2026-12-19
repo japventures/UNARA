@@ -1,5 +1,5 @@
-import {createCanonicalDirectoryController} from './directory-controller.mjs';
-import {createCanonicalDirectoryData} from './directory-data.mjs';
+import {createCanonicalDirectoryController} from './directory-controller.mjs?v=1.3.12.5';
+import {createCanonicalDirectoryData} from './directory-data.mjs?v=1.3.12.3';
 import {createArchiveData,validateArchiveRead,archiveStateFor} from './archive-data.mjs';
 import {createMergeController} from './merge-controller.mjs';
 import {createLegacyDirectoryRecovery} from './legacy-directory-recovery.mjs';

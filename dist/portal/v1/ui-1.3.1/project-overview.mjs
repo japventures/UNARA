@@ -1,6 +1,6 @@
 import {FIRMS,STATUSES} from '../1.5.43/model.mjs';
 import {createCompanyFolderMark} from '../1.5.7/company-folder-marks.mjs';
-import {projectOverviewModel,overviewGanttAssignees,normalizeOverviewGanttView,filteredOverviewGantt,overviewGanttRange,overviewGanttGeometry} from './project-overview-model.mjs?v=1.3.11.12';
+import {projectOverviewModel,overviewGanttAssignees,normalizeOverviewGanttView,filteredOverviewGantt,overviewGanttRange,overviewGanttGeometry} from './project-overview-model.mjs?v=1.3.12.1';
 
 const text=value=>typeof value==='string'?value.trim():'';
 const label=text,rows=value=>Array.isArray(value)?value:[];
@@ -12,7 +12,7 @@ function factory(document){
 const dateText=value=>value?new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z')):'Sin fecha';
 /** Consolidated presentation only. Every supplied dataset must already be
  * authorized by its reader. No fetch, Auth operation, or provider integration. */
-export function renderProjectOverview({onOpenFirm,document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,onOperationalTask,details=null,operationalTasks=[],allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,getView,view=null,onViewChange,permissions={},panels={}}={}){
+export function renderProjectOverview({development=null,onOpenFirm,document,project=null,services=[],loadState={status:'loading'},busy=false,onRefresh,onChangeProject,onOperationalTask,details=null,operationalTasks=[],allowedFirmKeys=null,nowDate,activeTab='summary',onTabChange,getView,view=null,onViewChange,permissions={},panels={}}={}){
  const el=factory(document),status=loadState?.status||'loading',root=el('section',{class:'unara-project-overview po55 po60','aria-label':'Overview del proyecto','aria-busy':busy||status==='loading'||status==='idle'?'true':'false'});
  const button=(title,fn,disabled=false)=>{const n=el('button',{type:'button',class:'po-button',text:title,disabled:busy||disabled||typeof fn!=='function'});n.addEventListener('click',()=>{if(!n.disabled)fn();});return n;};
  const notice=(title,error=false)=>el('p',{class:'po-notice'+(error?' po-notice--error':''),role:error?'alert':'status',text:title});
@@ -54,7 +54,7 @@ export function renderProjectOverview({onOpenFirm,document,project=null,services
   const compact=el('section',{class:'po60-summary-gantt'},el('header',{class:'po60-section-heading'},el('div',{},el('h3',{text:'Cronograma general'}),el('p',{class:'po-muted',text:'Una línea por servicio y tarea independiente. Las fechas son las registradas en el proyecto.'})),button('Ver Gantt detallado',()=>selectTab('gantt'))));
   compact.append(renderGanttChart(filteredOverviewGantt(model,null,{compact:true}),{compact:true}));
   const independent=model.operational_tasks.length?el('section',{class:'po60-independent-summary'},el('h3',{text:'Tareas independientes'}),el('p',{class:'po-muted',text:model.operational_tasks.filter(t=>t.status==='completed').length+'/'+model.operational_tasks.length+' completadas · sin servicio'}),button('Ver tareas independientes',()=>selectTab('tasks'))):null;
-  return el('section',{class:'po60-summary'},grid,services,independent,compact);
+  return el('section',{class:'po60-summary'},grid,development?.('summary'),services,independent,compact);
  }
  function renderTasks(){
   if(!model.details_available)return empty('Detalle de tareas no disponible','Esta lectura contiene el avance consolidado. El detalle de tareas todavía no está disponible en esta vista.');
@@ -144,7 +144,7 @@ export function renderProjectOverview({onOpenFirm,document,project=null,services
   }
   function changed(){if(busy)return;ganttView=normalizeOverviewGanttView(model,{projectId:model.project.id,gantt:{serviceId:service.value,from:from.value,to:to.value,assignee:assignee.value}});sync();publish();redraw();}
   for(const control of [service,from,to,assignee])control.addEventListener('change',changed);
-  sync();redraw();return section;
+  sync();redraw();if(development)section.prepend(development('gantt'));return section;
  }
  function renderPanel(key){
   if(permissions[key]===true&&typeof panels[key]==='function'){

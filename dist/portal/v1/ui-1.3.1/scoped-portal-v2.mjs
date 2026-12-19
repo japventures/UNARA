@@ -1,8 +1,9 @@
+import {development} from './development.mjs?v=1.3.12.5';
 import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.9';
 import {renderAmplifyWorkspace,AMPLIFY_GROUPS} from './amplify-workspace.mjs?v=1.3.11.6';
 import {amplifyDesk} from './amplify-desk.mjs?v=1.3.11.6';
 import {createAmplifyDailyLogsController} from '../1.5.27/am-daily-logs-controller.mjs';
-import {siteBoard} from './site-board.mjs?v=1.3.11.6';
+import {siteBoard} from './site-board.mjs?v=1.3.12.3';
 import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.11.8';
 import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
@@ -10,11 +11,11 @@ import {createCompanyServicesController} from './company-services-controller.mjs
 import {createCompanyServicesData} from './company-services-data.mjs';
 import {createCompanyAdminController} from './company-admin-controller.mjs';
 import {createCompanyAdminData} from './company-admin-data.mjs';
-import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.11.9';
-import {createCompanyOperationsData} from './company-operations-data.mjs';
+import {createCompanyOperationsController} from './company-operations-controller.mjs?v=1.3.12.5';
+import {createCompanyOperationsData} from './company-operations-data.mjs?v=1.3.12.3';
 import {createDirectory,directoryCompanies} from './staff-directory.mjs?v=1.3.11.9';
-import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.11.9';
-import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs?v=1.3.6';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.12.5';
+import {createCompanyRecordsData,companyRecordsManifestKey} from './company-records-data.mjs?v=1.3.12.3';
 import {createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
 import {createTeamV2Data,mergeTeamV2Workspaces,teamV2AccessFingerprint} from './team-v2-data.mjs';
@@ -22,14 +23,14 @@ import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
 import {renderSettingsCompanyFolders} from './company-folders.mjs';
 import {createHeaderCompanyLogo} from './company-header-logo.mjs';
 import {FIRMS,STATUSES,progress} from '../1.5.43/model.mjs';
-import {renderAdminHome} from './admin-home.mjs?v=1.3.11.12';
-import {renderProjectOverview} from './project-overview.mjs?v=1.3.11.12';
+import {renderAdminHome} from './admin-home.mjs?v=1.3.12.2';
+import {renderProjectOverview} from './project-overview.mjs?v=1.3.12.2';
 import {HOME_TABS} from './home-summary.mjs?v=1.3.11.6';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {renderProjectGallery} from './project-gallery.mjs?v=1.3.11.6';
 import {renderProjectServices} from './project-services.mjs?v=1.3.11.7';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.11.12';
-import {renderProjectHome} from './project-home.mjs?v=1.3.11.12';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.12.2';
+import {renderProjectHome} from './project-home.mjs?v=1.3.12.2';
 
 // Separate host for scoped members and the empty authenticated shell. It never
 // invokes a legacy loader, client preview, legacy document reader, or global Admin API.
@@ -135,7 +136,8 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
   timer=setTimeout(flush,3000);
  }
  const clearUI=()=>{accountPress?.cancel();companyMenu?.dispose();companyMenu=null;companyNavigation?.dispose();companyNavigation=null;uiShell?.dispose();uiShell=null;};
- function reset(){directory.reset();
+ let developmentView={}
+ function reset(){directory.reset();developmentView={};
   daily.reset(true);consoleActor=null;amSection='summary';dailyBusy=false;
   servicePage=null;serviceNotice=null;savedNotice=null;accountPaused=false;accountResumeRead=null;companyMode=false;companyContinuityReload=null;projectHeading=null;instanceContext=null;companyReturn=null;resourceLoadScheduled=false;projectFilesHost?.reset();projectNotesWorkspace?.reset();operationalWorkspace?.reset();resetCompanySurfaces();++read;entry=null;status='idle';snapshot=null;message='';busy=false;blocked=false;pending=null;storageFault=false;projectId=null;firmKey=null;section='home';requestedFirm=null;homeTab='overview';homeTaskView={firm:'all',due:'all'};overviewTab='summary';pendingCreateKind=null;galleryView={query:'',company:'all',page:1};serviceViews.clear();taskViews.clear();drafts.clear();overviewViews.clear();clearUI();
  }
@@ -467,6 +469,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
  }
  function selectProject(id){
   if(!current()||navigationBusy()||!visibleProjects().some(v=>v.id===id))return;
+  if(projectId!==id)developmentView={}
   closeOperational();leaveInstance();projectId=id;firmKey=visibleFirms().includes(requestedFirm)&&firmsForProject(id).some(w=>w.firm_key===requestedFirm)?requestedFirm:null;companyMode=Boolean(firmKey);section=companyMode?'project_home':'overview';overviewTab='summary';requestedFirm=null;reconcile();notify();
  }
  function beginCreate(kind){
@@ -815,7 +818,7 @@ export function createTeamV2PortalController({client,storage=null,getContext,onC
     const stages=details.stages.filter(stage=>stage.service_id===service.id),ids=new Set(stages.map(stage=>stage.id)),tasks=details.tasks.filter(task=>ids.has(task.stage_id)),counts=progress(tasks);
     return {id:service.id,project_id:service.project_id,firm_key:service.firm_key,total_tasks:counts.total,completed_tasks:counts.completed,percent:counts.percent,overdue_count:tasks.filter(task=>task.dependency_blocked!==true&&!['completed','not_applicable'].includes(task.status)&&task.due_on&&task.due_on<today).length,stage_count:stages.length,completed_stage_count:stages.filter(stage=>{const p=progress(tasks.filter(task=>task.stage_id===stage.id));return p.total>0&&p.total===p.completed;}).length};
    });
-   content.append(renderProjectOverview({onOpenFirm:selectFirm,document,project:selectedProject,services,loadState:{status:'ready'},busy:surfaceBusy,onRefresh:refreshAccess,onChangeProject:showProjects,details,operationalTasks:operationalData().tasks,onOperationalTask:openIndependent,allowedFirmKeys:visibleFirms(),nowDate:today,activeTab:overviewTab,
+   content.append(renderProjectOverview({development:mode=>development(document,client,selectedProject,mode,developmentView),onOpenFirm:selectFirm,document,project:selectedProject,services,loadState:{status:'ready'},busy:surfaceBusy,onRefresh:refreshAccess,onChangeProject:showProjects,details,operationalTasks:operationalData().tasks,onOperationalTask:openIndependent,allowedFirmKeys:visibleFirms(),nowDate:today,activeTab:overviewTab,
     onTabChange:key=>{if(!overviewCurrent()||context().busy||busy)return;if(key==='services'&&admins.length){navigateProjectSection(key);return;}overviewTab=key;},
     getView:id=>overviewCurrent()&&id===overviewProjectId?overviewViews.get(id)||null:null,
     onViewChange:next=>{if(!overviewCurrent()||context().busy||busy||next?.projectId!==overviewProjectId)return;overviewViews.set(overviewProjectId,structuredClone(next));},

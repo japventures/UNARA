@@ -2,7 +2,7 @@
  * source is not activated until the exact migration and host wiring are
  * accepted. Ordinary authenticated Supabase client only. No legacy fallback.
  */
-import {canonicalProjectWireArgs,validateCanonicalProjectReceipt,validateCanonicalProjectRequestStatus} from './project-canonical-adapter.mjs';
+import {canonicalProjectWireArgs,validateCanonicalProjectReceipt,validateCanonicalProjectRequestStatus} from './project-canonical-adapter.mjs?v=1.3.12.3';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id=v=>typeof v==='string'&&UUID.test(v);
 // PT409 is the reviewed application CAS rejection. A bare 40001 stays
@@ -11,7 +11,7 @@ const DEFINITE=new Set(['42501','PT409','22023','23503','23505','23514','40P01',
 function failure(code,copy,{attempted=false,confirmed=false}={}){
  const error=Error(copy);error.code=code;error.denied=code==='42501';error.notInstalled=code==='PGRST202'||code==='not_installed';error.notAttempted=!attempted;error.confirmedRejection=confirmed;error.unconfirmed=attempted&&!confirmed;return error;
 }
-const copyFor=code=>code==='42501'?'No se pudo confirmar el acceso de administración.':code==='PT409'?'El proyecto, cliente, contacto o vínculo cambió. Actualiza antes de continuar.':code==='40001'?'No se pudo confirmar el cambio. Conserva la referencia y actualiza antes de continuar.':code==='PGRST202'?'La gestión canónica de proyectos todavía no está instalada.':'No se pudo confirmar la operación. Actualiza antes de volver a intentar.';
+const copyFor=code=>code==='23505'?'Ya existe un registro con esos datos. Revisa el nombre o el correo antes de guardar.':code==='42501'?'No se pudo confirmar el acceso de administración.':code==='PT409'?'El proyecto, cliente, contacto o vínculo cambió. Actualiza antes de continuar.':code==='40001'?'No se pudo confirmar el cambio. Conserva la referencia y actualiza antes de continuar.':code==='PGRST202'?'La gestión canónica de proyectos todavía no está instalada.':'No se pudo confirmar la operación. Actualiza antes de volver a intentar.';
 export function createCanonicalProjectData(client,{isInstalled,waitForAuthorization}={}){
  if(typeof client?.rpc!=='function'||typeof client?.auth?.getUser!=='function'||typeof isInstalled!=='function')throw TypeError('Falta la conexión o confirmación del módulo canónico.');
  async function call(kind,intent,owner,current){

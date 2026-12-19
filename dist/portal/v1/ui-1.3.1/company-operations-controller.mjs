@@ -1,6 +1,7 @@
+import {checkProject} from './duplicate-guard.mjs?v=1.3.12.5';
 import {FIRMS} from '../1.3.0/model.mjs';
-import {createCompanyOperationsData,decodeCompanyOperationsIntent,normalizeCompanyOperationInput,companyOperationBinding,companyOperationReceiptMatches} from './company-operations-data.mjs';
-import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.11.9';
+import {createCompanyOperationsData,decodeCompanyOperationsIntent,normalizeCompanyOperationInput,companyOperationBinding,companyOperationReceiptMatches} from './company-operations-data.mjs?v=1.3.12.3';
+import {createCompanyRecordsController} from './company-records-controller.mjs?v=1.3.12.5';
 import {renderCompanyOperations} from './company-operations-view.mjs?v=1.3.6';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,id=v=>typeof v==='string'&&v.length===36&&UUID.test(v),key=owner=>'unara-company-operations-v1:'+owner,MAX_JOURNAL=262144;
 const fresh=()=>({phase:'idle',scope:null,snapshot:null,screen:'projects',mode:'browse',selectedId:null,message:''});
@@ -90,6 +91,7 @@ export function createCompanyOperationsController({client,storage,getContext,onC
   const kind=state.screen==='tasks'?'task':'project',old=state.mode==='edit'?state.snapshot[state.screen].find(r=>r.id===state.selectedId):null;
   if(!editable(kind)||!['new','edit'].includes(state.mode)||model?.kind!==kind||model.id!==(old?.id??null)||model.revision!==(old?.revision??0))throw Error('Vuelve a seleccionar el registro vigente.');
   const payload={id:old?.id??globalThis.crypto.randomUUID(),input:normalizeCompanyOperationInput(model,kind)};
+  if(kind==='project')checkProject(state.snapshot.projects,payload.input.title,old?.id);
   if(kind==='task'){
    const project=state.snapshot.projects.find(r=>r.id===(old?.project_id??model.projectId)),service=state.snapshot.services.find(r=>r.id===(old?.service_id??model.serviceId)),stage=state.snapshot.stages.find(r=>r.id===(old?.stage_id??model.stageId));
    if(!project||project.status!=='active'||!service||!service.active||service.project_id!==project.id||!stage||stage.service_id!==service.id||old&&!old.editability.metadata)throw Error('Selecciona una etapa activa de esta empresa.');

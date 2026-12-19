@@ -1,23 +1,24 @@
+import {development} from './development.mjs?v=1.3.12.5';
 import {amplifyDesk} from './amplify-desk.mjs?v=1.3.11.6';
-import {siteBoard} from './site-board.mjs?v=1.3.11.6';
+import {siteBoard} from './site-board.mjs?v=1.3.12.3';
 import {loadRequests,receiveUpload,openSignature} from './client-requests.mjs?v=1.3.10';
 import {createProjectFilesHost} from './project-files-controller.mjs?v=1.3.10';
 import {createProjectNotesWorkspace} from './project-notes-workspace.mjs?v=1.3.10';
 import {renderServiceInstanceView} from './service-instance-view.mjs?v=1.3.11.7';
-import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.11.12';
+import {renderProjectTaskWorkspace} from './project-task-workspace.mjs?v=1.3.12.2';
 import {createOperationalWorkspace} from './operational-workspace.mjs';
 import {ownProfileIdentity} from './own-profile-identity.mjs';
 import {archiveStateFor} from './archive-data.mjs';
 import {visibleCatalogCompanies} from '../1.5.51/catalog-visibility.mjs';
-import {createCrmDirectoryHost} from './crm-directory-host.mjs';
-import {createCanonicalProjectController} from './project-canonical-controller.mjs';
-import {renderCanonicalProjectBinding} from './project-binding-selector.mjs';
+import {createCrmDirectoryHost} from './crm-directory-host.mjs?v=1.3.12.5';
+import {createCanonicalProjectController} from './project-canonical-controller.mjs?v=1.3.12.3';
+import {renderCanonicalProjectBinding} from './project-binding-selector.mjs?v=1.3.12.3';
 import {createInvitationWeekPanel} from '../1.5.42/invitation-week-panel.mjs';
 import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.11.12';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.12.5';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint} from '../1.5.31/auth-continuity.mjs';
 import {navigationMask} from './navigation-mask.mjs?v=1.3.11.6';
@@ -31,7 +32,7 @@ import {createAmplifyDailyLogsController} from '../1.5.27/am-daily-logs-controll
 import {bindDocumentTitleSuggestion} from '../1.5.27/document-naming-ui.mjs';
 import {createMercuryVaStatus} from '../1.5.28/mercury-va-status.mjs';
 import {createOverviewData} from '../1.5.13/overview-data.mjs';
-import {renderProjectOverview,renderOverviewProjectPicker} from './project-overview.mjs?v=1.3.11.12';
+import {renderProjectOverview,renderOverviewProjectPicker} from './project-overview.mjs?v=1.3.12.2';
 import {createAuth} from '../1.5.31/auth.mjs';
 import {createData} from '../1.5.45/data.mjs';
 import {FIRMS,STATUSES,progress,projectTasks,serviceTasks,nextTask,checkService,plannedWindow} from '../1.5.43/model.mjs';
@@ -47,7 +48,7 @@ import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
 import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
 import {renderFileHub} from './file-hub.mjs';
-import {renderAdminHome} from './admin-home.mjs?v=1.3.11.12';
+import {renderAdminHome} from './admin-home.mjs?v=1.3.12.2';
 import {renderProjectCreate} from './project-create.mjs';
 import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
 import {mountCompanyMenu} from './company-menu.mjs';
@@ -71,11 +72,11 @@ import {renderProjectEditor} from './project-editor.mjs';
 import {createWorkspaceData} from './workspace-data.mjs';
 import {createServiceWriteGuard} from '../1.5.54/service-write-guard.mjs';
 import {renderCatalogSettings} from './catalog-settings.mjs';
-import {renderProjectHome} from './project-home.mjs?v=1.3.11.12';
+import {renderProjectHome} from './project-home.mjs?v=1.3.12.2';
 import {renderProjectServices} from './project-services.mjs?v=1.3.11.7';
 import {renderProjectGallery} from './project-gallery.mjs?v=1.3.11.6';
 import {createProjectCovers,validateCoverFile} from '../1.5.8/project-covers-data.mjs';
-import {renderProjectTasks} from './project-tasks.mjs?v=1.3.11.12';
+import {renderProjectTasks} from './project-tasks.mjs?v=1.3.12.2';
 import {projectCompanySnapshot} from '../1.3.0/company-snapshot.mjs';
 import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs?v=1.3.11.6';
 import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.9';
@@ -283,8 +284,22 @@ function configureCompanyProject(firm,id){
 }
 function settingsPanelKey(){return accountView==='notifications'?'notifications':accountView==='teams'?'teams':accountView+':'+accountCompanyKey;}
 function settingsCurrent(owner,ticket,key,view){return !disposed&&ticket===epoch&&state.status==='ready'&&state.user?.id===owner&&accountOwnerId===owner&&accountView===view&&settingsPanelKey()===key&&(!settingsAdminViews.has(view)||canManageCompany());}
-function settingsAccessDenied(){
- canonicalProject?.reset();clientDirectory?.reset();projectBindingDrafts.clear();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();clearSettingsPanel();settingsDrafts.clear();catalogDrafts.clear();adminContextConfirmed=false;staffContextConfirmed=false;sourceData=null;data=null;access=null;disposeCompanyNavigation();ensureShell();root.replaceChildren(notice('Confirmando de nuevo los permisos del portal…'));void reload(epoch);
+function directoryAccessDenied(){
+ readLifecycle.clear();
+ settingsAccessDenied(false);
+ const owner=state.user?.id,ticket=epoch;
+ disposeShell();
+ root.replaceChildren(el('section',{class:'card'},
+  el('h1',{text:'No se pudo confirmar el acceso al directorio'}),
+  notice('Revisa tus permisos con el administrador y vuelve a intentarlo.',true),
+  button('Reintentar consulta',event=>{
+   if(disposed||ticket!==epoch||state.status!=='ready'||state.user?.id!==owner)return;
+   const retry=event?.currentTarget;if(retry)retry.disabled=true;
+   void reload(ticket).finally(()=>{if(retry?.isConnected)retry.disabled=false;});
+  }),button('Cerrar sesión',()=>auth.signOut(),true)));
+}
+function settingsAccessDenied(refresh=true){
+ canonicalProject?.reset();clientDirectory?.reset();projectBindingDrafts.clear();closeClientPortalWindows();clearClientRegistration();clearAccountPhoto();clearSettingsPanel();settingsDrafts.clear();catalogDrafts.clear();adminContextConfirmed=false;staffContextConfirmed=false;sourceData=null;data=null;access=null;disposeCompanyNavigation();if(!refresh)return;ensureShell();root.replaceChildren(notice('Confirmando de nuevo los permisos del portal…'));void reload(epoch);
 }
 function loadSettingsPanel(){
  const owner=state.user?.id,ticket=epoch,key=settingsPanelKey(),view=accountView,read=++settingsRead;
@@ -973,7 +988,7 @@ function renderSharedOverview(){
  if(!selectedProject()){projectPicker({section:'overview'});return;}
  if(!overviewSession)overviewSession={owner:state.user.id,epoch,project:projectContextId,company:companyKey,context:companyContextRevision};const session=overviewSession;
  const snapshot=overviewState.snapshot,project=snapshot?.projects.find(p=>p.id===projectContextId)||null,services=(snapshot?.services||[]).filter(v=>companyKey==='portfolio'||v.firm_key===companyKey);
- root.replaceChildren(renderProjectOverview({onOpenFirm:requestProjectCompany,document:root.ownerDocument,project,services,loadState:overviewState,busy:authChecking||busy||profileSaving,operationalTasks:operationalData(sourceData).tasks,onOperationalTask:openOperationalTask,
+ root.replaceChildren(renderProjectOverview({development:mode=>development(root.ownerDocument,client,project,mode,session),onOpenFirm:requestProjectCompany,document:root.ownerDocument,project,services,loadState:overviewState,busy:authChecking||busy||profileSaving,operationalTasks:operationalData(sourceData).tasks,onOperationalTask:openOperationalTask,
    getView:()=>project?sharedOverviewViews.get(project.id):null,
    onViewChange:next=>{if(!authChecking&&!busy&&overviewContextCurrent(session)&&project&&next?.projectId===project.id)sharedOverviewViews.set(project.id,structuredClone(next));},
    activeTab:sharedOverviewTab,onTabChange:tab=>{if(!authChecking&&!busy&&overviewContextCurrent(session))sharedOverviewTab=tab;},
@@ -2294,7 +2309,7 @@ function renderPortalContent(){
   waitForAuthorization:(owner,current)=>waitForAuthContinuity(epoch,owner).then(ok=>ok&&current()),
   onChange:requestCanonicalRender,
   onSnapshot:snapshot=>{if(canManageCompany())canonicalProject?.adoptDirectory(snapshot);},
-  onDenied:()=>{canonicalProject?.reset();clientDirectory?.reset();settingsAccessDenied();},
+  onDenied:directoryAccessDenied,
   onOpenProject:openAdminProject,onExit:()=>{if(crmReturnProject)returnToProjectFromDirectory();else projectPicker({home:true});},
   onApplied:()=>{if(canManageCompany()){canonicalProject?.reset();const owner=state.user.id,ticket=epoch;queueMicrotask(()=>{if(authContextCurrent(ticket,owner)&&canManageCompany())void reload(ticket);});}}
  });
@@ -2304,7 +2319,7 @@ function renderPortalContent(){
   waitForAuthorization:(owner,current)=>waitForAuthContinuity(epoch,owner).then(ok=>ok&&current()),
   getBinding:key=>projectBindingDrafts.get(key)?.rawContactId,
   onChange:requestCanonicalRender,
-  onDenied:()=>{canonicalProject?.reset();clientDirectory?.reset();settingsAccessDenied();}
+  onDenied:directoryAccessDenied
  });
  authMask=navigationMask(outerRoot);
  auth=createAuth(client,onPortalAuthState=next=>{

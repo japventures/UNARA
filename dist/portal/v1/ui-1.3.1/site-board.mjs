@@ -1,5 +1,5 @@
 import {scheduleView} from './construction.mjs'
-import {createCompanyOperationsData} from './company-operations-data.mjs'
+import {createCompanyOperationsData} from './company-operations-data.mjs?v=1.3.12.3'
 import {day,date,monday,states,plan,narrative,weeklyAccess} from './weekly-model.mjs'
 import {FIRMS,STATUSES} from '../1.5.43/model.mjs'
 const el=(tag,text,props={})=>Object.assign(document.createElement(tag),text==null?{}:{textContent:text},props)
@@ -30,7 +30,7 @@ export function siteBoard({initialMode,client,owner,project,services,current,onS
  const root=el('section',null,{className:'ops310'})
  const list=services.filter(s=>s.project_id===project.id&&s.active!==false&&Object.hasOwn(FIRMS,s.firm_key))
  if(!list.length)return root
- let personFilter='',stateFilter='',svc=list[0],mode='Tareas',zoom='Semana',filter='',week=monday(today()),data,tasks,stages,extra,dirty=false,revision=0,group='',saving=false,token=0,changed=false
+ let personFilter='',stateFilter='',svc=list[0],mode='Tareas',zoom='Semana',filter='',week=project.title?.trim().toUpperCase()==='PRUEBA 2'?'2027-07-12':monday(today()),data,tasks,stages,extra,dirty=false,revision=0,group='',saving=false,token=0,changed=false
  const valid=()=>root.isConnected&&current()
  const picker=select('Servicio del proyecto',list.map(s=>[s.id,FIRMS[s.firm_key]+' · '+s.title]),svc.id,id=>{if(!leave()){picker.value=svc.id;return}svc=list.find(s=>s.id===id);group='';filter='';personFilter='';stateFilter='';open(mode)})
  const bar=make('header',el('strong','Plan de trabajo'),picker)
@@ -199,15 +199,20 @@ export function siteBoard({initialMode,client,owner,project,services,current,onS
   })))
   if(!visible.length)return
   const table=make('table',make('tr',el('th','Incluir · Actividad'),...visible.map(h=>el('th',h.name))))
-  for(const [id,row] of Object.entries(data.rows)){
+  table.className='dweekly'
+  const phaseIndex=new Map(stages.map(g=>[g.id,g.position]))
+  const ordered=tasks.slice().sort((a,b)=>(phaseIndex.get(a.stage_id)-phaseIndex.get(b.stage_id))||a.position-b.position||a.title.localeCompare(b.title,'es'))
+  for(const task of ordered){
+   const row=data.rows[task.id]
    const inc=input('Incluir '+row.title,'','checkbox')
    inc.checked=row.include
    inc.onchange=()=>{row.include=inc.checked;edit()}
-   const r=make('tr',make('td',make('label',inc,document.createTextNode(row.stage+' · '+row.title))))
+   const r=make('tr',make('td',make('label',inc,document.createTextNode(row.stage&&row.stage!==row.title?row.stage+' · '+row.title:row.title))))
    for(const h of visible){
     const cell=row.cells[h.id]||{state:'pending',date:'',note:''}
     const note=input('Nota de '+h.name,cell.note,'text',400)
-    note.oninput=()=>{cell.note=note.value;row.cells[h.id]=cell;edit()}
+    note.placeholder='Nota';note.title=cell.note||h.name;note.setAttribute('aria-label','Nota de '+h.name+' · '+row.title)
+    note.oninput=()=>{note.title=note.value||h.name;cell.note=note.value;row.cells[h.id]=cell;edit()}
     const change=btn(states[cell.state],()=>{
      const keys=Object.keys(states)
      cell.state=keys[(keys.indexOf(cell.state)+1)%keys.length];cell.date=cell.state==='done'?date(Math.min(day(week)+6,Math.max(day(week),day(today())))):''

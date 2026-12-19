@@ -64,7 +64,7 @@ export function createCanonicalDirectoryData(client,{waitForAuthorization}={}){
   try{
    await own();if(typeof waitForAuthorization==='function'&&await Promise.race([waitForAuthorization(owner,current),deadline])!==true)throw fail('stale','La sesión se está actualizando. Vuelve a consultar.');guard();
    if(mutating)attempted=true;const request=client.rpc(name,args),response=await Promise.race([typeof request?.abortSignal==='function'?request.abortSignal(abort.signal):request,deadline]);guard();
-   if(response?.error){const code=String(response.error.code||'rpc');throw fail(code,code==='PT409'?'La ficha o sus vínculos cambiaron. Actualiza antes de guardar.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba el acceso.':code==='PGRST202'?'Esta función de CRM todavía no está instalada.':'No se pudo confirmar la operación. Consulta su estado.',{attempted,confirmed:DEFINITE.has(code)});}
+   if(response?.error){const code=String(response.error.code||'rpc');throw fail(code,code==='23505'?'Ya existe un registro con esos datos. Revisa el nombre o el correo antes de guardar.':code==='PT409'?'La ficha o sus vínculos cambiaron. Actualiza antes de guardar.':code==='42501'?'La sesión o los permisos cambiaron. Comprueba el acceso.':code==='PGRST202'?'Esta función de CRM todavía no está instalada.':'No se pudo confirmar la operación. Consulta su estado.',{attempted,confirmed:DEFINITE.has(code)});}
    await own();guard();return response.data;
   }finally{clearTimeout(timer);}
  }

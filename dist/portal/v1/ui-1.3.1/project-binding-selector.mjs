@@ -2,7 +2,7 @@
  * The canonical person remains one choice. When multiple historical raw links
  * represent that pair, the administrator must choose the exact relationship.
  */
-import {canonicalProjectBindingOptions,canonicalProjectChoice} from './project-canonical-adapter.mjs';
+import {canonicalProjectBindingOptions,canonicalProjectChoice} from './project-canonical-adapter.mjs?v=1.3.12.3';
 let sequence=0;
 export function renderCanonicalProjectBinding({document,projection,values,project=null,rawContactId=undefined,busy=false,onChange}={}){
  if(!document?.createElement)throw TypeError('Falta el formulario de relación.');

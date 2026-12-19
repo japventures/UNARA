@@ -1,7 +1,8 @@
+import {checkClient} from './duplicate-guard.mjs?v=1.3.12.5';
 import {renderCanonicalDirectory} from './directory-view.mjs';
 import {projectCanonicalDirectory,canonicalSelection} from './directory-model.mjs';
 import {canonicalProfileDraft,normalizeCanonicalProfile,canonicalProfileMatches,canonicalRelationshipRole} from './directory-input.mjs';
-import {createCanonicalDirectoryData,directoryReceiptMatches} from './directory-data.mjs';
+import {createCanonicalDirectoryData,directoryReceiptMatches} from './directory-data.mjs?v=1.3.12.3';
 import {createArchiveData,archiveStateFor,archiveReceiptMatches,validArchiveIntent} from './archive-data.mjs';
 import {contactDetailsComplete} from '../1.5.47/contact-fields.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -137,6 +138,7 @@ export function createCanonicalDirectoryController({client,storage,getContext,on
   const row=selected()?.profile;if(!row||row.id!==input.id||row.revision!==input.expectedRevision)return Promise.resolve(false);
   if(archived(input.kind,row.id))return Promise.resolve(false);
   const values=normalizeCanonicalProfile(input.kind,input.values,row);if(canonicalProfileMatches(input.kind,row,values)){clearEditing();message='Sin cambios por guardar.';notify();return Promise.resolve(true);}
+  if(input.kind==='client')checkClient(model.clients.map(r=>r.profile),values,row.id);
   return submit({version:2,owner:entry.owner,requestId:crypto.randomUUID(),id:row.id,operation:input.kind==='client'?'profile_client':'profile_person',expectedRevision:row.revision,input:values});
  }
  function binding(clientId,personId){const clientProfile=model.clients.find(row=>row.profile.id===clientId)?.profile,personProfile=model.people.find(row=>row.profile.id===personId)?.profile;if(!clientProfile||!personProfile||archived('client',clientId)||archived('person',personId)||!rev(clientProfile.revision)||!rev(personProfile.revision))throw Error('El cliente o la persona cambió. Actualiza antes de continuar.');return {canonical_client_id:clientId,expected_client_revision:clientProfile.revision,canonical_person_id:personId,expected_person_revision:personProfile.revision};}
@@ -156,6 +158,7 @@ export function createCanonicalDirectoryController({client,storage,getContext,on
  function create(input){
   const creating=view.creating;if(!available()||!creating||input.kind!==creating.kind||input.clientId!==creating.clientId||input.expectedClientRevision!==creating.expectedClientRevision||(input.kind==='client'?capabilities?.can_create_clients:capabilities?.can_create_people)!==true)return Promise.resolve(false);
   const values=normalizeCanonicalProfile(input.kind,input.values,{display_name:'',email:'',phone:'',kind:'individual',address:''}),intent={version:2,owner:entry.owner,requestId:crypto.randomUUID(),id:crypto.randomUUID(),operation:input.kind==='client'?'client_create':'person_create',input:values};
+  if(input.kind==='client')checkClient(model.clients.map(r=>r.profile),values);
   if(input.kind==='person'){
    if(creating.clientId){const clientProfile=model.clients.find(row=>row.profile.id===creating.clientId)?.profile;if(!clientProfile||archived('client',creating.clientId)||clientProfile.revision!==creating.expectedClientRevision)throw Error('El cliente cambió. Actualiza antes de crear el contacto.');}
    intent.canonicalClientId=creating.clientId;intent.expectedClientRevision=creating.expectedClientRevision;intent.input={...values,role_label:creating.clientId?canonicalRelationshipRole(input.values.role_label??''):''};

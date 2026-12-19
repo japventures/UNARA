@@ -1,3 +1,4 @@
+import {checkProject} from './duplicate-guard.mjs?v=1.3.12.3';
 /** PRIVATE CRM merge v2 project selection, projection and readback.
  * This is presentation/intent validation only. It never writes, grants access,
  * resolves a raw tuple for mutation, calls Auth, or invokes an undeclared RPC.
@@ -165,6 +166,7 @@ function projectInput(values,selection){
 export function prepareCanonicalProjectIntent(projection,{requestId,projectId,project=null,values,rawContactId}={}){
  const c=context(projection);requireValue(id(requestId)&&id(projectId),'Falta la referencia de la solicitud.');
  const selection=canonicalProjectChoice(projection,values,{project,rawContactId}),input=projectInput(values,selection);
+ try{checkProject(c.projectsById.values(),input.title,project?.id);}catch(error){requireValue(false,error.message);}
  let previous=null,expected=0;
  if(project!==null){
   const current=verifyCoreProject(c,project);requireValue(project.id===projectId&&project.status==='active'&&project.revision<MAX_REVISION,'El proyecto ya no puede editarse en esta lectura.');

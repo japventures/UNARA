@@ -4,8 +4,8 @@
  * The parent portal owns its own busy flag; our lock is independent because
  * old save/writeWorkspace set that flag BEFORE invoking the facade.
  */
-import {createCanonicalProjectData} from './project-canonical-data.mjs';
-import {createCanonicalProjectProjection,projectCanonicalPickerValue,canonicalPickerValueForRawTuple,canonicalProjectBindingOptions,prepareCanonicalProjectIntent,decodeCanonicalProjectIntent,assertCanonicalProjectIntentCurrent,classifyCanonicalProjectReadback} from './project-canonical-adapter.mjs';
+import {createCanonicalProjectData} from './project-canonical-data.mjs?v=1.3.12.3';
+import {createCanonicalProjectProjection,projectCanonicalPickerValue,canonicalPickerValueForRawTuple,canonicalProjectBindingOptions,prepareCanonicalProjectIntent,decodeCanonicalProjectIntent,assertCanonicalProjectIntentCurrent,classifyCanonicalProjectReadback} from './project-canonical-adapter.mjs?v=1.3.12.3';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const id=v=>typeof v==='string'&&UUID.test(v);
