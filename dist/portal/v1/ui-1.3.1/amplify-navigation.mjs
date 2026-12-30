@@ -1,7 +1,8 @@
-import {AMPLIFY_GROUPS} from './amplify-workspace.mjs?v=1.3.11.6';
+import {AMPLIFY_GROUPS} from './amplify-workspace.mjs?v=1.4.0-f7d48cad694c';
 
 const icons={
- jobs:'M3 21h18 M5 21V4h10v17 M15 10h4v11 M9 8h2 M9 12h2 M9 16h2',
+ jobs:'M3 3h8v8H3zM14 3h7v8h-7zM3 14h8v7H3zM14 14h7v7h-7z',
+ obra:'M3 21h18 M5 21V4h10v17 M15 10h4v11 M9 8h2 M9 12h2 M9 16h2',
  management:'M4 5h16v15H4z M8 3v4 M16 3v4 M4 10h16 M8 15l2 2 5-4',
  files:'M3 6h7l2 2h9v12H3z M3 11h18',
  financial:'M12 3v18 M17 7c-2-3-10-2-10 2 0 5 10 1 10 6 0 4-8 5-10 2',
@@ -38,7 +39,7 @@ export function renderAmplifyNavigation({root,section='summary',busy=false,onNav
   if(g.key!=='messaging'){
    const b=control(g.key==='management'?'Gestión':g.label,g.key,()=>{if(group!==g||!section)onNavigate(g.items[0].key)})
    b.dataset.amGroup=g.key
-   if(g===group)b.setAttribute('aria-current','true')
+   if(section&&g===group)b.setAttribute('aria-current','true')
    rail.append(b)
   }
   for(const item of g.items){
@@ -51,5 +52,26 @@ export function renderAmplifyNavigation({root,section='summary',busy=false,onNav
   }
  }
  if(group.key==='messaging'){const label=el('strong','');label.textContent=group.items[0].label;tabs.append(label)}
- nav.prepend(rail,tabs);root.replaceChildren(nav)
+ const sectionControl=el('label','am14-select')
+ const label=el('span',''),selector=el('select','')
+ label.textContent='Sección'
+ selector.disabled=busy||typeof onNavigate!=='function'
+ selector.setAttribute('aria-label','Sección de Amplify')
+ if(!section){
+  const empty=el('option','');empty.value='';empty.textContent='Seleccionar sección';empty.disabled=true;empty.selected=true
+  selector.append(empty)
+ }
+ for(const item of AMPLIFY_GROUPS){
+  if(item.key==='messaging'&&item!==group)continue
+  const option=el('option','');option.value=item.key;option.textContent=item.label
+  option.selected=!!section&&item===group;selector.append(option)
+ }
+ if(!section)selector.value=''
+ selector.onchange=()=>{
+  const next=AMPLIFY_GROUPS.find(g=>g.key===selector.value)
+  selector.value=section?group.key:''
+  if(!selector.disabled&&next&&(next!==group||!section))onNavigate(next.items[0].key)
+ }
+ sectionControl.append(label,selector)
+ nav.prepend(rail,sectionControl,tabs);root.replaceChildren(nav)
 }

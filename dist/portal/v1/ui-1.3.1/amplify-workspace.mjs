@@ -1,7 +1,8 @@
 import {scheduleView} from './construction.mjs'
 export const AMPLIFY_GROUPS=Object.freeze([
- {"key":"jobs","label":"Obra","items":[{"key":"summary","label":"Resumen"},{"key":"job_details","label":"Ficha de obra"}]},
- {"key":"management","label":"Gestión de obra","items":[{"key":"schedule","label":"Cronograma"},{"key":"daily_logs","label":"Bitácora"},{"key":"tasks","label":"Tareas"},{"key":"plans_specs","label":"Planos y especificaciones"},{"key":"client_updates","label":"Actualizaciones al cliente"}]},
+ {"key":"jobs","label":"Resumen","items":[{"key":"summary","label":"Resumen"},{"key":"job_details","label":"Ficha de obra"}]},
+ {"key":"obra","label":"Obra","items":[{"key":"daily_logs","label":"Bitácora"},{"key":"client_updates","label":"Actualizaciones al cliente"}]},
+ {"key":"management","label":"Gestión","items":[{"key":"schedule","label":"Cronograma"},{"key":"tasks","label":"Tareas"},{"key":"plans_specs","label":"Planos y especificaciones"}]},
  {"key":"files","label":"Archivos","items":[{"key":"documents","label":"Documentos"},{"key":"photos","label":"Fotos"},{"key":"videos","label":"Videos"}]},
  {"key":"messaging","label":"Mensajería","items":[{"key":"notification_history","label":"Historial de notificaciones"}]},
  {"key":"financial","label":"Finanzas","items":[{"key":"invoices","label":"Facturas"}]},

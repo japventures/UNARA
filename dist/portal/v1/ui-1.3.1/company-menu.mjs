@@ -84,7 +84,7 @@ export function mountCompanyMenu({root,navigation,onCompanySelect,onSectionSelec
     // Fallback for hosts without the new callback: rail sections are global.
     if(state.companyKey!=='portfolio'&&state.companies.some(company=>company.key==='portfolio'))navigation.selectCompany('portfolio');
     navigation.openSection(item.key);
-   });nav.append(b);
+   });if(item.key==='home')b.hidden=true;nav.append(b);
    if(item.key==='projects'&&(showClients||typeof onOpenClients==='function')){
     const clientButton=el('button',null,{type:'button','data-company-section':'clients','aria-label':'Clientes',title:'Clientes'});
     clientButton.disabled=clientsEnabled!==true||typeof onOpenClients!=='function';if(clientButton.disabled)clientButton.title='Clientes no está habilitado para este acceso';clientButton.append(icon('clients'),el('span','Clientes'));if(clientsActive)clientButton.setAttribute('aria-current','page');
@@ -92,6 +92,29 @@ export function mountCompanyMenu({root,navigation,onCompanySelect,onSectionSelec
    }
    if(item.key==='overview')nav.append(shortcuts());
   }
+  shapes.chat='M3 4h18v13H9l-6 4zM7 9h10M7 13h6';
+  const chat=el('button',null,{type:'button','aria-haspopup':'dialog','aria-label':'Chat','data-company-section':'chat'});
+  chat.append(icon('chat'),el('span','Chat'));nav.append(chat);
+  chat.addEventListener('click',()=>{
+   if(disposed||!chat.isConnected||chat.matches(':disabled'))return;
+   const dialog=el('dialog',null,{class:'am14-message','aria-label':'Chat'});
+   const close=el('button','Cerrar',{type:'button'});
+   dialog.append(el('h2','Chat'),el('p','Chat no está habilitado por ahora.'),close);
+   if(panel.querySelector('dialog.am14-message'))return;
+   const dismiss=()=>{dialog.remove();if(chat.isConnected)chat.focus();};
+   panel.append(dialog);
+   if(typeof dialog.showModal==='function'){
+    dialog.onclose=dismiss;
+    close.onclick=()=>dialog.close();
+    dialog.showModal();
+   }else{
+    dialog.setAttribute('open','');
+    dialog.setAttribute('role','dialog');
+    close.onclick=dismiss;
+    dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dismiss();}};
+   }
+   close.focus();
+  });
   panel.append(nav);
   if(restore){const target=[...nav.querySelectorAll('button')].find(b=>(b.getAttribute('data-company-section')||b.getAttribute('data-company-shortcut'))===restore);if(target&&!target.disabled)target.focus?.();}
  }

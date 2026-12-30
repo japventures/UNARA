@@ -38,7 +38,12 @@ export function createPortalShell({root,admin=false,userEmail='',userFirstName='
  content.id='unara-main-content';content.tabIndex=-1;
  const skipLink=doc.querySelector?.('.skip-link')??null,previousSkipHref=skipLink?.getAttribute('href')??'#app';
  function button(label,action,className){const b=el('button',{type:'button',class:className,'aria-label':label});b.addEventListener('click',()=>{if(!disposed&&!b.disabled)action();});return b;}
- const brand=button('UNARA · Proyectos',()=>navigate('projects'),'unara-rail-brand');
+ const brand=button('UNARA · Inicio',()=>{
+  if(state.busy||disposed)return;
+  const home=!companySlot.hidden&&companySlot.querySelector('[data-company-section="home"]');
+  if(home){if(!home.disabled&&home.getAttribute('aria-disabled')!=='true'&&!companySlot.disabled){closeCreate(false);closeAccount(false);home.click();}return;}
+  navigate('projects');
+ },'unara-rail-brand');
  brand.append(el('img',{src:'../unara-mark.svg',alt:'',width:38,height:38}),el('span',{text:'UNARA'}));
  const create=button('Crear',()=>toggleCreate(),'unara-create-button');
  create.setAttribute('aria-expanded','false');create.setAttribute('aria-controls',id);create.setAttribute('aria-haspopup','dialog');

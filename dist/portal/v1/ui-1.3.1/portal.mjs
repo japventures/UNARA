@@ -18,7 +18,7 @@ import {createSelfSecurityController} from '../1.5.39/self-security.mjs';
 import {renderIntegrationsHub} from '../1.5.33/integrations-hub.mjs';
 import {createTeamV2Data,teamV2AccessFingerprint,teamV2CanManage} from './team-v2-data.mjs';
 import {createTeamV2WorkspaceController} from '../1.5.42/team-v2-controller.mjs';
-import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.3.12.5';
+import {createTeamV2PortalController} from './scoped-portal-v2.mjs?v=1.4.0-f7d48cad694c';
 import {createTeamSecurityController} from '../1.5.36/team-security-controller.mjs';
 import {clientScopeFingerprint} from '../1.5.31/auth-continuity.mjs';
 import {navigationMask} from './navigation-mask.mjs?v=1.3.11.6';
@@ -45,13 +45,13 @@ import {createClientPreviewData} from '../1.5.43/client-preview-data.mjs';
 import {createReadLifecycle} from '../1.3.0/read-lifecycle.mjs';
 import {renderTimeline} from '../1.3.0/timeline.mjs?v=1.3.11.6';
 import {mountProjectWorkRelease} from '../1.3.0/work/project-work-release.mjs';
-import {createPortalShell} from './portal-shell.mjs?v=1.3.11.7';
+import {createPortalShell} from './portal-shell.mjs?v=1.4.0-f7d48cad694c';
 import {renderBillingOverview} from '../1.3.0/global-views.mjs';
-import {renderFileHub} from './file-hub.mjs';
+import {renderFileHub} from './file-hub.mjs?v=1.4.0-f7d48cad694c';
 import {renderAdminHome} from './admin-home.mjs?v=1.3.12.2';
 import {renderProjectCreate} from './project-create.mjs';
 import {COMPANIES,createCompanyNavigation} from '../1.5.15/company-navigation.mjs';
-import {mountCompanyMenu} from './company-menu.mjs';
+import {mountCompanyMenu} from './company-menu.mjs?v=1.4.0-f7d48cad694c';
 import {renderContextNavigation} from './context-navigation.mjs';
 import {readOwnProfile,updateOwnProfile,profileValues,normalizeProfileInput,sameProfileValues,renderProfileSettings,renderCompanySettings} from './account-settings.mjs';
 import {renderSettingsWorkspace} from './settings-workspace.mjs?v=1.3.10';
@@ -78,8 +78,8 @@ import {renderProjectGallery} from './project-gallery.mjs?v=1.3.11.6';
 import {createProjectCovers,validateCoverFile} from '../1.5.8/project-covers-data.mjs';
 import {renderProjectTasks} from './project-tasks.mjs?v=1.3.12.2';
 import {projectCompanySnapshot} from '../1.3.0/company-snapshot.mjs';
-import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs?v=1.3.11.6';
-import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.3.11.9';
+import {AMPLIFY_GROUPS,renderAmplifyWorkspace} from './amplify-workspace.mjs?v=1.4.0-f7d48cad694c';
+import {renderAmplifyNavigation} from './amplify-navigation.mjs?v=1.4.0-f7d48cad694c';
 
 /** UI instance using an ordinary Supabase client supplied by its caller. */
 export function mountPortal({root:outerRoot,client,bindAuthRequest}) {
